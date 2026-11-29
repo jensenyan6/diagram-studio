@@ -1,0 +1,97 @@
+name: 问题报告
+description: 出图、模板或命令行为不符合预期
+title: "[问题]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请先搜索已有 issue，并确认已在当前 `main` 或最新标签上复现。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 影响范围
+      description: 哪一部分出了问题？
+      options:
+        - 某个图种或模板
+        - 渲染与输出（PNG / Mermaid / 手绘 / 线稿）
+        - 交付验收与凭据
+        - 安装与更新
+        - 文档
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: template
+    attributes:
+      label: 图种或模板
+      description: 涉及的模板名，例如 `architecture-tech`、`swimlane`、`sequence`。
+      placeholder: "architecture-tech"
+
+  - type: dropdown
+    id: style
+    attributes:
+      label: 风格与格式
+      options:
+        - 标准 PNG
+        - 手绘 PNG
+        - 黑白线稿 PNG
+        - Mermaid 源码
+        - 未指定
+    validations:
+      required: true
+
+  - type: dropdown
+    id: client
+    attributes:
+      label: 使用方式
+      options:
+        - Codex
+        - Claude Code
+        - 其他 Agent Skills 客户端
+        - 直接运行命令行
+    validations:
+      required: true
+
+  - type: textarea
+    id: command
+    attributes:
+      label: 执行的命令
+      description: 完整命令，包括模板、图源和输出参数。
+      placeholder: |
+        python3 scripts/route.py render assets/templates/architecture-tech.json -o out.png
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望与实际
+      description: 描述预期结果和实际看到的结果。有成图对比时请附上。
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: 环境
+      description: 操作系统、Python 版本、浏览器、安装方式（项目级 / 全局、标签版本）。
+      placeholder: "macOS 15, Python 3.14, Chrome 140, npx 全局安装 v1.0.0"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 报错或输出
+      description: 粘贴相关报错，保留原文并删除与本问题无关的部分。
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 已做的检查
+      options:
+        - label: 已运行 `python3 scripts/route.py doctor`
+        - label: 已在当前 `main` 或最新标签上复现
+        - label: 已搜索过已有 issue

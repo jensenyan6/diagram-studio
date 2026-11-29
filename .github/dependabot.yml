@@ -1,0 +1,28 @@
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: Asia/Shanghai
+    groups:
+      ci-dependencies:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: /vendor
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: Asia/Shanghai
+    groups:
+      optional-fonts:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"
+    open-pull-requests-limit: 5

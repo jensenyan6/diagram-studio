@@ -1,6 +1,6 @@
 # 发布与版本管理
 
-独立仓库 [jiajia-it/diagram-studio](https://github.com/jiajia-it/diagram-studio) 是维护源，`main` 收录已合并的变更，也是无标签 `npx` 安装与更新的来源。需要复现已发布版本时使用标签安装。项目版本取自 `SKILL.md` 的 `metadata.version`，Git 标签使用相同版本并加 `v` 前缀；GitHub Release 对应同一标签。交付凭据的格式版本单独演进。
+独立仓库 [jensenyan6/diagram-studio](https://github.com/jensenyan6/diagram-studio) 是维护源，`main` 收录已合并的变更，也是无标签 `npx` 安装与更新的来源。需要复现已发布版本时使用标签安装。项目版本取自 `SKILL.md` 的 `metadata.version`，Git 标签使用相同版本并加 `v` 前缀；GitHub Release 对应同一标签。交付凭据的格式版本单独演进。
 
 - 补丁号用于对齐、配色、校验等兼容修复。
 - 次版本号用于新增图种、参数或兼容的源文件字段。
@@ -12,7 +12,7 @@
 
 1. 在独立版仓库修改代码，提交到功能分支。预览和渲染改动在同一分支验证。外部贡献通过 [Fork 与 PR](CONTRIBUTING.md) 进入 `main`。
 2. 从测试项目用 `npx skills add /path/to/diagram-studio --skill diagram-studio --agent codex --copy` 安装开发副本。代码变化后重跑本地安装命令。
-3. 正式项目按已验证的 Git 标签安装。需要升级或回退时，安装对应标签。`harness-kit` 按目标标签同步集成快照并更新自身的内容指纹。
+3. 正式项目按已验证的 Git 标签安装。需要升级或回退时，安装对应标签。
 
 ## 远端发布
 
@@ -37,6 +37,6 @@ git push origin v1.0.0
 6. 在空项目中从 GitHub 标签实际安装，检查标准 PNG、手绘 PNG 和 Mermaid 输出：
 
 ```sh
-npx skills add jiajia-it/diagram-studio@v1.0.0 --skill diagram-studio --agent codex --copy
+npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio --agent codex --copy
 python3 -B .agents/skills/diagram-studio/scripts/route.py doctor
 ```
