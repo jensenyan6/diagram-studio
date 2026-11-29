@@ -36,9 +36,9 @@
     "assets/renderers/standard/scripts/summary.py": "de95f9a1ae126c4a5b5d7a176c3edc075ff1191211255ab3ba9fd545a86a59e5",
     "assets/renderers/standard/scripts/swimlane.py": "70af79548b5da3363fc7047f17b5907bfd8d7925c682a4881fdabf8cb4271559",
     "assets/view.js": "3468c78cc5bc3ef3a9db356cdd8b5489968a9064ef8e152be7c94db9971a39b6",
-    "scripts/draw.py": "da4694d9c6da03a785c176c8b7d01ad5c8b2c6bee7e6a6531115963396da4840",
+    "scripts/draw.py": "e0358da183c7d6e7696d4877ae365492048d80f8141f7ba0b4bac0f0e7ed3def",
     "scripts/mermaid_output.py": "fd638ea023ebf63ba2c2359e6c923f1371db0ca6919ffde233ed80b7bd87f980",
-    "scripts/release_info.py": "4c2ad82dd8536f2d03ad268f8a797cd1a95957aa8e67b51496516a3a7cc7ead7"
+    "scripts/release_info.py": "b3179c1158961afbe39eaf72de48863523d7544d4e433d0db81b89ea883f0e60"
   },
   "images": {
     "architecture-application.standard.png": {

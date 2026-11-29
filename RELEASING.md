@@ -1,18 +1,42 @@
 # 发布与版本管理
 
-`SKILL.md` 的 `metadata.version` 是项目版本的唯一来源。Git 标签使用同一数值并加 `v` 前缀，GitHub Release 从该标签生成。交付凭据自身的格式版本单独演进。
+独立仓库 [jiajia-it/diagram-studio](https://github.com/jiajia-it/diagram-studio) 是维护源，`main` 收录已合并的变更，也是无标签 `npx` 安装与更新的来源。需要复现已发布版本时使用标签安装。项目版本取自 `SKILL.md` 的 `metadata.version`，Git 标签使用相同版本并加 `v` 前缀；GitHub Release 对应同一标签。交付凭据的格式版本单独演进。
 
 - 补丁号用于对齐、配色、校验等兼容修复。
 - 次版本号用于新增图种、参数或兼容的源文件字段。
-- 主版本号用于不兼容的图源、CLI 参数或凭据格式变更。
+- 主版本号用于不兼容的图源、CLI 或凭据格式变更。
 
-当前为 `1.1.5` 的独立发布准备。首个公开版本可在验收后定为 `v1.2.0`。
+独立版首个公开版本为 `v1.0.0`，复核时兼容早期 `1.1.5` 生成的有效凭据。集成副本也以 `1.0.0` 为版本基准，后续按已验收的公开标签同步。
 
-## 发布检查
+## 本地开发
 
-1. 确认仓库自有内容的公开授权及项目许可证，审查 [第三方许可](THIRD_PARTY_NOTICES.md) 和归档文件。图源与模板预览随包保留，排除缓存、业务文档、调试产物和项目运行凭据。
-2. 在干净目录运行 `python3 -B -m unittest discover -s tests`。确认安装、浏览器、中文字体和出图测试通过，再按实际结果声明支持的平台。
-3. 渲染器或模板变更后，运行 `python3 -B scripts/previews.py --refresh` 更新预览和指纹。仅复核时去掉 `--refresh`。
-4. 更新 `metadata.version`，填写 Release Notes，复测安装包并创建与版本一致的标签。发布后保持标签指向不变。
+1. 在独立版仓库修改代码，提交到功能分支。预览和渲染改动在同一分支验证。外部贡献通过 [Fork 与 PR](CONTRIBUTING.md) 进入 `main`。
+2. 从测试项目用 `npx skills add /path/to/diagram-studio --skill diagram-studio --agent codex --copy` 安装开发副本。代码变化后重跑本地安装命令。
+3. 正式项目按已验证的 Git 标签安装。需要升级或回退时，安装对应标签。`harness-kit` 按目标标签同步集成快照并更新自身的内容指纹。
 
-本地开发直接修改此仓库，在临时项目安装副本验证。日常项目按已验证的发布标签安装。集成方同步固定标签和指纹即可。
+## 远端发布
+
+1. 确认自有内容的公开授权和项目许可证，核对 [第三方许可](THIRD_PARTY_NOTICES.md)。查看待提交的文件，保留源码和模板图片，排除缓存、业务文档、调试产物和项目凭据。
+2. 在版本提交里更新 `SKILL.md` 的 `metadata.version`。渲染器或模板变更后用 `python3 -B scripts/previews.py --refresh` 更新预览和指纹。
+3. 在干净目录运行以下检查。GitHub Actions 也会在主分支、拉取请求和版本标签上运行这些检查，并核对标签与 `metadata.version`。
+
+```sh
+python3 -B scripts/route.py doctor
+python3 -B scripts/previews.py
+python3 -B -m unittest discover -s tests
+```
+
+4. 首发时将版本提交推送到远端 `main`（`git push -u origin main`）。后续发版先将版本提交合并到 `main`。为通过检查的提交创建标签，并推送该标签。以首发为例：
+
+```sh
+git tag -a v1.0.0 -m "Diagram Studio v1.0.0"
+git push origin v1.0.0
+```
+
+5. 标签检查通过后，从同一标签创建 GitHub Release，记录功能变化、兼容性和安装命令。已发布标签固定指向原提交，后续修复使用新版本。
+6. 在空项目中从 GitHub 标签实际安装，检查标准 PNG、手绘 PNG 和 Mermaid 输出：
+
+```sh
+npx skills add jiajia-it/diagram-studio@v1.0.0 --skill diagram-studio --agent codex --copy
+python3 -B .agents/skills/diagram-studio/scripts/route.py doctor
+```

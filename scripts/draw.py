@@ -459,7 +459,7 @@ def main(argv=None):
         if args.verify:
             record = read_json(proof_path(out))
             if (record.get("version") != 1 or record.get("skill") not in {info["name"], "diagram-person"}
-                    or record.get("skill_version") not in {info["version"], "1.1.1", "1.1.3"}
+                    or record.get("skill_version") not in {info["version"], "1.1.1", "1.1.3", "1.1.5"}
                     or record.get("style") != args.style
                     or record.get("monochrome", False) != args.monochrome
                     or (args.monochrome and record.get("color_mode") != "line-art")

@@ -35,3 +35,7 @@ def mermaid_path():
 
 def rough_path():
     return checked_asset("assets/renderers/hand/assets/rough.js", ROUGH_SHA256)
+
+
+if __name__ == "__main__":
+    print(metadata()["version"])

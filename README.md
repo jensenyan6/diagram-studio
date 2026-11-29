@@ -10,17 +10,29 @@ Diagram Studio is an Agent Skill for rendering and validating software diagrams 
 
 需要 Python 3 和本机 Chrome、Chromium 或 Edge。下列命令以 `python3` 为例，Windows 可使用 `py -3`。Node.js 用于 Skills CLI 或可选字体安装。中文手绘字体缺失时使用系统字体。
 
-从 GitHub 安装（内容发布后可用）：
+在目标项目目录运行：
 
 ```sh
-npx skills add jiajia-it/diagram-studio --skill diagram-studio --copy
+npx skills add jiajia-it/diagram-studio
 ```
 
-从本地副本安装时，把命令中的 GitHub 仓库名换成 `diagram-studio` 目录的完整路径。也可将整个目录复制到客户端的项目技能目录，例如 Codex 的 `.agents/skills/diagram-studio`。
+安装器会引导选择客户端和安装方式。需要全局安装时追加 `--global`，只装给 Codex 时可追加 `--agent codex`，需要复制文件时追加 `--copy`。
+
+项目级安装可以在原项目目录只更新这个 Skill：
 
 ```sh
-python3 scripts/route.py doctor
+npx skills update diagram-studio --project
 ```
+
+全局安装用 `npx skills update diagram-studio --global`。以上不带标签的安装跟随仓库默认分支，由用户主动执行更新。
+
+需要固定版本、指定版本升级或回退时，从 [Releases](https://github.com/jiajia-it/diagram-studio/releases) 选择已发布的标签。例如首发标签发布后可这样安装：
+
+```sh
+npx skills add jiajia-it/diagram-studio@v1.0.0 --skill diagram-studio
+```
+
+安装完成后，在安装目录执行 `python3 scripts/route.py doctor`。例如 Codex 项目级安装的目录是 `.agents/skills/diagram-studio/`。
 
 浏览器未自动找到时设置 `CHROME` 指向可执行文件。可选字体用 `npm ci --prefix vendor --ignore-scripts` 安装。语言和字体可用性取决于本机环境。
 
@@ -41,7 +53,7 @@ python3 scripts/route.py render assets/templates/sequence.mmd --format mermaid -
 
 ## 维护
 
-[发布与版本管理](RELEASING.md) · [第三方许可](THIRD_PARTY_NOTICES.md)
+[贡献指南](CONTRIBUTING.md) · [发布与版本管理](RELEASING.md) · [第三方许可](THIRD_PARTY_NOTICES.md)
 
 ## 模板预览
 

@@ -180,9 +180,8 @@ def deliver(args, plan, entry):
         record.update(monochrome=True, color_mode="line-art")
     if args.verify:
         existing = read_json(receipt)
-        # 1.1.4 only changes temporary file cleanup, so 1.1.3 receipts still apply.
         version = existing.get("skill_version")
-        if version not in {record["skill_version"], "1.1.3"} or existing != dict(
+        if version not in {record["skill_version"], "1.1.3", "1.1.5"} or existing != dict(
                 record, skill_version=version, artifact_sha256=sha(out)):
             raise ValueError("交付凭据不匹配，请按当前正文约束重新交付")
         print("图种、正文约束与产物凭据通过")

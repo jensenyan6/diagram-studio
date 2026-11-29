@@ -3,7 +3,7 @@ name: diagram-studio
 description: 绘制软件需求、架构与开发配图，涵盖用例、系统上下文、变更影响、架构、ER、交互、流程、泳道、时序与状态图。默认标准 PNG，按要求输出手绘 PNG 或 Mermaid（美人鱼图、默梅德、马瑞）。绘图、验收和文档插图使用统一入口。
 compatibility: Python 3 and local Chrome, Chromium, or Edge. Node.js is optional for the hand-drawn webfont.
 metadata:
-  version: "1.1.5"
+  version: "1.0.0"
 ---
 
 # 技术文档绘图

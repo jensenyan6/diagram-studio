@@ -87,6 +87,49 @@ class DiagramDeliveryTests(unittest.TestCase):
                 out.write_bytes(b"changed")
                 self.assertIn("凭据不匹配", run(ROUTER, cwd, *args, "--verify").stderr)
 
+    def test_version_100_verifies_receipts_from_115(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            root = Path(cwd)
+            installed = root / "diagram-studio"
+            for folder in ("scripts", "assets"):
+                shutil.copytree(SKILLS / folder, installed / folder)
+            skill = installed / "SKILL.md"
+            content = (SKILLS / "SKILL.md").read_text(encoding="utf-8")
+            version_line = f'  version: "{draw.metadata()["version"]}"'
+
+            def set_version(version):
+                skill.write_text(content.replace(version_line, f'  version: "{version}"'), encoding="utf-8")
+
+            set_version("1.1.5")
+            route = installed / "scripts/route.py"
+            diagram = installed / "assets/templates/flow-sequence.json"
+            (root / "design.md").write_text("提交申请后受理。", encoding="utf-8")
+            contract = root / "contract.json"
+            contract.write_text(json.dumps({
+                "kind": "flow",
+                "references": [{"file": "design.md", "contains": "提交申请后受理"}],
+                "nodes": ["apply", "accept"],
+                "connections": [{"from": "apply", "to": "accept"}],
+            }), encoding="utf-8")
+            out = root / "out.png"
+            deliver_args = ("deliver", diagram, "--contract", contract, "-o", out)
+            result = run(route, cwd, *deliver_args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for receipt in (draw.proof_path(out), out.with_suffix(".png.delivery.json")):
+                self.assertEqual(json.loads(receipt.read_text(encoding="utf-8"))["skill_version"], "1.1.5")
+
+            set_version("1.0.0")
+            for args in (("render", diagram, "-o", out), deliver_args):
+                result = run(route, cwd, *args, "--verify")
+                self.assertEqual(result.returncode, 0, result.stderr)
+            with out.open("ab") as artifact:
+                artifact.write(b"changed")
+            self.assertNotEqual(run(route, cwd, *deliver_args, "--verify").returncode, 0)
+
     def test_single_installable_skill_owns_the_shared_templates(self):
         self.assertEqual(list(SKILLS.rglob("SKILL.md")), [SKILLS / "SKILL.md"])
         sources = [path for path in TEMPLATES.iterdir() if path.suffix in (".json", ".mmd")]

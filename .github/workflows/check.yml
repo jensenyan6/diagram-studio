@@ -1,0 +1,36 @@
+name: Check Diagram Studio
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Check release tag
+        if: github.ref_type == 'tag'
+        run: |
+          expected="v$(python3 -B scripts/release_info.py)"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            printf 'Release tag %s must equal %s\n' "$GITHUB_REF_NAME" "$expected" >&2
+            exit 1
+          fi
+      - name: Check runtime and template previews
+        run: |
+          python3 -B scripts/route.py doctor
+          python3 -B scripts/previews.py
+      - name: Run regression tests
+        run: python3 -B -m unittest discover -s tests
