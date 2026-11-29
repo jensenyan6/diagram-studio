@@ -1,0 +1,154 @@
+"""Resolve explicit diagram requests without treating format as diagram type."""
+import re
+import unicodedata
+
+MERMAID_ALIASES = ("美人鱼图", "默梅德", "马瑞", "马么瑞", "马咩瑞")
+MERMAID = r"(?<![a-z])mermaid(?![a-z])|" + "|".join(map(re.escape, MERMAID_ALIASES))
+MONOCHROME = r"不(?:要)?(?:配色|上色|着色|填色)|无配色|黑白(?:线稿)?|灰度|单色线稿"
+HAND = r"手绘|白板(?:风|图)?|草图(?:风|版|式)?"
+PNG = r"(?<![a-z])png(?![a-z])"
+MERMAID_TO_IMAGE = (
+    rf"(?:把|将)?\s*(?:{MERMAID})\s*(?:代码块|代码|源码|[\w-]{{0,12}}图)?\s*"
+    rf"(?:绘制成|画成|转成|转换成|转为|导出为|渲染成|渲染为|输出为|生成)\s*(?:{PNG}|图片|图像)"
+)
+STANDARD = r"标准(?:线稿|版|的?图|(?=(?:功能|业务|应用|技术|数据|部署)?(?:架构|流程|泳道|时序)))"
+NEGATED = re.compile(
+    r"(?:不要|不使用|不用|不需要|无需|不是|不画|不出|别|拒绝|取消|禁止)"
+    r"(?:\s*(?:绘制|画|生成|输出|使用|用|采用|转成|做成|出|任何|成|的|为))*[\s「『“‘`]*$"
+)
+CLAUSE = re.compile(r"[，,。；;！？\n]+")
+REQUESTS = re.compile(r"[，,。；;！？\n]+|以及|另外|(?:另|再)(?=(?:出|画|生成|给))|和|与")
+REFERENCE = re.compile(r"(?:现有|已有|原有|旧的|原来的|已经有|参考|保留|沿用)")
+KEEP = re.compile(r"保留|沿用|保持|不动|不改|参考")
+SHARED = re.compile(r"都(?:要|用|画|出)?|一律|统一|全部|均(?:用|以)?")
+TYPES = (
+    ("use-case", r"用例图|用例视图|用户场景图|需求场景图|场景用例图"),
+    ("system-context", r"系统上下文(?:架构)?图|系统边界图|上下文图|c4\s*(?:l1|context)"),
+    ("change-impact", r"变更影响(?:范围)?图|改动影响图|变更波及图|影响链路图"),
+    ("service-interaction", r"服务(?:调用|交互)(?:图)?|系统间交互(?:图)?"),
+    ("business-interaction", r"业务交互(?:图)?"),
+    ("architecture-functional", r"系统功能结构(?:图)?|功能(?:架构|分解|结构)图"),
+    ("architecture-business", r"业务架构(?:图)?"),
+    ("architecture-application", r"应用架构(?:图)?"),
+    ("architecture-tech", r"技术(?:分层)?架构(?:图)?"),
+    ("entity-relationship", r"数据库(?:表)?关系(?:图)?|数据表关系图|表关系图|实体关系图|(?:er|e-r)\s*(?:图|d\b|diagram\b)"),
+    ("architecture-data", r"数据架构(?:图)?"),
+    ("architecture-deploy", r"部署(?:架构|拓扑|图)(?:图)?"),
+    ("swimlane", r"泳道(?:图)?|跨角色(?:流程|交接)"),
+    ("sequence", r"时序(?:图)?|顺序图|调用时序"),
+    ("state-machine", r"状态机(?:图)?|状态转换图"),
+    ("flow-sequence", r"(?:顺序|线性|单线)流程(?:图)?"),
+)
+
+
+def requested(text, pattern, *, ignore_references=False):
+    for clause in CLAUSE.split(text):
+        for match in re.finditer(pattern, clause, re.I):
+            before, after = clause[:match.start()], clause[match.end():]
+            if NEGATED.search(before):
+                continue
+            if ignore_references and REFERENCE.search(before) and KEEP.search(clause):
+                continue
+            if ignore_references and re.match(r"\s*(?:原样)?(?:保留|不动|不改)", after):
+                continue
+            return True
+    return False
+
+
+def templates_for(text, infer=False):
+    templates = [name for name, pattern in TYPES if requested(text, pattern)]
+    if not {"entity-relationship", "system-context", "change-impact", "use-case"}.intersection(templates) and not any(
+            name.startswith("architecture-") for name in templates):
+        if requested(text, r"分层(?:架构)?图"):
+            templates.append("layered-architecture")
+        elif requested(text, r"架构图"):
+            templates.append("architecture-application")
+    if "flow-sequence" in templates and requested(text, r"分支|判定|多条回退"):
+        templates[templates.index("flow-sequence")] = "flow-layout"
+    flow = r"流程图|(?:业务|售后|退款|审批)流程|判定分支|异常回退" if infer else r"流程图"
+    if not set(templates) & {"flow-sequence", "flow-layout", "swimlane"} and requested(text, flow):
+        templates.append("flow-layout")
+    return templates
+
+
+def output_for(text, style=None, output_format=None):
+    if output_format is None and requested(text, MERMAID_TO_IMAGE, ignore_references=True):
+        output_format = "png"
+    formats = [name for name, pattern in (("png", PNG), ("mermaid", MERMAID))
+               if requested(text, pattern, ignore_references=True)]
+    if not output_format and len(formats) > 1:
+        raise ValueError("本图包含 PNG 和 Mermaid，请分别出图或指定 --format")
+    output_format = output_format or next(iter(formats), "png")
+    if output_format != "png":
+        return "mermaid", None
+    styles = [name for name, pattern in (("standard", STANDARD), ("hand", HAND))
+              if requested(text, pattern, ignore_references=True)]
+    if not style and len(styles) > 1:
+        raise ValueError("本图包含标准和手绘两种风格，请分别出图或指定 --style")
+    return "png", style or next(iter(styles), "standard")
+
+
+def resolve(request="", style=None, output_format=None, *, monochrome=False):
+    text = unicodedata.normalize("NFKC", request).casefold()
+    service_terms = r"(?<![a-z0-9])(?:mq|api|rabbitmq|kafka)(?![a-z0-9])|消息队列|消息总线|中间件|网关|服务调用"
+    technical_interaction = requested(text, service_terms, ignore_references=True)
+    parts = [(part, templates_for(part)) for part in REQUESTS.split(text) if part.strip()]
+    has_service = any("service-interaction" in names for _, names in parts)
+    diagram_parts = []
+    for part, names in parts:
+        if "business-interaction" in names:
+            if "service-interaction" in names:
+                names.remove("business-interaction")
+            elif requested(part, service_terms) or (technical_interaction and not has_service):
+                names[names.index("business-interaction")] = "service-interaction"
+        if names:
+            diagram_parts.append((part, names))
+    if len(diagram_parts) <= 1:
+        fmt, skin = output_for(text, style, output_format)
+        names = diagram_parts[0][1] if diagram_parts else templates_for(text, infer=True)
+        if names == ["flow-sequence"] and requested(text, r"分支|判定|多条回退"):
+            names = ["flow-layout"]
+        plan = {"format": fmt, "style": skin, "templates": names}
+        if fmt == "png" and (monochrome or requested(text, MONOCHROME, ignore_references=True)):
+            plan["monochrome"] = True
+        return plan
+
+    # Format-only clauses can set a default for multiple diagrams. Local wording wins.
+    defaults = "，".join(part for part, names in parts if not names or SHARED.search(part))
+    leading_mermaid = bool(re.match(
+        rf"^\s*(?:请\s*)?(?:(?:用|使用|以)\s*)?(?:{MERMAID})\s*(?:来\s*)?(?:画|绘制|生成|输出)", text,
+    ))
+    diagrams = []
+    for part, names in diagram_parts:
+        local_format = output_format
+        if not local_format and not requested(part, f"{PNG}|{MERMAID}", ignore_references=True):
+            if leading_mermaid and not requested(part, f"{STANDARD}|{HAND}", ignore_references=True):
+                local_format = "mermaid"
+            else:
+                local_format, _ = output_for(defaults, style, None)
+        local_style = style
+        if not local_style and not requested(part, f"{STANDARD}|{HAND}", ignore_references=True):
+            _, local_style = output_for(defaults, None, "png")
+        fmt, skin = output_for(part, local_style, local_format)
+        for name in names:
+            plan = {"template": name, "format": fmt, "style": skin}
+            if fmt == "png" and (monochrome or requested(part + "，" + defaults, MONOCHROME, ignore_references=True)):
+                plan["monochrome"] = True
+            if plan not in diagrams:
+                diagrams.append(plan)
+
+    # A later clause can set monochrome for a diagram named earlier in the request.
+    mono_keys = {(p["template"], p["format"], p["style"]) for p in diagrams if p.get("monochrome")}
+    unique = {}
+    for plan in diagrams:
+        key = (plan["template"], plan["format"], plan["style"])
+        if key in mono_keys:
+            plan["monochrome"] = True
+        unique[key] = plan
+    diagrams = list(unique.values())
+    names = list(dict.fromkeys(plan["template"] for plan in diagrams))
+    modes = {(p["format"], p["style"], p.get("monochrome", False)) for p in diagrams}
+    if len(modes) == 1:
+        fmt, skin, mono = next(iter(modes))
+        return {"format": fmt, "style": skin, "templates": names, **({"monochrome": True} if mono else {})}
+    return {"format": None, "style": None, "templates": names, "diagrams": diagrams}

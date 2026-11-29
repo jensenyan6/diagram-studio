@@ -1,0 +1,450 @@
+{
+  "type": "architecture-view",
+  "view": "tech",
+  "title": "电商技术架构",
+  "perspective": "tech",
+  "groups": [
+    {
+      "id": "g0",
+      "x": 44,
+      "y": 135,
+      "w": 94,
+      "h": 88,
+      "label": "接入层",
+      "tone": "blue",
+      "style": "rail",
+      "strong": false
+    },
+    {
+      "id": "layer-g0",
+      "x": 154,
+      "y": 135,
+      "w": 922,
+      "h": 88,
+      "label": "",
+      "tone": "blue",
+      "style": "panel",
+      "filled": false
+    },
+    {
+      "id": "g1",
+      "x": 44,
+      "y": 237,
+      "w": 94,
+      "h": 138,
+      "label": "服务层",
+      "tone": "sand",
+      "style": "rail",
+      "strong": false
+    },
+    {
+      "id": "layer-g1",
+      "x": 154,
+      "y": 237,
+      "w": 922,
+      "h": 138,
+      "label": "",
+      "tone": "sand",
+      "style": "panel",
+      "filled": false
+    },
+    {
+      "id": "g2",
+      "x": 171,
+      "y": 251,
+      "w": 434,
+      "h": 110,
+      "label": "应用运行时",
+      "tone": "sand",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g3",
+      "x": 619,
+      "y": 251,
+      "w": 440,
+      "h": 110,
+      "label": "外部集成",
+      "tone": "sand",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g4",
+      "x": 44,
+      "y": 389,
+      "w": 94,
+      "h": 140,
+      "label": "组件层",
+      "tone": "plum",
+      "style": "rail",
+      "strong": false
+    },
+    {
+      "id": "layer-g4",
+      "x": 154,
+      "y": 389,
+      "w": 922,
+      "h": 140,
+      "label": "",
+      "tone": "plum",
+      "style": "panel",
+      "filled": false
+    },
+    {
+      "id": "g5",
+      "x": 171,
+      "y": 403,
+      "w": 284,
+      "h": 112,
+      "label": "运行支撑",
+      "tone": "plum",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g6",
+      "x": 467,
+      "y": 403,
+      "w": 284,
+      "h": 112,
+      "label": "通知组件",
+      "tone": "plum",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g7",
+      "x": 763,
+      "y": 403,
+      "w": 296,
+      "h": 112,
+      "label": "工程与运维",
+      "tone": "plum",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g8",
+      "x": 44,
+      "y": 543,
+      "w": 94,
+      "h": 140,
+      "label": "核心层",
+      "tone": "indigo",
+      "style": "rail",
+      "strong": true
+    },
+    {
+      "id": "layer-g8",
+      "x": 154,
+      "y": 543,
+      "w": 922,
+      "h": 140,
+      "label": "",
+      "tone": "indigo",
+      "style": "panel",
+      "filled": false
+    },
+    {
+      "id": "g9",
+      "x": 171,
+      "y": 557,
+      "w": 555,
+      "h": 112,
+      "label": "事件与交换",
+      "tone": "indigo",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g10",
+      "x": 738,
+      "y": 557,
+      "w": 321,
+      "h": 112,
+      "label": "访问规范",
+      "tone": "indigo",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g11",
+      "x": 44,
+      "y": 697,
+      "w": 94,
+      "h": 153,
+      "label": "存储层",
+      "tone": "sage",
+      "style": "rail",
+      "strong": false
+    },
+    {
+      "id": "layer-g11",
+      "x": 154,
+      "y": 697,
+      "w": 922,
+      "h": 153,
+      "label": "",
+      "tone": "sage",
+      "style": "panel",
+      "filled": false
+    },
+    {
+      "id": "g12",
+      "x": 171,
+      "y": 712,
+      "w": 359,
+      "h": 122,
+      "label": "持久化存储",
+      "tone": "sage",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g13",
+      "x": 542,
+      "y": 712,
+      "w": 517,
+      "h": 122,
+      "label": "缓存与检索",
+      "tone": "sage",
+      "style": "header",
+      "strong": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "x": 174,
+      "y": 156,
+      "w": 212.25,
+      "h": 46,
+      "label": "CDN",
+      "tone": "blue"
+    },
+    {
+      "id": "n1",
+      "x": 397.25,
+      "y": 156,
+      "w": 212.25,
+      "h": 46,
+      "label": "WAF",
+      "tone": "blue"
+    },
+    {
+      "id": "n2",
+      "x": 620.5,
+      "y": 156,
+      "w": 212.25,
+      "h": 46,
+      "label": "API 网关",
+      "tone": "blue"
+    },
+    {
+      "id": "n3",
+      "x": 843.75,
+      "y": 156,
+      "w": 212.25,
+      "h": 46,
+      "label": "身份认证",
+      "tone": "blue"
+    },
+    {
+      "id": "n4",
+      "x": 183,
+      "y": 299,
+      "w": 131.33333333333334,
+      "h": 50,
+      "label": "容器化应用",
+      "tone": "sand"
+    },
+    {
+      "id": "n5",
+      "x": 322.33333333333337,
+      "y": 299,
+      "w": 131.33333333333334,
+      "h": 50,
+      "label": "服务发现",
+      "tone": "sand"
+    },
+    {
+      "id": "n6",
+      "x": 461.6666666666667,
+      "y": 299,
+      "w": 131.33333333333334,
+      "h": 50,
+      "label": "HTTP / RPC",
+      "tone": "sand"
+    },
+    {
+      "id": "n7",
+      "x": 631,
+      "y": 299,
+      "w": 133.33333333333334,
+      "h": 50,
+      "label": "支付适配",
+      "tone": "sand"
+    },
+    {
+      "id": "n8",
+      "x": 772.3333333333334,
+      "y": 299,
+      "w": 133.33333333333334,
+      "h": 50,
+      "label": "物流适配",
+      "tone": "sand"
+    },
+    {
+      "id": "n9",
+      "x": 913.6666666666667,
+      "y": 299,
+      "w": 133.33333333333334,
+      "h": 50,
+      "label": "回调接收",
+      "tone": "sand"
+    },
+    {
+      "id": "n10",
+      "x": 183,
+      "y": 451,
+      "w": 126,
+      "h": 52,
+      "label": "任务调度",
+      "tone": "plum"
+    },
+    {
+      "id": "n11",
+      "x": 317,
+      "y": 451,
+      "w": 126,
+      "h": 52,
+      "label": "配置中心",
+      "tone": "plum"
+    },
+    {
+      "id": "n12",
+      "x": 479,
+      "y": 451,
+      "w": 126,
+      "h": 52,
+      "label": "站内信",
+      "tone": "plum"
+    },
+    {
+      "id": "n13",
+      "x": 613,
+      "y": 451,
+      "w": 126,
+      "h": 52,
+      "label": "短信 / 邮件",
+      "tone": "plum"
+    },
+    {
+      "id": "n14",
+      "x": 775,
+      "y": 451,
+      "w": 132,
+      "h": 52,
+      "label": "发布回滚",
+      "tone": "plum"
+    },
+    {
+      "id": "n15",
+      "x": 915,
+      "y": 451,
+      "w": 132,
+      "h": 52,
+      "label": "日志与追踪",
+      "tone": "plum"
+    },
+    {
+      "id": "n16",
+      "x": 183,
+      "y": 605,
+      "w": 171.66666666666666,
+      "h": 52,
+      "label": "Kafka 事件总线",
+      "tone": "indigo"
+    },
+    {
+      "id": "n17",
+      "x": 362.66666666666663,
+      "y": 605,
+      "w": 171.66666666666666,
+      "h": 52,
+      "label": "Webhook",
+      "tone": "indigo"
+    },
+    {
+      "id": "n18",
+      "x": 542.3333333333333,
+      "y": 605,
+      "w": 171.66666666666666,
+      "h": 52,
+      "label": "重试与死信",
+      "tone": "indigo"
+    },
+    {
+      "id": "n19",
+      "x": 750,
+      "y": 605,
+      "w": 144.5,
+      "h": 52,
+      "label": "鉴权策略",
+      "tone": "indigo"
+    },
+    {
+      "id": "n20",
+      "x": 902.5,
+      "y": 605,
+      "w": 144.5,
+      "h": 52,
+      "label": "契约与版本",
+      "tone": "indigo"
+    },
+    {
+      "id": "n21",
+      "x": 183,
+      "y": 760,
+      "w": 163.5,
+      "h": 62,
+      "label": "PostgreSQL",
+      "tone": "sage",
+      "shape": "store"
+    },
+    {
+      "id": "n22",
+      "x": 354.5,
+      "y": 760,
+      "w": 163.5,
+      "h": 62,
+      "label": "对象存储",
+      "tone": "sage",
+      "shape": "store"
+    },
+    {
+      "id": "n23",
+      "x": 554,
+      "y": 760,
+      "w": 242.5,
+      "h": 62,
+      "label": "Redis",
+      "tone": "sage",
+      "shape": "store"
+    },
+    {
+      "id": "n24",
+      "x": 804.5,
+      "y": 760,
+      "w": 242.5,
+      "h": 62,
+      "label": "OpenSearch",
+      "tone": "sage",
+      "shape": "store"
+    }
+  ],
+  "edges": [],
+  "guides": []
+}

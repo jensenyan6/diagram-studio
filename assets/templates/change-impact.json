@@ -1,0 +1,161 @@
+{
+  "type": "architecture-view",
+  "view": "change-impact",
+  "perspective": "tech",
+  "focus": "event",
+  "nodes": [
+    {
+      "id": "event",
+      "label": "退款结果事件",
+      "x": 60,
+      "y": 166,
+      "w": 204,
+      "h": 104,
+      "tone": "blue",
+      "note": "新增退款渠道字段",
+      "strong": true
+    },
+    {
+      "id": "read-model",
+      "label": "订单查询服务",
+      "x": 410,
+      "y": 127,
+      "w": 194,
+      "h": 64,
+      "tone": "indigo",
+      "note": "适配事件字段",
+      "filled": true
+    },
+    {
+      "id": "report",
+      "label": "对账报表",
+      "x": 410,
+      "y": 258,
+      "w": 194,
+      "h": 64,
+      "tone": "sand",
+      "note": "核对字段映射",
+      "filled": true
+    },
+    {
+      "id": "app",
+      "label": "订单详情页",
+      "x": 758,
+      "y": 127,
+      "w": 186,
+      "h": 64,
+      "tone": "sage",
+      "note": "回归退款结果显示",
+      "filled": true
+    },
+    {
+      "id": "contract",
+      "label": "对账回归用例",
+      "x": 758,
+      "y": 258,
+      "w": 186,
+      "h": 64,
+      "tone": "sage",
+      "note": "覆盖原有与新增渠道",
+      "filled": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "event",
+      "to": "read-model",
+      "points": [
+        [
+          264,
+          192
+        ],
+        [
+          328,
+          192
+        ],
+        [
+          328,
+          159
+        ],
+        [
+          410,
+          159
+        ]
+      ],
+      "style": "normal",
+      "label": "新增字段",
+      "labelAt": [
+        367,
+        147
+      ]
+    },
+    {
+      "from": "event",
+      "to": "report",
+      "points": [
+        [
+          264,
+          243
+        ],
+        [
+          328,
+          243
+        ],
+        [
+          328,
+          290
+        ],
+        [
+          410,
+          290
+        ]
+      ],
+      "style": "normal",
+      "label": "对账口径",
+      "labelAt": [
+        367,
+        278
+      ]
+    },
+    {
+      "from": "read-model",
+      "to": "app",
+      "points": [
+        [
+          604,
+          159
+        ],
+        [
+          758,
+          159
+        ]
+      ],
+      "style": "normal",
+      "label": "显示退款渠道",
+      "labelAt": [
+        681,
+        147
+      ]
+    },
+    {
+      "from": "report",
+      "to": "contract",
+      "points": [
+        [
+          604,
+          290
+        ],
+        [
+          758,
+          290
+        ]
+      ],
+      "style": "normal",
+      "label": "验证渠道映射",
+      "labelAt": [
+        681,
+        278
+      ]
+    }
+  ]
+}

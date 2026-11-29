@@ -1,0 +1,23 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#E9F1FD","primaryTextColor":"#244D81","primaryBorderColor":"#7295C4","lineColor":"#526982","fontSize":"16px"},"er":{"layoutDirection":"LR","diagramPadding":12,"entityPadding":16,"minEntityWidth":170}}}%%
+erDiagram
+    CUSTOMER {
+        bigint id PK "客户主键"
+        string name "姓名"
+    }
+    SALES_ORDER {
+        bigint id PK "订单主键"
+        bigint customer_id FK "所属客户"
+        datetime placed_at "下单时间"
+    }
+    ORDER_LINE {
+        bigint order_id PK,FK "所属订单"
+        bigint product_id PK,FK "所购商品"
+        int quantity "购买数量"
+    }
+    PRODUCT {
+        bigint id PK "商品主键"
+        string name "商品名"
+    }
+    CUSTOMER ||..o{ SALES_ORDER : "下单"
+    SALES_ORDER ||--|{ ORDER_LINE : "包含"
+    PRODUCT ||--o{ ORDER_LINE : "对应"

@@ -1,0 +1,341 @@
+{
+  "type": "flow-view",
+  "title": "售后处理流程",
+  "perspective": "business",
+  "entrypoints": [
+    "apply"
+  ],
+  "terminals": [
+    "done"
+  ],
+  "groups": [],
+  "nodes": [
+    {
+      "id": "apply",
+      "x": 329,
+      "y": 108,
+      "w": 162,
+      "h": 42,
+      "label": "提交售后申请",
+      "note": "",
+      "tone": "blue",
+      "shape": "pill",
+      "strong": true,
+      "filled": true
+    },
+    {
+      "id": "review",
+      "x": 307,
+      "y": 178,
+      "w": 206,
+      "h": 56,
+      "label": "客服受理",
+      "note": "核对订单与凭证",
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "eligible",
+      "x": 312,
+      "y": 264,
+      "w": 196,
+      "h": 62,
+      "label": "符合售后条件？",
+      "note": "",
+      "tone": "sand",
+      "shape": "decision",
+      "strong": false,
+      "filled": true
+    },
+    {
+      "id": "reject",
+      "x": 591,
+      "y": 273,
+      "w": 190,
+      "h": 44,
+      "label": "驳回并说明原因",
+      "note": "",
+      "tone": "rust",
+      "shape": "box",
+      "strong": false,
+      "filled": true
+    },
+    {
+      "id": "choice",
+      "x": 322,
+      "y": 360,
+      "w": 176,
+      "h": 62,
+      "label": "处理方式？",
+      "note": "",
+      "tone": "sand",
+      "shape": "decision",
+      "strong": false,
+      "filled": true
+    },
+    {
+      "id": "return",
+      "x": 126,
+      "y": 452,
+      "w": 198,
+      "h": 46,
+      "label": "生成退货单",
+      "note": "",
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "warehouse",
+      "x": 126,
+      "y": 526,
+      "w": 198,
+      "h": 46,
+      "label": "仓库验收",
+      "note": "",
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "refund",
+      "x": 496,
+      "y": 452,
+      "w": 198,
+      "h": 46,
+      "label": "生成退款单",
+      "note": "",
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "done",
+      "x": 302,
+      "y": 645,
+      "w": 216,
+      "h": 58,
+      "label": "退款到账",
+      "note": "售后完成",
+      "tone": "sage",
+      "shape": "pill",
+      "strong": true,
+      "filled": false
+    }
+  ],
+  "edges": [
+    {
+      "to": "review",
+      "points": [
+        [
+          410,
+          150
+        ],
+        [
+          410,
+          178
+        ]
+      ],
+      "style": "normal",
+      "from": "apply"
+    },
+    {
+      "to": "eligible",
+      "points": [
+        [
+          410,
+          234
+        ],
+        [
+          410,
+          264
+        ]
+      ],
+      "style": "normal",
+      "from": "review"
+    },
+    {
+      "to": "reject",
+      "points": [
+        [
+          508,
+          295
+        ],
+        [
+          591,
+          295
+        ]
+      ],
+      "style": "negative",
+      "from": "eligible",
+      "label": "否",
+      "labelAt": [
+        550,
+        282
+      ],
+      "anchor": "middle"
+    },
+    {
+      "to": "review",
+      "points": [
+        [
+          686,
+          273
+        ],
+        [
+          686,
+          206
+        ],
+        [
+          513,
+          206
+        ]
+      ],
+      "style": "return",
+      "from": "reject",
+      "label": "客户补充材料",
+      "labelAt": [
+        600,
+        192
+      ],
+      "anchor": "middle"
+    },
+    {
+      "to": "choice",
+      "points": [
+        [
+          410,
+          326
+        ],
+        [
+          410,
+          360
+        ]
+      ],
+      "style": "normal",
+      "from": "eligible",
+      "label": "是",
+      "labelAt": [
+        434,
+        347
+      ],
+      "anchor": "middle"
+    },
+    {
+      "to": "return",
+      "points": [
+        [
+          322,
+          391
+        ],
+        [
+          225,
+          391
+        ],
+        [
+          225,
+          452
+        ]
+      ],
+      "style": "normal",
+      "from": "choice",
+      "label": "退货",
+      "labelAt": [
+        270,
+        378
+      ],
+      "anchor": "middle"
+    },
+    {
+      "to": "refund",
+      "points": [
+        [
+          498,
+          391
+        ],
+        [
+          595,
+          391
+        ],
+        [
+          595,
+          452
+        ]
+      ],
+      "style": "normal",
+      "from": "choice",
+      "label": "仅退款",
+      "labelAt": [
+        550,
+        378
+      ],
+      "anchor": "middle"
+    },
+    {
+      "to": "warehouse",
+      "points": [
+        [
+          225,
+          498
+        ],
+        [
+          225,
+          526
+        ]
+      ],
+      "style": "normal",
+      "from": "return"
+    },
+    {
+      "to": "done",
+      "points": [
+        [
+          225,
+          572
+        ],
+        [
+          225,
+          607
+        ],
+        [
+          368,
+          607
+        ],
+        [
+          368,
+          645
+        ]
+      ],
+      "style": "normal",
+      "from": "warehouse"
+    },
+    {
+      "to": "done",
+      "points": [
+        [
+          595,
+          498
+        ],
+        [
+          595,
+          607
+        ],
+        [
+          452,
+          607
+        ],
+        [
+          452,
+          645
+        ]
+      ],
+      "style": "normal",
+      "from": "refund"
+    }
+  ]
+}

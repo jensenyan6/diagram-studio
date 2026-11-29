@@ -1,0 +1,259 @@
+{
+  "type": "architecture-view",
+  "view": "service-interaction",
+  "perspective": "tech",
+  "groups": [
+    {
+      "id": "entry",
+      "label": "请求来源",
+      "x": 26,
+      "y": 108,
+      "w": 202,
+      "h": 182,
+      "tone": "gray",
+      "style": "header"
+    },
+    {
+      "id": "core",
+      "label": "业务服务",
+      "x": 294,
+      "y": 108,
+      "w": 229,
+      "h": 182,
+      "tone": "blue",
+      "style": "header"
+    },
+    {
+      "id": "dispatch",
+      "label": "消息中间件",
+      "x": 589,
+      "y": 108,
+      "w": 216,
+      "h": 182,
+      "tone": "sand",
+      "style": "header"
+    },
+    {
+      "id": "worker-domain",
+      "label": "后台处理",
+      "x": 871,
+      "y": 108,
+      "w": 231,
+      "h": 182,
+      "tone": "indigo",
+      "style": "header"
+    },
+    {
+      "id": "shared",
+      "label": "缓存与存储",
+      "x": 294,
+      "y": 355,
+      "w": 808,
+      "h": 133,
+      "tone": "sage",
+      "style": "header"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "app",
+      "label": "客户端",
+      "x": 52,
+      "y": 172,
+      "w": 150,
+      "h": 62,
+      "tone": "gray",
+      "shape": "pill",
+      "note": "发起衣物导入",
+      "filled": true
+    },
+    {
+      "id": "api",
+      "label": "导入服务",
+      "x": 320,
+      "y": 172,
+      "w": 177,
+      "h": 62,
+      "tone": "blue",
+      "strong": true,
+      "note": "校验并创建任务"
+    },
+    {
+      "id": "mq",
+      "label": "消息队列",
+      "x": 616,
+      "y": 172,
+      "w": 165,
+      "h": 62,
+      "tone": "sand",
+      "shape": "queue",
+      "note": "投递导入事件",
+      "filled": true
+    },
+    {
+      "id": "worker",
+      "label": "导入 Worker",
+      "x": 899,
+      "y": 172,
+      "w": 175,
+      "h": 62,
+      "tone": "indigo",
+      "note": "识别衣物和属性",
+      "filled": true
+    },
+    {
+      "id": "cache",
+      "label": "任务缓存",
+      "x": 320,
+      "y": 406,
+      "w": 177,
+      "h": 58,
+      "tone": "sage",
+      "shape": "store",
+      "note": "查询任务进度",
+      "filled": true
+    },
+    {
+      "id": "storage",
+      "label": "对象存储",
+      "x": 899,
+      "y": 406,
+      "w": 175,
+      "h": 58,
+      "tone": "sage",
+      "shape": "store",
+      "note": "保存处理结果",
+      "filled": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "app",
+      "to": "api",
+      "label": "提交衣物",
+      "points": [
+        [
+          202,
+          203
+        ],
+        [
+          320,
+          203
+        ]
+      ],
+      "labelAt": [
+        260,
+        191
+      ],
+      "style": "normal"
+    },
+    {
+      "from": "api",
+      "to": "mq",
+      "label": "发布任务",
+      "points": [
+        [
+          497,
+          203
+        ],
+        [
+          616,
+          203
+        ]
+      ],
+      "labelAt": [
+        556,
+        191
+      ],
+      "style": "async"
+    },
+    {
+      "from": "mq",
+      "to": "worker",
+      "label": "投递任务",
+      "points": [
+        [
+          781,
+          203
+        ],
+        [
+          899,
+          203
+        ]
+      ],
+      "labelAt": [
+        838,
+        191
+      ],
+      "style": "async"
+    },
+    {
+      "from": "worker",
+      "to": "api",
+      "label": "回调识别结果",
+      "points": [
+        [
+          986.5,
+          172
+        ],
+        [
+          986.5,
+          66
+        ],
+        [
+          408.5,
+          66
+        ],
+        [
+          408.5,
+          172
+        ]
+      ],
+      "labelAt": [
+        698,
+        53
+      ],
+      "style": "normal"
+    },
+    {
+      "from": "api",
+      "to": "cache",
+      "label": "更新进度",
+      "points": [
+        [
+          408.5,
+          234
+        ],
+        [
+          408.5,
+          406
+        ]
+      ],
+      "labelAt": [
+        451,
+        326
+      ],
+      "style": "normal"
+    },
+    {
+      "from": "worker",
+      "to": "storage",
+      "label": "保存结果",
+      "points": [
+        [
+          986.5,
+          234
+        ],
+        [
+          986.5,
+          406
+        ]
+      ],
+      "labelAt": [
+        1026,
+        326
+      ],
+      "style": "normal"
+    }
+  ]
+}

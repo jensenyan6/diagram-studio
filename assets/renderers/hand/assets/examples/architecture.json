@@ -1,0 +1,77 @@
+{
+  "type": "architecture",
+  "title": "项目自动化工具架构",
+  "subtitle": "状态与证据都在文件里：换 AI 工具，不换流程",
+  "toolsLabel": "工具层（四选一）",
+  "toolsNote": "只做两件事：读文件 / 跑命令",
+  "tools": [
+    "Claude Code",
+    "Codex",
+    "CodeBuddy",
+    "WorkBuddy"
+  ],
+  "core": {
+    "title": "任务 CLI",
+    "subtitle": "唯一入口",
+    "items": [
+      "阶段状态机",
+      "门禁执行",
+      "工单生成",
+      "覆盖度 / 审计"
+    ]
+  },
+  "store": {
+    "title": "工作目录/",
+    "subtitle": "项目本地的状态与证据",
+    "items": [
+      {
+        "label": "state/",
+        "sub": "状态 + 追加式哈希链",
+        "kind": "store"
+      },
+      {
+        "label": "specs/",
+        "sub": "需求 / 验收 / 方案 / 任务树",
+        "kind": "svc"
+      },
+      {
+        "label": "reports/",
+        "sub": "审查 / 测试 / 验收日志",
+        "kind": "svc"
+      },
+      {
+        "label": "prompts/",
+        "sub": "阶段工单（人可读）",
+        "kind": "svc"
+      }
+    ]
+  },
+  "gates": {
+    "title": "门禁 = 可执行脚本，不是提示词",
+    "items": [
+      {
+        "label": "doc",
+        "sub": "含糊词 / 空表 / 死链",
+        "kind": "dec"
+      },
+      {
+        "label": "plan",
+        "sub": "依赖 / 覆盖映射",
+        "kind": "dec"
+      },
+      {
+        "label": "rule",
+        "sub": "git diff 红线",
+        "kind": "err"
+      },
+      {
+        "label": "build / test",
+        "sub": "编译 · 测试 / 诚实降级",
+        "kind": "svc"
+      }
+    ]
+  },
+  "height": 880,
+  "footerY": 830,
+  "creditY": 830
+}

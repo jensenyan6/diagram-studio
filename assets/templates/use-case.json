@@ -1,0 +1,131 @@
+{
+  "type": "architecture-view",
+  "view": "use-case",
+  "perspective": "business",
+  "scope": "refund-scope",
+  "groups": [
+    {
+      "id": "refund-scope",
+      "label": "售后服务范围",
+      "x": 371,
+      "y": 52,
+      "w": 314,
+      "h": 366,
+      "tone": "blue",
+      "style": "boundary",
+      "strong": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "customer",
+      "label": "客户",
+      "x": 70,
+      "y": 120,
+      "w": 160,
+      "h": 62,
+      "tone": "gray",
+      "note": "发起售后",
+      "filled": true
+    },
+    {
+      "id": "operator",
+      "label": "客服",
+      "x": 70,
+      "y": 320,
+      "w": 160,
+      "h": 62,
+      "tone": "gray",
+      "note": "审核申请",
+      "filled": true
+    },
+    {
+      "id": "submit",
+      "label": "提交退款申请",
+      "x": 420,
+      "y": 120,
+      "w": 216,
+      "h": 62,
+      "tone": "blue",
+      "shape": "pill",
+      "strong": true
+    },
+    {
+      "id": "track",
+      "label": "查询退款进度",
+      "x": 420,
+      "y": 220,
+      "w": 216,
+      "h": 62,
+      "tone": "blue",
+      "shape": "pill",
+      "filled": true
+    },
+    {
+      "id": "review",
+      "label": "审核退款申请",
+      "x": 420,
+      "y": 320,
+      "w": 216,
+      "h": 62,
+      "tone": "blue",
+      "shape": "pill",
+      "filled": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "customer",
+      "to": "submit",
+      "points": [
+        [
+          230,
+          151
+        ],
+        [
+          420,
+          151
+        ]
+      ],
+      "style": "association"
+    },
+    {
+      "from": "customer",
+      "to": "track",
+      "points": [
+        [
+          230,
+          172
+        ],
+        [
+          310,
+          172
+        ],
+        [
+          310,
+          251
+        ],
+        [
+          420,
+          251
+        ]
+      ],
+      "style": "association"
+    },
+    {
+      "from": "operator",
+      "to": "review",
+      "points": [
+        [
+          230,
+          351
+        ],
+        [
+          420,
+          351
+        ]
+      ],
+      "style": "association"
+    }
+  ]
+}

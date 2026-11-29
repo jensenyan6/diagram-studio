@@ -1,0 +1,162 @@
+{
+  "type": "architecture-view",
+  "view": "functional",
+  "perspective": "business",
+  "title": "商城系统功能结构",
+  "groups": [
+    {
+      "id": "end0",
+      "label": "顾客端",
+      "x": 32,
+      "y": 32,
+      "w": 106,
+      "h": 114,
+      "tone": "blue",
+      "style": "rail",
+      "strong": true
+    },
+    {
+      "id": "domain0_0",
+      "label": "账号",
+      "x": 154,
+      "y": 32,
+      "w": 264,
+      "h": 114,
+      "tone": "blue",
+      "style": "header"
+    },
+    {
+      "id": "domain0_1",
+      "label": "订单",
+      "x": 434,
+      "y": 32,
+      "w": 264,
+      "h": 114,
+      "tone": "blue",
+      "style": "header"
+    },
+    {
+      "id": "end1",
+      "label": "运营端",
+      "x": 32,
+      "y": 162,
+      "w": 106,
+      "h": 114,
+      "tone": "indigo",
+      "style": "rail",
+      "strong": true
+    },
+    {
+      "id": "domain1_0",
+      "label": "商品管理",
+      "x": 154,
+      "y": 162,
+      "w": 264,
+      "h": 114,
+      "tone": "indigo",
+      "style": "header"
+    },
+    {
+      "id": "domain1_1",
+      "label": "订单处理",
+      "x": 434,
+      "y": 162,
+      "w": 264,
+      "h": 114,
+      "tone": "indigo",
+      "style": "header"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "feature0_0_0",
+      "label": "注册与登录",
+      "x": 166,
+      "y": 80,
+      "w": 116,
+      "h": 40,
+      "tone": "blue",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "feature0_0_1",
+      "label": "资料管理",
+      "x": 288,
+      "y": 80,
+      "w": 116,
+      "h": 40,
+      "tone": "blue",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "feature0_1_0",
+      "label": "下单",
+      "x": 446,
+      "y": 80,
+      "w": 116,
+      "h": 40,
+      "tone": "blue",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "feature0_1_1",
+      "label": "查看订单",
+      "x": 568,
+      "y": 80,
+      "w": 116,
+      "h": 40,
+      "tone": "blue",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "feature1_0_0",
+      "label": "维护商品",
+      "x": 166,
+      "y": 210,
+      "w": 116,
+      "h": 40,
+      "tone": "indigo",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "feature1_0_1",
+      "label": "上下架",
+      "x": 288,
+      "y": 210,
+      "w": 116,
+      "h": 40,
+      "tone": "indigo",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "feature1_1_0",
+      "label": "发货",
+      "x": 446,
+      "y": 210,
+      "w": 116,
+      "h": 40,
+      "tone": "indigo",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "feature1_1_1",
+      "label": "处理退款",
+      "x": 568,
+      "y": 210,
+      "w": 116,
+      "h": 40,
+      "tone": "indigo",
+      "shape": "box",
+      "filled": true
+    }
+  ],
+  "edges": [],
+  "guides": []
+}

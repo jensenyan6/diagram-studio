@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+node_modules
+.venv/
+dist/
+.diagram-*/
+.delivery-*/
+.mermaid-*/
+.previews-*/
+*.png.evidence.json
+*.delivery.json

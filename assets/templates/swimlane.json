@@ -1,0 +1,64 @@
+{
+  "type": "swimlane",
+  "title": "售后申请处理",
+  "perspective": "business",
+  "frame": "none",
+  "fills": true,
+  "lanes": [
+    "客户",
+    "客服",
+    "仓库"
+  ],
+  "nodes": [
+    {
+      "id": "apply",
+      "lane": "客户",
+      "title": "提交售后申请",
+      "kind": "entry",
+      "shape": "start"
+    },
+    {
+      "id": "review",
+      "lane": "客服",
+      "title": "核对售后凭证",
+      "kind": "svc"
+    },
+    {
+      "id": "accept",
+      "lane": "仓库",
+      "title": "验收退货",
+      "kind": "svc"
+    },
+    {
+      "id": "refund",
+      "lane": "客服",
+      "title": "确认退款",
+      "kind": "svc"
+    },
+    {
+      "id": "done",
+      "lane": "客户",
+      "title": "收到退款",
+      "kind": "ok",
+      "shape": "end"
+    }
+  ],
+  "edges": [
+    {
+      "from": "apply",
+      "to": "review"
+    },
+    {
+      "from": "review",
+      "to": "accept"
+    },
+    {
+      "from": "accept",
+      "to": "refund"
+    },
+    {
+      "from": "refund",
+      "to": "done"
+    }
+  ]
+}

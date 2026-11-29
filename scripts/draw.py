@@ -1,0 +1,531 @@
+"""Render a diagram, run the applicable checks and publish a verified PNG."""
+import argparse
+from copy import deepcopy
+import hashlib
+import html
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+import tempfile
+
+from release_info import ROOT, mermaid_path, metadata, rough_path
+ASSETS = ROOT / "assets"
+RENDERERS = ASSETS / "renderers"
+VIEWS = {"functional": "business", "business": "business", "application": "application", "tech": "tech",
+         "data": "tech", "deploy": "deploy", "business-interaction": "business", "service-interaction": "tech",
+         "use-case": "business", "system-context": "application", "change-impact": "tech"}
+LIFECYCLE_VIEWS = {"use-case", "system-context", "change-impact"}
+TONES = ("gray", "blue", "sand", "sage", "plum", "indigo", "rust")
+ROUTES = ("normal", "async", "negative", "return", "association")
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def proof_path(path):
+    return path.with_suffix(path.suffix + ".evidence.json")
+
+
+def find_browser():
+    names = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "msedge")
+    candidates = [
+        os.environ.get("CHROME"),
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        *(shutil.which(name) for name in names),
+    ]
+    if os.name == "nt":
+        candidates.extend(str(Path(os.environ.get(key, "C:/Program Files")) / name)
+                          for key in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")
+                          for name in ("Google/Chrome/Application/chrome.exe",
+                                       "Microsoft/Edge/Application/msedge.exe"))
+    for path in candidates:
+        if path and Path(path).is_file():
+            return path
+    raise ValueError("缺少 Chrome、Chromium 或 Edge，设置 CHROME 后重试")
+
+
+def read_json(path):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"JSON 字段重复：{key}")
+            result[key] = value
+        return result
+    value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+    if not isinstance(value, dict):
+        raise ValueError("JSON 必须是对象")
+    return value
+
+
+def checked_items(spec, key):
+    items = spec.get(key, [])
+    if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
+        raise ValueError(f"{key} 必须是对象数组")
+    return items
+
+
+def number(value):
+    return type(value) in (int, float) and math.isfinite(value) and abs(value) <= 8000
+
+
+def point(value):
+    return isinstance(value, list) and len(value) == 2 and all(map(number, value))
+
+
+def points(value):
+    return (isinstance(value, list) and len(value) >= 2 and all(map(point, value))
+            and all((a[0] == b[0]) != (a[1] == b[1]) for a, b in zip(value, value[1:])))
+
+
+def touches(node, tip, neighbor):
+    x, y, w, h = (node[key] for key in ("x", "y", "w", "h"))
+    tx, ty = tip
+    nx, ny = neighbor
+    if ty == ny:
+        side = x if (nx < tx) else x + w
+        if node.get("shape") == "decision":
+            return abs(tx - side) < .5 and abs(ty - y - h / 2) < .5
+        return abs(tx - side) < .5 and y + 3 <= ty <= y + h - 3
+    side = y if (ny < ty) else y + h
+    if node.get("shape") == "decision":
+        return abs(ty - side) < .5 and abs(tx - x - w / 2) < .5
+    return abs(ty - side) < .5 and x + 3 <= tx <= x + w - 3
+
+
+def repair_endpoints(spec):
+    """Snap small axial offsets while preserving every semantic field and turn."""
+    fixed = deepcopy(spec)
+    nodes = {n["id"]: n for n in checked_items(fixed, "nodes")
+             if isinstance(n.get("id"), str)
+             and all(number(n.get(key)) for key in ("x", "y", "w", "h"))}
+    changes = []
+    for i, edge in enumerate(checked_items(fixed, "edges"), 1):
+        route = edge.get("points")
+        if not points(route):
+            continue
+        for key, end, adjacent in (("from", 0, 1), ("to", -1, -2)):
+            ident = edge.get(key)
+            if not isinstance(ident, str) or ident not in nodes:
+                continue
+            node = nodes[ident]
+            tip, neighbor = route[end], route[adjacent]
+            if touches(node, tip, neighbor):
+                continue
+            axis = 0 if tip[1] == neighbor[1] else 1
+            origin, span = (("x", "w") if axis == 0 else ("y", "h"))
+            snap = tip.copy()
+            outward = neighbor[axis] - tip[axis]
+            snap[axis] = node[origin] + (node[span] if outward > 0 else 0)
+            if (abs(snap[axis] - tip[axis]) <= 8
+                    and (neighbor[axis] - snap[axis]) * outward > 0
+                    and touches(node, snap, neighbor)):
+                route[end] = snap
+                changes.append({"edge": i, "endpoint": key, "before": tip, "after": snap})
+    return fixed, changes
+
+
+def connected_ids(neighbors, origins):
+    seen = set(origins)
+    pending = list(origins)
+    while pending:
+        for neighbor in neighbors[pending.pop()] - seen:
+            seen.add(neighbor)
+            pending.append(neighbor)
+    return seen
+
+
+def validate_flow(spec, node_ids, edges, decisions, *, require_endpoints=False):
+    forward = {name: set() for name in node_ids}
+    backward = {name: set() for name in node_ids}
+    for edge in edges:
+        forward[edge["from"]].add(edge["to"])
+        backward[edge["to"]].add(edge["from"])
+    undirected = {name: forward[name] | backward[name] for name in node_ids}
+    if connected_ids(undirected, [next(iter(node_ids))]) != node_ids:
+        raise ValueError("流程存在断开的节点或分支，请补齐主流程连线或拆图")
+    for field, neighbors, message in (
+        ("entrypoints", forward, "从起点无法到达"),
+        ("terminals", backward, "无法到达任何终点"),
+    ):
+        if not require_endpoints and field not in spec:
+            continue
+        ids = spec.get(field)
+        if not isinstance(ids, list) or not ids or any(
+                not isinstance(name, str) or name not in node_ids for name in ids):
+            raise ValueError(f"{field} 须为引用真实节点的非空 ID 数组")
+        if require_endpoints and field == "terminals" and any(forward[name] for name in ids):
+            raise ValueError("终点不能有出边，请把回线连到实际步骤并另标终点")
+        unreachable = node_ids - connected_ids(neighbors, ids)
+        if unreachable:
+            raise ValueError(f"{message}：{'、'.join(sorted(unreachable))}")
+    for decision, exits in decisions.items():
+        if len(exits) < 2 or any(not label or not label.strip() for label in exits) or len(set(exits)) != len(exits):
+            raise ValueError(f"判定 {decision} 至少需要两个不同且带条件标签的出口")
+
+
+def validate_lifecycle_view(spec, groups, nodes, edges):
+    view = spec["view"]
+    if not edges:
+        raise ValueError(f"{view} 必须明确节点之间的关系")
+    if view == "change-impact":
+        focus = spec.get("focus")
+        if not isinstance(focus, str) or focus not in nodes:
+            raise ValueError("变更影响图须用 focus 指定真实变更节点")
+        forward = {name: set() for name in nodes}
+        for edge in edges:
+            forward[edge["from"]].add(edge["to"])
+        if connected_ids(forward, [focus]) != nodes.keys():
+            raise ValueError("每个影响节点都须从变更节点可达")
+        return
+
+    scope = next((g for g in groups if g["id"] == spec.get("scope") and g["style"] == "boundary"), None)
+    if scope is None:
+        raise ValueError(f"{view} 须用 scope 指定系统边界")
+    inside = {
+        key for key, node in nodes.items()
+        if all(scope[axis] <= node[axis] <= node[axis] + node[size] <= scope[axis] + scope[size]
+               for axis, size in (("x", "w"), ("y", "h")))
+    }
+    if view == "system-context" and len(inside) != 1:
+        raise ValueError("系统上下文的系统边界内只放一个目标系统节点")
+    if not inside or inside == nodes.keys():
+        raise ValueError("系统边界内和边界外都需要节点")
+    if any((edge["from"] in inside) == (edge["to"] in inside) for edge in edges):
+        raise ValueError("每条关系须连接边界内与边界外的节点")
+    connected = {edge[end] for edge in edges for end in ("from", "to")}
+    if connected != nodes.keys():
+        raise ValueError("每个参与者、用例或外部系统都须有关系")
+
+
+def validate(spec):
+    if spec["type"] == "architecture-view":
+        view = spec.get("view")
+        if view not in VIEWS or spec.get("perspective") != VIEWS[view]:
+            raise ValueError("架构图的 view 与 perspective 不匹配，见 architecture-* 模板")
+    elif spec.get("perspective") not in VIEWS.values():
+        raise ValueError("流程图须声明 perspective")
+    groups = checked_items(spec, "groups")
+    nodes = checked_items(spec, "nodes")
+    edges = checked_items(spec, "edges")
+    if not nodes:
+        raise ValueError("至少需要一个节点")
+    seen = set()
+    for block in groups + nodes:
+        key = block.get("id")
+        if not isinstance(key, str) or not key or key in seen:
+            raise ValueError(f"框的 id 缺失或重复：{key!r}")
+        seen.add(key)
+        label = block.get("label")
+        if not isinstance(label, str) or len(label) > 48:
+            raise ValueError(f"{key}.label 缺失或过长")
+        if any(not number(block.get(k)) for k in ("x", "y", "w", "h")) or min(block["w"], block["h"]) < 16:
+            raise ValueError(f"{key} 的坐标无效，框宽高须至少 16 px")
+        if block.get("tone") not in TONES:
+            raise ValueError(f"{key}.tone 应使用语义色令牌")
+    for group in groups:
+        if group.get("style") not in ("rail", "header", "panel", "boundary"):
+            raise ValueError(f"{group['id']}.style 无效")
+    by_id = {n["id"]: n for n in nodes}
+    for node in nodes:
+        if not node["label"].strip() or not isinstance(node.get("note", ""), str):
+            raise ValueError(f"{node['id']} 需要有效的 label 和 note")
+        if node.get("shape", "box") not in ("box", "pill", "store", "queue", "decision"):
+            raise ValueError(f"{node['id']}.shape 无效")
+    decision_routes = {n["id"]: [] for n in nodes if n.get("shape") == "decision"}
+    for index, edge in enumerate(edges, 1):
+        start, end = edge.get("from"), edge.get("to")
+        if not isinstance(start, str) or not isinstance(end, str) or start not in by_id or end not in by_id:
+            raise ValueError(f"第 {index} 条边的 from/to 必须引用真实节点")
+        route = edge.get("points")
+        if not points(route) or edge.get("style") not in ROUTES:
+            raise ValueError(f"第 {index} 条边需要有效的正交路径和线型")
+        if not (touches(by_id[start], route[0], route[1])
+                and touches(by_id[end], route[-1], route[-2])):
+            raise ValueError(f"第 {index} 条边未贴住源节点或目标节点边缘")
+        view = spec.get("view")
+        if view == "use-case" and edge["style"] != "association":
+            raise ValueError("用例参与关系须使用无箭头的 association")
+        if edge["style"] == "association" and view != "use-case":
+            raise ValueError("association 只用于用例参与关系")
+        if view in {"business-interaction", "service-interaction", "system-context", "change-impact"} and not str(edge.get("label") or "").strip():
+            raise ValueError(f"第 {index} 条边须标注交互或影响对象")
+        if edge.get("label") and (not isinstance(edge["label"], str) or not point(edge.get("labelAt"))):
+            raise ValueError(f"第 {index} 条边的标签须有有效的 labelAt")
+        if start in decision_routes:
+            decision_routes[start].append(edge.get("label"))
+    if spec.get("view") in LIFECYCLE_VIEWS:
+        validate_lifecycle_view(spec, groups, by_id, edges)
+    for guide in checked_items(spec, "guides"):
+        if not points(guide.get("points")):
+            raise ValueError("guides 只允许有效的正交路径")
+    legend = spec.get("legend", [])
+    if not isinstance(legend, list) or any(not isinstance(item, list) or len(item) != 2
+            or item[0] not in (*ROUTES, "boundary") or not isinstance(item[1], str) for item in legend):
+        raise ValueError("legend 应为 [线型, 说明] 的数组")
+    if spec["type"] == "flow-view":
+        if any(n["label"].lstrip().startswith("↪") for n in nodes):
+            raise ValueError("流程回线须连接实际节点，不能用 ↪ 同名节点代替")
+        validate_flow(spec, set(by_id), edges, decision_routes, require_endpoints=True)
+    if spec.get("perspective") == "business":
+        for element in groups + nodes:
+            value = element["label"] + (element.get("note") or "")
+            if re.search(r"\b(?:MySQL|PostgreSQL|Redis|Kafka|Kubernetes|RPC|API)\b", value, re.I):
+                raise ValueError(f"业务视角含技术词：{value}")
+
+
+def browser_run(browser, page, profile, *arguments):
+    result = subprocess.run(
+        [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+         "--virtual-time-budget=6000", f"--user-data-dir={profile}", *arguments, page.as_uri()],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90,
+    )
+    if result.returncode:
+        raise ValueError(f"浏览器退出 {result.returncode}，{result.stderr.strip()[-350:]}")
+    return result.stdout
+
+
+def fonts():
+    for path in (ROOT / "vendor/lxgw-wenkai-webfont", ROOT / "vendor/node_modules/lxgw-wenkai-webfont"):
+        if path.is_dir():
+            return sorted(p for name in ("lxgwwenkai-regular.css", "lxgwwenkai-bold.css")
+                          for p in path.rglob(name))
+    return []
+
+
+def doctor():
+    return {"browser": find_browser(), "mermaid": str(mermaid_path()),
+            "rough": str(rough_path()),
+            "hand_font": [str(path) for path in fonts()] or "系统字体回退"}
+
+
+def render_view(spec, style, png, work, allow_repair=True, *, monochrome=False):
+    validate(spec)
+    hand = style == "hand"
+    scripts = [ASSETS / "frame.js", ASSETS / "edge-layout.js", ASSETS / "view.js"]
+    css_files = fonts() if hand else []
+    if hand:
+        scripts.insert(0, rough_path())
+        if not css_files:
+            print("字体：缺少霞鹜文楷资源，使用本机楷体回退", file=sys.stderr)
+    for script in scripts:
+        if not script.is_file():
+            raise ValueError(f"绘图 Skill 资源缺失：{script}")
+    links = "".join(f'<link rel="stylesheet" href="{path.as_uri()}">' for path in css_files)
+    tags = "".join(f'<script src="{path.as_uri()}"></script>' for path in scripts)
+    data = json.dumps(spec, ensure_ascii=False).replace("<", "\\u003c")
+    page = work / "diagram.html"
+    page.write_text(
+        '<!doctype html><html lang="zh"><meta charset="utf-8">' + links
+        + '<style>body{margin:0}svg{display:block;font-family:system-ui,"PingFang SC",'
+          '"Microsoft YaHei",sans-serif}</style>'
+        + f'<body data-style="{"hand" if hand else "standard"}" data-repair="{str(allow_repair).lower()}" data-line-art="{str(monochrome).lower()}">'
+        + '<svg id="canvas" xmlns="http://www.w3.org/2000/svg"></svg>'
+        + f'<script type="application/json" id="spec">{data}</script>{tags}</body>', encoding="utf-8",
+    )
+    browser = find_browser()
+    profile = work / "chrome"
+    dom = browser_run(browser, page, profile, "--force-device-scale-factor=2",
+                      "--window-size=1600,1200", "--dump-dom")
+    error = re.search(r'<pre id="render-error">(.*?)</pre>', dom, re.S)
+    if error:
+        raise ValueError(html.unescape(error.group(1)))
+    match = re.search(r'<script id="lint" type="application/json">(.*?)</script>', dom, re.S)
+    if not match:
+        raise ValueError("浏览器未返回几何检查报告")
+    report = json.loads(match.group(1))
+    if report["warnings"]:
+        raise ValueError("\n".join(report["warnings"]))
+    width, height = report["canvas"]
+    if not (0 < width <= 6000 and 0 < height <= 8000):
+        raise ValueError(f"画布 {width}×{height} 超出交付范围，请拆图")
+    browser_run(browser, page, profile, "--force-device-scale-factor=2",
+                f"--window-size={width},{height}", f"--screenshot={png}")
+    # Chrome 的截图最小视口随平台不同，至少要验证画布未裁切。
+    with png.open("rb") as f:
+        header = f.read(24)
+    if not header.startswith(b"\x89PNG\r\n\x1a\n") or len(header) != 24:
+        raise ValueError("浏览器未生成有效 PNG")
+    if any(actual < expected * 2 for actual, expected in zip(struct.unpack(">II", header[16:24]), (width, height))):
+        raise ValueError("截图小于检查后的画布")
+    print(f"几何通过，{report['nodes']} 节点、{report['edges']} 连线，外框四边 24 px")
+    return report
+
+
+def run_script(style, name, *arguments, work, browser=None, monochrome=False):
+    script = RENDERERS / style / "scripts" / name
+    env = dict(os.environ, TMPDIR=str(work), TEMP=str(work), TMP=str(work))
+    env["DIAGRAM_STUDIO_LINE_ART"] = "1" if monochrome else "0"
+    if browser:
+        env["CHROME"] = browser
+    result = subprocess.run(
+        [sys.executable, "-B", str(script), *map(str, arguments)], env=env,
+        stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+    )
+    if result.returncode:
+        if result.stdout.strip():
+            print(result.stdout.strip()[-2000:], file=sys.stderr)
+        result.check_returncode()
+
+
+def check_legacy_flow(body):
+    if not re.search(r"^\s*(?:flowchart|graph)\b", body, re.M | re.I):
+        return
+    layout = re.sub(r'%%[^\n]*|"[^"\n]*"', "", body)
+    layered = len(re.findall(r"^\s*subgraph\b", layout, re.M)) >= 3 and "~~~" in layout
+    visible_edges = re.search(r"--|==|\.->|<--", layout)
+    if not layered or visible_edges:
+        raise ValueError("流程图 PNG 使用 flow-layout 或 flow-sequence JSON；"
+                         "重绘已有 Mermaid 图可显式指定 --legacy-flow")
+
+
+def render_legacy(source, spec, style, png, work, only, legacy_flow, *, monochrome=False):
+    if spec is None or spec.get("type") == "mermaid":
+        from mermaid_output import convert
+        content = convert(source, only)
+        if re.search(r"^\s*erDiagram\s*$", content, re.M):
+            from entity_relationship import check_er
+            check_er(content)
+        if not legacy_flow:
+            check_legacy_flow(content)
+        if spec is None and style == "hand":
+            wrapped = {"type": "mermaid", "frame": "none", "source": content}
+            source = work / "source.json"
+            source.write_text(json.dumps(wrapped, ensure_ascii=False), encoding="utf-8")
+        elif spec is None and source.suffix.lower() == ".md":
+            extracted = work / "selected.mmd"
+            extracted.write_text(content, encoding="utf-8")
+            source = extracted
+    browser = find_browser()
+    if style == "hand":
+        run_script(style, "render.py", source, "-o", png, "--strict", work=work, browser=browser,
+                   monochrome=monochrome)
+    elif spec is not None:
+        kind = spec.get("type")
+        if kind not in ("bands", "interaction", "swimlane", "gantt", "summary"):
+            raise ValueError(f"标准版无法渲染此 JSON 图种：{kind!r}")
+        run_script(style, f"{kind}.py", source, "-o", png, "--check", work=work, browser=browser,
+                   monochrome=monochrome)
+        run_script(style, "diagram_evidence.py", source, png, work=work)
+    else:
+        check_flags = () if legacy_flow else ("--strict",)
+        run_script(style, "check.py", source, *check_flags, work=work)
+        folder = work / "mermaid"
+        run_script(style, "render.py", source, "-o", folder, "--check", "--strict-routing", work=work,
+                   browser=browser, monochrome=monochrome)
+        images = list(folder.glob("*.png"))
+        if len(images) != 1:
+            raise ValueError("交付入口一次输出一张图，多块 Mermaid 使用 --only N")
+        images[0].replace(png)
+
+
+def run_cli(command):
+    def terminate(signum, _frame):
+        raise SystemExit(128 + signum)
+
+    signal.signal(signal.SIGTERM, terminate)
+    try:
+        return command()
+    except KeyboardInterrupt:
+        return 130
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("--style", choices=("standard", "hand"), default="standard")
+    parser.add_argument("-o", "--out", required=True, type=Path)
+    parser.add_argument("--verify", action="store_true", help="核对源码、最终 PNG 与凭据")
+    parser.add_argument("--monochrome", action="store_true", help="输出白底黑白线稿 PNG")
+    parser.add_argument("--no-repair", action="store_true", help="禁用临近端点的自动吸附")
+    parser.add_argument("--only", type=int, help="Markdown 多图时选择第 N 个 Mermaid 块")
+    parser.add_argument("--legacy-flow", action="store_true", help="仅重绘已有 Mermaid 流程图")
+    args = parser.parse_args(argv)
+    source, out = args.source.resolve(), args.out.resolve()
+    try:
+        if out.suffix.lower() != ".png" or source == out:
+            raise ValueError("输出必须是独立的 .png 文件")
+        info = metadata()
+        if args.verify:
+            record = read_json(proof_path(out))
+            if (record.get("version") != 1 or record.get("skill") not in {info["name"], "diagram-person"}
+                    or record.get("skill_version") not in {info["version"], "1.1.1", "1.1.3"}
+                    or record.get("style") != args.style
+                    or record.get("monochrome", False) != args.monochrome
+                    or (args.monochrome and record.get("color_mode") != "line-art")
+                    or record.get("checks") != "passed" or record.get("block") != args.only
+                    or record.get("input_sha256") != sha(source) or record.get("png_sha256") != sha(out)):
+                raise ValueError("源码或 PNG 与检查凭据不一致")
+            if record.get("repairs"):
+                _, expected = repair_endpoints(read_json(source))
+                if expected != record["repairs"]:
+                    raise ValueError("自动修复记录与源文件不一致")
+            if record["skill_version"] == info["version"]:
+                print("渲染凭据通过")
+            else:
+                print(f'渲染凭据通过（历史技能版本 {record["skill_version"]}）')
+            return 0
+        if source.suffix.lower() not in (".json", ".md", ".mmd"):
+            raise ValueError("源码必须是 .json / .md / .mmd")
+        if args.only is not None and (args.only < 1 or source.suffix.lower() != ".md"):
+            raise ValueError("--only 只用于 Markdown，且必须为正整数")
+        original_hash = sha(source)
+        spec = read_json(source) if source.suffix.lower() == ".json" else None
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".diagram-", dir=out.parent) as path:
+            work = Path(path)
+            png = work / "diagram.png"
+            changes = []
+            layout = {}
+            if spec and spec.get("type") in ("architecture-view", "flow-view"):
+                if not args.no_repair:
+                    spec, changes = repair_endpoints(spec)
+                layout = render_view(spec, args.style, png, work, not args.no_repair,
+                                     monochrome=args.monochrome)
+            else:
+                render_legacy(source, spec, args.style, png, work, args.only, args.legacy_flow,
+                              monochrome=args.monochrome)
+            if sha(source) != original_hash:
+                raise ValueError("检查期间源码已变化，请重新运行")
+            record = {"version": 1, "skill": info["name"], "skill_version": info["version"],
+                      "input_sha256": original_hash, "png_sha256": sha(png),
+                      "checks": "passed", "style": args.style, "block": args.only}
+            if args.legacy_flow:
+                record["legacy_flow"] = True
+            if args.monochrome:
+                record.update(monochrome=True, color_mode="line-art")
+            if changes:
+                record["repairs"] = changes
+            for key, field in (
+                ("alignmentRepairs", "alignment_repairs"),
+                ("spacingRepairs", "spacing_repairs"),
+                ("routeRepairs", "route_repairs"),
+                ("labelRepairs", "label_repairs"),
+                ("merges", "merges"),
+            ):
+                if layout.get(key):
+                    record[field] = layout[key]
+            proof = work / "evidence.json"
+            proof.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            png.replace(out)
+            proof.replace(proof_path(out))
+        print(f"PNG：{out}\n凭据：{proof_path(out)}")
+        return 0
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        print(f"未通过出图验收：{exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+    sys.exit(run_cli(main))

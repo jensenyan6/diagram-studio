@@ -1,0 +1,338 @@
+{
+  "type": "architecture-view",
+  "view": "data",
+  "title": "电商数据架构",
+  "perspective": "tech",
+  "groups": [
+    {
+      "id": "g0",
+      "x": 44,
+      "y": 150,
+      "w": 188,
+      "h": 270,
+      "label": "业务来源",
+      "tone": "gray",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g1",
+      "x": 255,
+      "y": 150,
+      "w": 188,
+      "h": 270,
+      "label": "数据采集",
+      "tone": "blue",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g2",
+      "x": 466,
+      "y": 150,
+      "w": 188,
+      "h": 270,
+      "label": "落地与存储",
+      "tone": "plum",
+      "style": "header",
+      "strong": true
+    },
+    {
+      "id": "g3",
+      "x": 677,
+      "y": 150,
+      "w": 188,
+      "h": 270,
+      "label": "加工建模",
+      "tone": "sand",
+      "style": "header",
+      "strong": false
+    },
+    {
+      "id": "g4",
+      "x": 888,
+      "y": 150,
+      "w": 188,
+      "h": 270,
+      "label": "数据服务",
+      "tone": "sage",
+      "style": "header",
+      "strong": true
+    },
+    {
+      "id": "g5",
+      "x": 44,
+      "y": 448,
+      "w": 1032,
+      "h": 132,
+      "label": "数据治理",
+      "tone": "gray",
+      "style": "panel",
+      "strong": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "x": 57,
+      "y": 215,
+      "w": 162,
+      "h": 58,
+      "label": "交易库",
+      "tone": "gray",
+      "note": "订单、支付",
+      "shape": "store"
+    },
+    {
+      "id": "n1",
+      "x": 57,
+      "y": 314,
+      "w": 162,
+      "h": 58,
+      "label": "行为事件",
+      "tone": "gray",
+      "note": "访问、互动"
+    },
+    {
+      "id": "n2",
+      "x": 268,
+      "y": 215,
+      "w": 162,
+      "h": 58,
+      "label": "变更采集",
+      "tone": "blue",
+      "note": "增量同步"
+    },
+    {
+      "id": "n3",
+      "x": 268,
+      "y": 314,
+      "w": 162,
+      "h": 58,
+      "label": "事件采集",
+      "tone": "blue",
+      "note": "流式接入"
+    },
+    {
+      "id": "n4",
+      "x": 479,
+      "y": 215,
+      "w": 162,
+      "h": 58,
+      "label": "原始数据区",
+      "tone": "plum",
+      "note": "交易变更记录",
+      "shape": "store"
+    },
+    {
+      "id": "n5",
+      "x": 479,
+      "y": 314,
+      "w": 162,
+      "h": 58,
+      "label": "原始事件区",
+      "tone": "plum",
+      "note": "原始事件记录",
+      "shape": "store"
+    },
+    {
+      "id": "n6",
+      "x": 690,
+      "y": 215,
+      "w": 162,
+      "h": 58,
+      "label": "订单主题",
+      "tone": "sand",
+      "note": "清洗与维度关联"
+    },
+    {
+      "id": "n7",
+      "x": 690,
+      "y": 314,
+      "w": 162,
+      "h": 58,
+      "label": "行为主题",
+      "tone": "sand",
+      "note": "会话归并与聚合"
+    },
+    {
+      "id": "n8",
+      "x": 901,
+      "y": 215,
+      "w": 162,
+      "h": 58,
+      "label": "订单查询",
+      "tone": "sage",
+      "note": "业务明细"
+    },
+    {
+      "id": "n9",
+      "x": 901,
+      "y": 314,
+      "w": 162,
+      "h": 58,
+      "label": "经营指标",
+      "tone": "sage",
+      "note": "分析看板"
+    },
+    {
+      "id": "n10",
+      "x": 60,
+      "y": 496,
+      "w": 241,
+      "h": 62,
+      "label": "数据目录",
+      "tone": "gray"
+    },
+    {
+      "id": "n11",
+      "x": 313,
+      "y": 496,
+      "w": 241,
+      "h": 62,
+      "label": "质量校验",
+      "tone": "gray"
+    },
+    {
+      "id": "n12",
+      "x": 566,
+      "y": 496,
+      "w": 241,
+      "h": 62,
+      "label": "权限与脱敏",
+      "tone": "gray"
+    },
+    {
+      "id": "n13",
+      "x": 819,
+      "y": 496,
+      "w": 241,
+      "h": 62,
+      "label": "血缘追踪",
+      "tone": "gray"
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          219,
+          244
+        ],
+        [
+          268,
+          244
+        ]
+      ],
+      "style": "normal",
+      "from": "n0",
+      "to": "n2"
+    },
+    {
+      "points": [
+        [
+          219,
+          343
+        ],
+        [
+          268,
+          343
+        ]
+      ],
+      "style": "normal",
+      "from": "n1",
+      "to": "n3"
+    },
+    {
+      "points": [
+        [
+          430,
+          244
+        ],
+        [
+          479,
+          244
+        ]
+      ],
+      "style": "normal",
+      "from": "n2",
+      "to": "n4"
+    },
+    {
+      "points": [
+        [
+          430,
+          343
+        ],
+        [
+          479,
+          343
+        ]
+      ],
+      "style": "normal",
+      "from": "n3",
+      "to": "n5"
+    },
+    {
+      "points": [
+        [
+          641,
+          244
+        ],
+        [
+          690,
+          244
+        ]
+      ],
+      "style": "normal",
+      "from": "n4",
+      "to": "n6"
+    },
+    {
+      "points": [
+        [
+          641,
+          343
+        ],
+        [
+          690,
+          343
+        ]
+      ],
+      "style": "normal",
+      "from": "n5",
+      "to": "n7"
+    },
+    {
+      "points": [
+        [
+          852,
+          244
+        ],
+        [
+          901,
+          244
+        ]
+      ],
+      "style": "normal",
+      "from": "n6",
+      "to": "n8"
+    },
+    {
+      "points": [
+        [
+          852,
+          343
+        ],
+        [
+          901,
+          343
+        ]
+      ],
+      "style": "normal",
+      "from": "n7",
+      "to": "n9"
+    }
+  ],
+  "guides": []
+}

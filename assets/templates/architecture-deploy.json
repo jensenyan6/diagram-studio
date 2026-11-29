@@ -1,0 +1,307 @@
+{
+  "type": "architecture-view",
+  "view": "deploy",
+  "title": "电商部署架构",
+  "perspective": "deploy",
+  "groups": [
+    {
+      "id": "g0",
+      "x": 212,
+      "y": 249,
+      "w": 186,
+      "h": 190,
+      "label": "公网接入区",
+      "tone": "blue",
+      "style": "boundary",
+      "strong": false
+    },
+    {
+      "id": "g1",
+      "x": 448,
+      "y": 137,
+      "w": 676,
+      "h": 502,
+      "label": "私有网络",
+      "tone": "gray",
+      "style": "boundary",
+      "strong": true
+    },
+    {
+      "id": "g2",
+      "x": 467,
+      "y": 199,
+      "w": 283,
+      "h": 407,
+      "label": "可用区 A",
+      "tone": "blue",
+      "style": "boundary",
+      "strong": false
+    },
+    {
+      "id": "g3",
+      "x": 822,
+      "y": 199,
+      "w": 283,
+      "h": 407,
+      "label": "可用区 B",
+      "tone": "blue",
+      "style": "boundary",
+      "strong": false
+    },
+    {
+      "id": "g4",
+      "x": 481,
+      "y": 245,
+      "w": 255,
+      "h": 124,
+      "label": "应用子网",
+      "tone": "blue",
+      "style": "panel",
+      "strong": false
+    },
+    {
+      "id": "g5",
+      "x": 481,
+      "y": 434,
+      "w": 255,
+      "h": 154,
+      "label": "数据子网",
+      "tone": "sage",
+      "style": "panel",
+      "strong": false
+    },
+    {
+      "id": "g6",
+      "x": 836,
+      "y": 245,
+      "w": 255,
+      "h": 124,
+      "label": "应用子网",
+      "tone": "blue",
+      "style": "panel",
+      "strong": false
+    },
+    {
+      "id": "g7",
+      "x": 836,
+      "y": 434,
+      "w": 255,
+      "h": 154,
+      "label": "数据子网",
+      "tone": "sage",
+      "style": "panel",
+      "strong": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "x": 44,
+      "y": 320,
+      "w": 120,
+      "h": 56,
+      "label": "公网访问",
+      "tone": "gray",
+      "shape": "pill"
+    },
+    {
+      "id": "n1",
+      "x": 230,
+      "y": 320,
+      "w": 150,
+      "h": 56,
+      "label": "负载均衡",
+      "tone": "blue",
+      "note": "HTTPS 入口"
+    },
+    {
+      "id": "n2",
+      "x": 497,
+      "y": 292,
+      "w": 223,
+      "h": 58,
+      "label": "应用服务副本 A",
+      "tone": "blue"
+    },
+    {
+      "id": "n3",
+      "x": 497,
+      "y": 483,
+      "w": 223,
+      "h": 69,
+      "label": "PostgreSQL 主节点",
+      "tone": "sage",
+      "shape": "store"
+    },
+    {
+      "id": "n4",
+      "x": 852,
+      "y": 292,
+      "w": 223,
+      "h": 58,
+      "label": "应用服务副本 B",
+      "tone": "blue"
+    },
+    {
+      "id": "n5",
+      "x": 852,
+      "y": 483,
+      "w": 223,
+      "h": 69,
+      "label": "PostgreSQL 备节点",
+      "tone": "sage",
+      "shape": "store"
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          164,
+          348
+        ],
+        [
+          230,
+          348
+        ]
+      ],
+      "label": "HTTPS",
+      "labelAt": [
+        197,
+        334
+      ],
+      "style": "normal",
+      "from": "n0",
+      "to": "n1"
+    },
+    {
+      "points": [
+        [
+          380,
+          339
+        ],
+        [
+          424,
+          339
+        ],
+        [
+          424,
+          323
+        ],
+        [
+          497,
+          323
+        ]
+      ],
+      "style": "normal",
+      "from": "n1",
+      "to": "n2"
+    },
+    {
+      "points": [
+        [
+          380,
+          330
+        ],
+        [
+          412,
+          330
+        ],
+        [
+          412,
+          182
+        ],
+        [
+          963,
+          182
+        ],
+        [
+          963,
+          292
+        ]
+      ],
+      "style": "normal",
+      "from": "n1",
+      "to": "n4"
+    },
+    {
+      "points": [
+        [
+          608,
+          350
+        ],
+        [
+          608,
+          483
+        ]
+      ],
+      "label": "读写",
+      "labelAt": [
+        635,
+        407
+      ],
+      "style": "normal",
+      "from": "n2",
+      "to": "n3"
+    },
+    {
+      "points": [
+        [
+          963,
+          350
+        ],
+        [
+          963,
+          405
+        ],
+        [
+          696,
+          405
+        ],
+        [
+          696,
+          483
+        ]
+      ],
+      "label": "读写",
+      "labelAt": [
+        805,
+        395
+      ],
+      "style": "normal",
+      "from": "n4",
+      "to": "n3"
+    },
+    {
+      "points": [
+        [
+          720,
+          520
+        ],
+        [
+          852,
+          520
+        ]
+      ],
+      "label": "主备复制",
+      "labelAt": [
+        786,
+        505
+      ],
+      "style": "async",
+      "from": "n3",
+      "to": "n5"
+    }
+  ],
+  "guides": [],
+  "legend": [
+    [
+      "boundary",
+      "网络或可用区边界"
+    ],
+    [
+      "async",
+      "主备复制"
+    ]
+  ]
+}

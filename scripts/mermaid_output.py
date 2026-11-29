@@ -1,0 +1,182 @@
+"""Convert supported drawing sources to validated Mermaid text."""
+import html
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+
+
+def plain_label(value):
+    return html.escape(str(value), quote=True).replace("|", "&#124;").replace("\n", "<br/>")
+
+
+def graph(data):
+    nodes = data["nodes"]
+    if not nodes:
+        raise ValueError("Mermaid 图至少需要一个节点")
+    groups = [dict(group) for group in data.get("groups", [])]
+    # Layer labels in business and technical PNGs sit beside their contents.
+    # Extend their bounds to enclose the row before converting it to a subgraph.
+    rails = [group for group in groups if group.get("style") == "rail" and group.get("label")]
+    for rail in rails:
+        right = rail["x"] + rail["w"]
+        bottom = rail["y"] + rail["h"]
+        siblings = [item for item in (*groups, *nodes)
+                    if item["x"] >= right and item["y"] >= rail["y"]
+                    and item["y"] + item["h"] <= bottom]
+        if siblings:
+            rail["w"] = max(item["x"] + item["w"] for item in siblings) - rail["x"]
+    if data["type"] == "swimlane":
+        groups = [{"id": (item.get("id") or item["title"]) if isinstance(item, dict) else item,
+                   "label": item["title"] if isinstance(item, dict) else item}
+                  for item in data["lanes"]]
+    ids = {node["id"]: f"N{i}" for i, node in enumerate(nodes, 1)}
+    if len(ids) != len(nodes):
+        raise ValueError("Mermaid 转换要求每个节点有唯一 ID")
+    edges = data.get("edges", [])
+    if any(edge["from"] not in ids or edge["to"] not in ids for edge in edges):
+        raise ValueError("Mermaid 转换要求连线引用真实节点")
+    if data["type"] == "flow-view":
+        from draw import validate_flow
+        decisions = {node["id"]: [] for node in nodes if node.get("shape") == "decision"}
+        for edge in edges:
+            if edge["from"] in decisions:
+                decisions[edge["from"]].append(edge.get("label"))
+        validate_flow(data, set(ids), edges, decisions)
+
+    def contains(outer, inner):
+        return (outer["x"] <= inner["x"] and outer["y"] <= inner["y"]
+                and outer["x"] + outer["w"] >= inner["x"] + inner["w"]
+                and outer["y"] + outer["h"] >= inner["y"] + inner["h"])
+
+    def owner(obj):
+        if data["type"] == "swimlane":
+            return obj.get("lane")
+        if not all(key in obj for key in ("x", "y", "w", "h")):
+            return None
+        candidates = [g for g in groups if g is not obj and g.get("label") and contains(g, obj)
+                      and g["w"] * g["h"] > obj["w"] * obj["h"]]
+        return min(candidates, key=lambda g: g["w"] * g["h"])["id"] if candidates else None
+
+    items = {g["id"]: [] for g in groups}
+    items[None] = []
+    for i, group in enumerate(groups, 1):
+        if group.get("label"):
+            items[owner(group)].append(("group", group, f"G{i}"))
+    for node in nodes:
+        items[owner(node)].append(("node", node, ids[node["id"]]))
+
+    def render_group(parent, indent):
+        lines = []
+        for kind, item, tag in items[parent]:
+            if kind == "group":
+                children = render_group(item["id"], indent + "    ")
+                if children:
+                    lines.extend([f'{indent}subgraph {tag}["{plain_label(item["label"])}"]', *children,
+                                  indent + "end"])
+            else:
+                name = plain_label(item.get("label") or item.get("title") or item["id"])
+                note = item.get("note") or item.get("sub")
+                if note:
+                    name += "<br/>" + plain_label(note)
+                pair = {"store": ("[(", ")]"), "queue": ("([", "])"), "decision": ("{", "}"), "pill": ("([", "])"),
+                        "start": ("([", "])"), "end": ("([", "])")}.get(item.get("shape"), ("[", "]"))
+                lines.append(f'{indent}{tag}{pair[0]}"{name}"{pair[1]}')
+        return lines
+
+    lines = ["flowchart " + ("TB" if data["type"] == "swimlane" or data.get("view") == "tech" else "LR")]
+    lines.extend(render_group(None, "    "))
+    for index, edge in enumerate(edges):
+        style = edge.get("style", "normal")
+        dashed = style in ("async", "return") or edge.get("dashed")
+        arrow = "---" if style == "association" else "-.->" if dashed else "-->"
+        label = f'|"{plain_label(edge["label"])}"|' if edge.get("label") else ""
+        lines.append(f'    {ids[edge["from"]]} {arrow}{label} {ids[edge["to"]]}')
+        if style in ("negative", "return"):
+            lines.append(f"    linkStyle {index} stroke:#9a4e44,stroke-width:2px")
+    return "\n".join(lines) + "\n"
+
+
+def convert(source, only):
+    raw = source.read_text(encoding="utf-8")
+    suffix = source.suffix.lower()
+    if suffix == ".json":
+        if only is not None:
+            raise ValueError("--only 只用于 Markdown")
+        from draw import read_json
+        data = read_json(source)
+        if data["type"] == "mermaid":
+            return data["source"].strip() + "\n"
+        if data["type"] in ("architecture-view", "flow-view", "swimlane", "interaction"):
+            return graph(data)
+        raise ValueError("该旧 JSON 图种请先写成对应的 Mermaid 源码")
+    if suffix == ".md":
+        blocks = re.findall(r"^\s*```mermaid[ \t]*\n(.*?)^\s*```[ \t]*$", raw, re.M | re.S)
+        if only is None and len(blocks) != 1:
+            raise ValueError("Markdown 需含一个 Mermaid 块，多块时用 --only N")
+        index = (only or 1) - 1
+        if not 0 <= index < len(blocks):
+            raise ValueError("未找到所选 Mermaid 块")
+        raw = blocks[index]
+    elif suffix != ".mmd" or only is not None:
+        raise ValueError("请提供 .json、.mmd 或包含 Mermaid 代码块的 .md 文件")
+    return raw.strip() + "\n"
+
+
+def publish(source, out, only=None, *, require_er=False):
+    from draw import browser_run, find_browser
+    inline = out == Path("-")
+    stdin = source == Path("-")
+    if not inline and (out.suffix.lower() != ".mmd" or out.resolve() == source.resolve()):
+        raise ValueError("Mermaid 输出使用独立的 .mmd 文件或 -o -")
+    if stdin and only is not None:
+        raise ValueError("标准输入只接收一张 Mermaid 图，不能使用 --only")
+    result = sys.stdin.read().strip() + "\n" if stdin else convert(source, only)
+    if require_er or re.search(r"^\s*erDiagram\s*$", result, re.M):
+        from entity_relationship import check_er
+        check_er(result)
+    if not result.strip():
+        raise ValueError("Mermaid 源码为空")
+    from release_info import mermaid_path
+    mermaid = mermaid_path()
+    browser = find_browser()
+    if not inline:
+        out = out.resolve()
+        out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".mermaid-", dir=None if inline else out.parent) as work:
+        folder = Path(work)
+        page = folder / "check.html"
+        source_json = json.dumps(result, ensure_ascii=False).replace("<", "\\u003c")
+        page.write_text(f'''<!doctype html><meta charset="utf-8">
+<script src="{mermaid.resolve().as_uri()}"></script>
+<script id="source" type="application/json">{source_json}</script><pre id="check"></pre>
+<script>
+(async () => {{
+  try {{
+    mermaid.initialize({{startOnLoad:false,securityLevel:"strict"}});
+    const source = JSON.parse(document.getElementById("source").textContent);
+    const result = await mermaid.render("diagram-preview", source);
+    const preview = document.createElement("template");
+    preview.innerHTML = result.svg;
+    const svg = preview.content.firstElementChild;
+    if (!svg || svg.namespaceURI !== "http://www.w3.org/2000/svg" ||
+        !svg.querySelector("g, path, rect, text, foreignObject"))
+      throw new Error("Mermaid 未生成有效 SVG");
+    document.getElementById("check").textContent = "PASS";
+  }} catch (e) {{ document.getElementById("check").textContent = e.message || e.str || String(e); }}
+}})();
+</script>''', encoding="utf-8")
+        dom = browser_run(browser, page, folder / "chrome", "--dump-dom")
+        status = re.search(r'<pre id="check">(.*?)</pre>', dom, re.S)
+        report = html.unescape(status.group(1)).strip() if status else ""
+        if report != "PASS":
+            raise ValueError(report or "未获得 Mermaid 渲染校验结果")
+        if inline:
+            sys.stdout.write(result)
+            return
+        target = folder / "diagram.mmd"
+        target.write_text(result, encoding="utf-8")
+        os.replace(target, out)
+    print(f"Mermaid 渲染通过：{out}")

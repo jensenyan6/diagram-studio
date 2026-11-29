@@ -1,0 +1,194 @@
+{
+  "type": "swimlane",
+  "title": "外卖订单流程",
+  "perspective": "tech",
+  "frame": "none",
+  "fills": false,
+  "lanes": [
+    "用户",
+    "平台",
+    "商家",
+    "骑手"
+  ],
+  "nodes": [
+    {
+      "id": "u1",
+      "lane": "用户",
+      "title": "用户下单",
+      "kind": "entry",
+      "shape": "start"
+    },
+    {
+      "id": "u2",
+      "lane": "用户",
+      "title": "支付",
+      "kind": "svc"
+    },
+    {
+      "id": "p1",
+      "lane": "平台",
+      "title": "向商家派单",
+      "kind": "svc"
+    },
+    {
+      "id": "m1",
+      "lane": "商家",
+      "title": "是否接单？",
+      "kind": "dec",
+      "shape": "decision"
+    },
+    {
+      "id": "m2",
+      "lane": "商家",
+      "title": "取消订单，通知用户",
+      "kind": "err"
+    },
+    {
+      "id": "m3",
+      "lane": "商家",
+      "title": "接单",
+      "kind": "svc"
+    },
+    {
+      "id": "p2",
+      "lane": "平台",
+      "title": "显示配送时间",
+      "kind": "svc"
+    },
+    {
+      "id": "u3",
+      "lane": "用户",
+      "title": "查看配送时间",
+      "kind": "svc"
+    },
+    {
+      "id": "m4",
+      "lane": "商家",
+      "title": "开始制作",
+      "kind": "svc"
+    },
+    {
+      "id": "p3",
+      "lane": "平台",
+      "title": "按距离分配骑手",
+      "kind": "svc"
+    },
+    {
+      "id": "r1",
+      "lane": "骑手",
+      "title": "接单",
+      "kind": "svc"
+    },
+    {
+      "id": "r2",
+      "lane": "骑手",
+      "title": "到店取餐",
+      "kind": "svc"
+    },
+    {
+      "id": "r3",
+      "lane": "骑手",
+      "title": "送餐",
+      "kind": "svc"
+    },
+    {
+      "id": "u4",
+      "lane": "用户",
+      "title": "送达",
+      "kind": "svc"
+    },
+    {
+      "id": "u5",
+      "lane": "用户",
+      "title": "评价订单",
+      "kind": "ok",
+      "shape": "end"
+    }
+  ],
+  "edges": [
+    {
+      "from": "u1",
+      "to": "u2"
+    },
+    {
+      "from": "u2",
+      "to": "p1",
+      "label": "下单"
+    },
+    {
+      "from": "p1",
+      "to": "m1",
+      "label": "派单"
+    },
+    {
+      "from": "m1",
+      "to": "m2",
+      "label": "N"
+    },
+    {
+      "from": "m1",
+      "to": "m3",
+      "label": "Y"
+    },
+    {
+      "from": "m3",
+      "to": "p2"
+    },
+    {
+      "from": "p2",
+      "to": "u3"
+    },
+    {
+      "from": "m3",
+      "to": "m4"
+    },
+    {
+      "from": "m4",
+      "to": "p3",
+      "label": "出餐"
+    },
+    {
+      "from": "p3",
+      "to": "r1",
+      "label": "抢单"
+    },
+    {
+      "from": "r1",
+      "to": "r2"
+    },
+    {
+      "from": "r2",
+      "to": "r3"
+    },
+    {
+      "from": "r3",
+      "to": "u4"
+    },
+    {
+      "from": "u4",
+      "to": "u5"
+    },
+    {
+      "from": "p3",
+      "to": "p2",
+      "label": "超时催单"
+    }
+  ],
+  "phases": [
+    {
+      "title": "接单",
+      "from": 1,
+      "to": 4
+    },
+    {
+      "title": "履约",
+      "from": 5,
+      "to": 9
+    },
+    {
+      "title": "送达",
+      "from": 10,
+      "to": 11
+    }
+  ]
+}

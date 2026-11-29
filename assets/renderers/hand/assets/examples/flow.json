@@ -1,0 +1,90 @@
+{
+  "type": "flow",
+  "title": "harness 工作流",
+  "subtitle": "10 个阶段 · 门禁不过就修产物，不改门禁",
+  "columns": 6,
+  "stages": [
+    {
+      "id": "intake",
+      "title": "立项",
+      "sub": "定范围 / 定级别",
+      "gate": "confirm",
+      "kind": "entry"
+    },
+    {
+      "id": "spec",
+      "title": "需求澄清",
+      "sub": "划边界 / 列未决",
+      "gate": "doc",
+      "kind": "svc"
+    },
+    {
+      "id": "acceptance",
+      "title": "验收标准",
+      "sub": "通过 / 不通过",
+      "gate": "doc",
+      "kind": "svc"
+    },
+    {
+      "id": "design",
+      "title": "变更方案",
+      "sub": "影响面 / 回滚案",
+      "gate": "doc",
+      "kind": "svc"
+    },
+    {
+      "id": "plan",
+      "title": "任务树",
+      "sub": "依赖 / 验收映射",
+      "gate": "plan",
+      "kind": "svc"
+    },
+    {
+      "id": "implement",
+      "title": "编码",
+      "sub": "最小 diff / 编译过",
+      "gate": "build",
+      "kind": "core"
+    },
+    {
+      "id": "review",
+      "title": "审查",
+      "sub": "红线 / 分维度",
+      "gate": "rule",
+      "gateKind": "err",
+      "kind": "svc"
+    },
+    {
+      "id": "test",
+      "title": "测试",
+      "sub": "自动化 / 降级声明",
+      "gate": "test",
+      "kind": "svc"
+    },
+    {
+      "id": "commit",
+      "title": "提交",
+      "sub": "说明 / 证据链",
+      "gate": "confirm",
+      "kind": "svc"
+    },
+    {
+      "id": "accept",
+      "title": "验收归档",
+      "sub": "逐条判定 / 归档",
+      "gate": "confirm",
+      "kind": "svc"
+    }
+  ],
+  "done": {
+    "title": "完成验收",
+    "sub": "归档 + decisions.md",
+    "kind": "ok"
+  },
+  "failure": {
+    "text": "检查未通过 → 修正后重试",
+    "sub": "通过后归档验收记录",
+    "target": "test",
+    "w": 640
+  }
+}

@@ -1,0 +1,540 @@
+/* Shared architecture and flow renderer. */
+(async function () {
+  const input = JSON.parse(document.getElementById("spec").textContent);
+  const svg = document.getElementById("canvas");
+  const ns = "http://www.w3.org/2000/svg";
+  const hand = document.body.dataset.style === "hand";
+  const architecture = input.type === "architecture-view";
+  const flow = input.type === "flow-view";
+  const lineArt = document.body.dataset.lineArt === "true";
+  const paper = lineArt ? "#FFFFFF" : hand ? "#FBF9F4" : architecture ? "#F7F9FD" : "#FAFBFE";
+  const white = hand && !lineArt ? "#FFFEFA" : "#FFFFFF";
+  const ink = lineArt ? "#181818" : "#22344C";
+  const muted = lineArt ? "#303030" : "#475971";
+  // Node, outline, group header, emphasis, group surface.
+  const palette = {
+    gray:   ["#EDF2F7", "#8799AD", "#DDE7F0", "#364E67", "#F3F6FA"],
+    blue:   ["#E9F1FD", "#7295C4", "#D6E6FA", "#244D81", "#F0F5FC"],
+    sand:   ["#FFF2D7", "#B49150", "#F5E4B9", "#70501A", "#FBF6E9"],
+    sage:   ["#E4F4EE", "#6F9F91", "#CFEADF", "#1F5B4E", "#EDF7F3"],
+    plum:   ["#F2EBFB", "#A28ABB", "#E7DBF5", "#654782", "#F7F2FB"],
+    indigo: ["#EDF0FC", "#8998C4", "#DFE5F9", "#414F86", "#F4F6FD"],
+    rust:   ["#FBEDE6", "#BB8272", "#F5DDD4", "#813E34", "#FCF4EF"],
+  };
+  const lineTones = {
+    association:"#526982", normal:"#526982", async:"#675484", negative:"#963F36", return:"#963F36",
+  };
+  if (lineArt) {
+    for (const tone of Object.keys(palette)) palette[tone] = [white, "#424242", white, ink, white];
+    for (const kind of Object.keys(lineTones)) lineTones[kind] = ink;
+  }
+  const warnings = [];
+  const textBoxes = [];
+  if (hand) {
+    svg.style.fontFamily = '"LXGW WenKai","Kaiti SC",STKaiti,serif';
+    const fontSample=[...input.nodes,...(input.groups||[]),...(input.edges||[])]
+      .flatMap(item=>[item.label,item.note]).concat((input.legend||[]).map(item=>item[1]))
+      .filter(Boolean).join(" ");
+    await Promise.all([400,700].map(weight =>
+      document.fonts.load(weight + ' 16px "LXGW WenKai"', fontSample).catch(() => [])));
+  }
+  await document.fonts.ready;
+  function el(tag, attrs, parent = drawing) {
+    const node = document.createElementNS(ns, tag);
+    for (const [key,value] of Object.entries(attrs)) if (value != null) node.setAttribute(key,value);
+    parent.appendChild(node);
+    return node;
+  }
+  const drawing = el("g",{},svg);
+  const roughSkin = hand ? rough.svg(svg) : null;
+  let seed = 30;
+  function rect(x,y,w,h,fill,stroke,radius=8,dash=false) {
+    return el("rect",{x,y,width:w,height:h,rx:radius,fill,stroke,"stroke-width":1.2,
+      "stroke-dasharray":dash?"5 5":null});
+  }
+  function text(label,x,y,options={}) {
+    const node=el("text",{x,y,"font-size":options.size??15,fill:options.color??ink,
+      "text-anchor":options.anchor??"start","font-weight":options.weight??400});
+    node.textContent=label;
+    textBoxes.push({node,label,fit:options.fit,background:options.background,heading:options.heading});
+    return node;
+  }
+  const wordSegmenter = typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter("zh", {granularity:"word"}) : null;
+  function wrapText(node, value, width) {
+    const lines=[];
+    for (const paragraph of value.split("\n")) {
+      const words=wordSegmenter ? Array.from(wordSegmenter.segment(paragraph), item=>item.segment)
+        : (paragraph.match(/[a-zA-Z0-9._/-]+|[^a-zA-Z0-9._/-]/gu)||[]);
+      let line="";
+      for (const word of words) {
+        node.textContent=line+word;
+        if (line.trim() && node.getComputedTextLength()>width && word.trim()) {
+          lines.push(line.trim());
+          line=word.trimStart();
+        } else {
+          line+=word;
+        }
+      }
+      lines.push(line.trim());
+    }
+    return lines;
+  }
+  function placeLines(node, lines, x, y, lineHeight) {
+    node.replaceChildren();
+    lines.forEach((line,i)=>{
+      const span=el("tspan",{x,y:y+i*lineHeight},node);
+      span.textContent=line;
+    });
+  }
+  function route(points,stroke,attrs={}) {
+    let path = "M " + points[0].join(" ");
+    for (let i=1;i<points.length;i++) {
+      const point=points[i];
+      if (!hand || i===points.length-1) {
+        path += " L " + point.join(" ");
+        continue;
+      }
+      const before=points[i-1], after=points[i+1];
+      const back=Math.hypot(before[0]-point[0],before[1]-point[1]);
+      const ahead=Math.hypot(after[0]-point[0],after[1]-point[1]);
+      const radius=Math.min(10,back/2,ahead/2);
+      const start=point.map((v,j)=>v+(before[j]-v)*radius/back);
+      const end=point.map((v,j)=>v+(after[j]-v)*radius/ahead);
+      path += ` L ${start.join(" ")} Q ${point.join(" ")} ${end.join(" ")}`;
+    }
+    return el("path",{d:path,stroke,fill:"none","stroke-width":1.5,
+      "stroke-linejoin":"round","stroke-linecap":"round",...attrs});
+  }
+  function roundedPath(x,y,w,h,r) {
+    return `M ${x+r} ${y} H ${x+w-r} Q ${x+w} ${y} ${x+w} ${y+r}
+      V ${y+h-r} Q ${x+w} ${y+h} ${x+w-r} ${y+h}
+      H ${x+r} Q ${x} ${y+h} ${x} ${y+h-r}
+      V ${y+r} Q ${x} ${y} ${x+r} ${y} Z`;
+  }
+  const defs=el("defs",{},svg);
+  for (const [kind,color] of Object.entries(lineTones)) {
+    const marker=el("marker",{id:`arrow-${kind}`,viewBox:"0 0 9 8",markerWidth:7,markerHeight:7,
+      refX:8,refY:4,orient:"auto"},defs);
+    el("path",{d:"M 0 0 L 8 4 L 0 8 Z",fill:color},marker);
+  }
+  for (const guide of input.guides||[]) {
+    route(guide.points,lineArt?"#424242":"#dde4e7",{"stroke-width":1,"stroke-dasharray":guide.dashed?"4 5":null});
+  }
+  const headerSurfaces=[];
+  for (const group of input.groups||[]) {
+    const {x,y,w,h,label,tone,style,strong}=group;
+    const [,stroke,head,dark,panel]=palette[tone];
+    const headerFill=strong && !lineArt?dark:head;
+    const hasHeader=Boolean(label && (style==="header" || strong));
+    const surface=style==="rail"?headerFill:group.filled===false?white:panel;
+    rect(x,y,w,h,surface,stroke,8,style==="boundary");
+    if (!label) continue;
+    const options={weight:700,color:strong && !lineArt?"#FFFFFF":dark,heading:true};
+    if (style==="rail") {
+      headerSurfaces.push({x,y,w,h,color:surface});
+      const lines=label.split("\n");
+      lines.forEach((value,i)=>text(value,x+w/2,y+h/2+5+(i-(lines.length-1)/2)*23,
+        {...options,anchor:"middle",size:17,fit:group,background:surface}));
+      continue;
+    }
+    if (hasHeader) {
+      headerSurfaces.push({x,y,w,h:37,color:headerFill});
+      el("path",{d:`M${x+1} ${y+37} V${y+8} Q${x+1} ${y+1} ${x+8} ${y+1}
+        H${x+w-8} Q${x+w-1} ${y+1} ${x+w-1} ${y+8} V${y+37} Z`,fill:headerFill});
+    }
+    text(label,x+14,y+25,{...options,size:16,fit:{...group,w:w-12},
+      background:hasHeader?headerFill:surface});
+  }
+  const headings=textBoxes.filter(entry=>entry.heading)
+    .map(entry=>({label:entry.label,box:edgeLabelBox(entry.node)}));
+  const edges = input.edges || [];
+  const routeRepairs = [];
+  const byId = new Map(input.nodes.map(node=>[node.id,node]));
+  const alignmentRepairs = [];
+  const spacingRepairs = [];
+  const repairsEnabled = document.body.dataset.repair==="true";
+  const origin = ["x","y"];
+  const span = ["w","h"];
+  const center = (node,axis)=>node[origin[axis]]+node[span[axis]]/2;
+  const crossAxis = (a,b)=>a[0]===b[0]?0:1;
+  const queueCap = width=>Math.min(16,width/5);
+  const portRange = (node,axis)=>{
+    const size=node[span[axis]];
+    let inset=7;
+    if (node.shape==="pill") inset=Math.min(node.w,node.h)/2;
+    if (node.shape==="store") inset=Math.min(8,node.h/6);
+    if (node.shape==="queue") inset=queueCap(node.w);
+    if (node.shape==="decision" || (node.shape==="store" && axis===0)
+      || (node.shape==="queue" && axis===1)) inset=size/2;
+    inset=Math.min(size/2,inset);
+    return [node[origin[axis]]+inset,node[origin[axis]]+size-inset];
+  };
+  const lineBox = line=>({x:line.x1,y:line.y1,w:line.x2-line.x1,h:line.y2-line.y1});
+
+  function safeRoute(edge,points,alternatives=[],moved=null) {
+    if (points.slice(1).some((point,i)=>(point[0]===points[i][0])===(point[1]===points[i][1]))) return false;
+    const obstacles=edges.filter(other=>other!==edge).flatMap(other=>
+      edgeSegments(alternatives.find(([entry])=>entry===other)?.[1]??other.points));
+    const segments=edgeSegments(points);
+    return segments.every((line,i)=>
+      !obstacles.some(other=>segmentGap(line,lineBox(other))<3)
+      && !headings.some(({box})=>segmentGap(line,box)<3)
+      && !input.nodes.some(node=>!(i===0 && node.id===edge.from)
+        && !(i===segments.length-1 && node.id===edge.to)
+        && segmentGap(line,node.id===moved?.id?moved:node)<5));
+  }
+  const minimumGap = 18;
+  const preferredGap = 28;
+  const distance = (a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
+  const incomingByNode = new Map(input.nodes.map(node=>[node.id,[]]));
+  for (const edge of edges) incomingByNode.get(edge.to).push(edge);
+  function arrivalSide(edge) {
+    const end=edge.points.at(-1), before=edge.points.at(-2);
+    const axis=1-crossAxis(end,before);
+    return [axis,Math.sign(end[axis]-before[axis])].join(":");
+  }
+  const sharedArrival = edge=>incomingByNode.get(edge.to)
+    .some(other=>other!==edge && arrivalSide(other)===arrivalSide(edge));
+
+  function canMoveNode(node,moved) {
+    const intersects=(a,b)=>a.x<b.x+b.w+3 && a.x+a.w+3>b.x && a.y<b.y+b.h+3 && a.y+a.h+3>b.y;
+    const inside=(a,b)=>a.x>=b.x && a.y>=b.y && a.x+a.w<=b.x+b.w && a.y+a.h<=b.y+b.h;
+    return !input.nodes.some(other=>other!==node && intersects(moved,other))
+      && !(input.groups||[]).some(group=>inside(node,group)!==inside(moved,group)
+        || (!inside(moved,group) && intersects(moved,group)));
+  }
+  function spaceTerminal(edge) {
+    const node=byId.get(edge.to);
+    if (node.keepPosition || edge.points.length!==2 || edge.style!=="normal"
+      || incomingByNode.get(node.id).length!==1 || !(input.terminals||[]).includes(node.id)) return;
+    const [start,end]=edge.points;
+    const gap=distance(start,end);
+    if (gap>=minimumGap) return;
+    const axis=1-crossAxis(start,end), field=origin[axis];
+    const shift=Math.sign(end[axis]-start[axis])*(preferredGap-gap);
+    const moved={...node,[field]:node[field]+shift};
+    if (!canMoveNode(node,moved) || edges.some(other=>other!==edge
+      && edgeSegments(other.points).some(line=>segmentGap(line,moved)<3))) return;
+    const tip=[...end];
+    tip[axis]+=shift;
+    if (!safeRoute(edge,[start,tip],[],moved)) return;
+    spacingRepairs.push({node:node.id,axis:field,before:node[field],after:moved[field],gapBefore:gap,gapAfter:preferredGap});
+    node[field]=moved[field];
+    edge.points=[start,tip];
+  }
+  function moveBranch(edge,axis) {
+    const from=byId.get(edge.from), node=byId.get(edge.to);
+    const preferred=center(from,axis), shift=preferred-center(node,axis);
+    if (!shift || Math.abs(shift)>32 || node.keepPosition) return;
+    const outgoing=edges.filter(other=>other.from===node.id);
+    if (outgoing.some(other=>other.keepBends || other.style==="return" || other.points.length!==2)) return;
+
+    const moved={...node,[origin[axis]]:node[origin[axis]]+shift};
+    if (!canMoveNode(node,moved)) return;
+
+    const incoming=edge.points.map(point=>point.map((value,i)=>i===axis?preferred:value));
+    const changed=[[edge,incoming]];
+    for (const other of outgoing) {
+      const [start,end]=other.points.map(point=>[...point]);
+      const parallel=crossAxis(start,end)===axis;
+      const direction=Math.sign(end[axis]-start[axis]);
+      start[axis]+=shift;
+      if (parallel) {
+        end[axis]+=shift;
+        const [min,max]=portRange(byId.get(other.to),axis);
+        if (end[axis]<min || end[axis]>max) return;
+      } else if (direction*(end[axis]-start[axis])<=0) return;
+      changed.push([other,[start,end]]);
+    }
+    if (edges.some(other=>!changed.some(([entry])=>entry===other)
+      && edgeSegments(other.points).some(line=>segmentGap(line,moved)<3))) return;
+    if (changed.some(([other,points])=>!safeRoute(other,points,changed,moved))) return;
+
+    const field=origin[axis];
+    alignmentRepairs.push({node:node.id,axis:field,before:node[field],after:moved[field]});
+    node[field]=moved[field];
+    for (const [other,points] of changed) other.points=points;
+  }
+  function direct(edge) {
+    const from=byId.get(edge.from), to=byId.get(edge.to);
+    const firstAxis=crossAxis(edge.points[0],edge.points[1]);
+    for (const axis of flow?[firstAxis,1-firstAxis]:[firstAxis]) {
+      const along=origin[1-axis], length=span[1-axis];
+      const forward=from[along]+from[length]<to[along];
+      if (!forward && to[along]+to[length]>=from[along]) continue;
+      const start=forward?from[along]+from[length]:from[along];
+      const end=forward?to[along]:to[along]+to[length];
+      if (!flow && (start!==edge.points[0][1-axis] || end!==edge.points.at(-1)[1-axis])) continue;
+      const a=portRange(from,axis), b=portRange(to,axis);
+      const lo=Math.max(a[0],b[0]), hi=Math.min(a[1],b[1]);
+      if (lo>hi) continue;
+      const pin=edge.points[0][axis], target=center(to,axis);
+      for (const pos of [target,Math.max(lo,Math.min(hi,pin)),(lo+hi)/2]) {
+        if (pos<lo || pos>hi) continue;
+        const points=axis===0?[[pos,start],[pos,end]]:[[start,pos],[end,pos]];
+        if (safeRoute(edge,points)) return points;
+      }
+    }
+  }
+  function centerEndpoint(edge) {
+    const points=edge.points.map(point=>[...point]);
+    const end=points.at(-1), neighbor=points.at(-2);
+    const axis=crossAxis(end,neighbor);
+    const preferred=center(byId.get(edge.to),axis);
+    if (preferred===end[axis] || Math.abs(end[axis]-preferred)>32) return;
+    if (points.length===2) {
+      const [min,max]=portRange(byId.get(edge.from),axis);
+      if (preferred<min || preferred>max) return;
+    } else {
+      const before=points.at(-3)[axis];
+      if ((before-neighbor[axis])*(before-preferred)<=0) return;
+    }
+    end[axis]=neighbor[axis]=preferred;
+    if (safeRoute(edge,points)) return points;
+  }
+  function replaceRoute(edge,index,points,reason) {
+    if (!points) return;
+    routeRepairs.push({edge:index+1,before:edge.points,after:points,reason});
+    edge.points=points;
+  }
+  const adjustable=edge=>!edge.keepBends && edge.style!=="return";
+  if (repairsEnabled) {
+    edges.forEach((edge,i)=>{
+      if (adjustable(edge) && edge.style!=="async" && edge.points.length>2
+        && !(flow && sharedArrival(edge)))
+        replaceRoute(edge,i,direct(edge),"straight");
+    });
+    for (const axis of [1,0]) {
+      const candidates=edges.filter(edge=>adjustable(edge) && edge.points.length===2
+        && (edge.style==="normal" || architecture && edge.style==="async")
+        && crossAxis(edge.points[0],edge.points[1])===axis
+        && (flow || edge.points[0][1-axis]<edge.points[1][1-axis])
+        && edges.filter(other=>other.to===edge.to).length===1);
+      candidates.sort((a,b)=>a.points[0][1-axis]-b.points[0][1-axis]);
+      for (const edge of candidates) moveBranch(edge,axis);
+    }
+    edges.forEach((edge,i)=>{
+      if (adjustable(edge) && !(flow && sharedArrival(edge)))
+        replaceRoute(edge,i,centerEndpoint(edge),"center");
+    });
+    if (flow) edges.filter(adjustable).forEach(spaceTerminal);
+  }
+  if (flow) for (const edge of edges) {
+    const from=byId.get(edge.from), to=byId.get(edge.to);
+    const [start,next]=edge.points;
+    const end=edge.points.at(-1), before=edge.points.at(-2);
+    const name=`${from.label} → ${to.label}`;
+    if (edge.points.length===2 && distance(start,end)<minimumGap)
+      warnings.push(`节点间距太小：${name}。直连须至少留 ${minimumGap} px`);
+    if (!sharedArrival(edge) || edge.style!=="normal") continue;
+    const nearCorner=(node,point,axis)=>{
+      if (node.shape==="decision") return false;
+      const offset=point[axis]-node[origin[axis]];
+      return Math.min(offset,node[span[axis]]-offset)<14;
+    };
+    if (nearCorner(from,start,crossAxis(start,next)) || nearCorner(to,end,crossAxis(before,end)))
+      warnings.push(`汇合箭头贴近边角：${name}。请从分支中心引线，并在终点边缘内侧分开入线`);
+    if (distance(before,end)<minimumGap)
+      warnings.push(`汇合箭头过短：${name}。末段须至少留 ${minimumGap} px`);
+  }
+  const renderedEdges = edges.map(edge=>({points:edge.points,style:edge.style,arrow:edge.style!=="association"}));
+  const merges = [];
+  if (flow && repairsEnabled) for (const [target, incoming] of incomingByNode) {
+    if (incoming.length!==2 || incoming.some(edge=>edge.style!=="normal"
+      || edge.keepBends || edge.label || edge.points.length!==4)) continue;
+    const [left,right]=incoming.slice().sort((a,b)=>a.points[1][0]-b.points[1][0]);
+    const node=byId.get(target), cx=center(node,0), row=left.points[1][1];
+    const [[lx,ly], [rx,ry]]= [left.points[1],right.points[1]];
+    if (ly!==ry || !(lx<cx && cx<rx) || node.y-row<minimumGap) continue;
+    if (incoming.some(({points:[start,bend,port,tip]})=>
+      start[0]!==bend[0] || start[1]>=row || bend[1]!==port[1]
+      || port[0]!==tip[0] || tip[1]!==node.y)) continue;
+    if (left.points[2][0]>=cx || right.points[2][0]<=cx) continue;
+    const join=[cx,row], tip=[cx,node.y];
+    const newSegments=edgeSegments([[lx,row],join,[rx,row]]).concat(edgeSegments([join,tip]));
+    const others=edges.filter(edge=>!incoming.includes(edge))
+      .flatMap(edge=>edgeSegments(edge.points));
+    if (newSegments.some(line=>others.some(other=>segmentGap(line,lineBox(other))<3)
+      || input.nodes.some(other=>other!==node && segmentGap(line,other)<5))) continue;
+    const indices=[left,right].map(edge=>edges.indexOf(edge));
+    [left,right].forEach((edge,i)=>{
+      renderedEdges[indices[i]]={points:[...edge.points.slice(0,2),join],style:"normal",arrow:false};
+    });
+    renderedEdges.push({points:[join,tip],style:"normal",arrow:true});
+    merges.push({to:target,edges:indices.map(i=>i+1),join,tip});
+  }
+  for (const {points,style,arrow} of renderedEdges) {
+    route(points,lineTones[style],{
+      "marker-end":arrow?`url(#arrow-${style})`:null,
+      "stroke-dasharray":["async","return"].includes(style)?"5 4":null,
+    });
+  }
+  for (const {join:[cx,cy]} of merges) el("circle",{cx,cy,r:3,fill:lineTones.normal});
+  for (const n of input.nodes) {
+    const {x,y,w,h,label,tone,note,shape,strong,filled}=n;
+    const [light,stroke,,dark]=palette[tone];
+    const fill=strong && !lineArt?dark:filled||flow?light:white;
+    const outline=strong?dark:stroke;
+    const cx=x+w/2, cy=y+h/2;
+    if (shape==="store") {
+      const r=Math.min(8,h/6);
+      el("path",{d:`M${x} ${y+r} A${w/2} ${r} 0 0 1 ${x+w} ${y+r} V${y+h-r}
+        A${w/2} ${r} 0 0 1 ${x} ${y+h-r} Z`,fill,stroke:outline,"stroke-width":1.25});
+      el("path",{d:`M${x} ${y+r} A${w/2} ${r} 0 0 0 ${x+w} ${y+r}`,fill:"none",stroke:outline});
+    } else if (shape==="queue") {
+      const cap=queueCap(w);
+      el("path",{d:`M${x+cap} ${y} H${x+w-cap} A${cap} ${h/2} 0 0 1 ${x+w-cap} ${y+h}
+        H${x+cap} A${cap} ${h/2} 0 0 1 ${x+cap} ${y} Z`,fill,stroke:outline,"stroke-width":1.25});
+      el("path",{d:`M${x+cap} ${y} A${cap} ${h/2} 0 0 1 ${x+cap} ${y+h}`,
+        fill:"none",stroke:outline,"stroke-width":1.25});
+    } else {
+      const corners=[[cx,y],[x+w,cy],[cx,y+h],[x,cy]];
+      const r=shape==="pill"?Math.min(w,h)/2:7;
+      if (roughSkin) {
+        const options={fill,fillStyle:"solid",stroke:outline,strokeWidth:1.2,seed:seed++,
+          roughness:.4,bowing:.45,disableMultiStroke:true};
+        drawing.appendChild(shape==="decision"?roughSkin.polygon(corners,options)
+          :roughSkin.path(roundedPath(x,y,w,h,r),options));
+      } else if (shape==="decision") {
+        el("polygon",{points:corners.map(p=>p.join(",")).join(" "),fill,stroke:outline,"stroke-width":1.2});
+      } else rect(x,y,w,h,fill,outline,r);
+    }
+    const inset=shape==="queue"?queueCap(w)*2+4:7;
+    const fit={x:x+inset,y:y+2,w:w-inset*2,h:h-4};
+    const baseline=cy+(shape==="store"?4:0);
+    const size=input.type==="flow-view"?17:15;
+    const title=text(label,cx,baseline,{anchor:"middle",size,weight:hand?700:600,
+      color:strong && !lineArt?"#FFFFFF":dark,fit,background:fill});
+    const subtitle=note ? text(note,cx,baseline,{anchor:"middle",size:12,fit,background:fill,
+      color:strong && !lineArt?"#EDF3FE":muted}) : null;
+    const maxWidth=shape==="decision"?Math.min(fit.w,w*.74):fit.w;
+    const main=wrapText(title,label,maxWidth);
+    const detail=subtitle ? wrapText(subtitle,note,maxWidth) : [];
+    if (main.length>2 || detail.length>2) warnings.push(`标签换行超过两行：${label}`);
+    const step=size+4;
+    const extra=(main.length-1)*step+Math.max(0,detail.length-1)*15;
+    const titleY=baseline+(subtitle?-4:5.5)-extra/2;
+    placeLines(title,main,cx,titleY,step);
+    if (subtitle) placeLines(subtitle,detail,cx,titleY+(main.length-1)*step+20,15);
+  }
+  const edgeLabels = [];
+  for (const [index,e] of (input.edges||[]).entries()) if (e.label) {
+    const node = text(e.label,...e.labelAt,{anchor:e.anchor||"middle",size:13,
+      color:["negative","return"].includes(e.style)?palette.rust[3]:muted});
+    edgeLabels.push({index,node,edge:e});
+  }
+  if (input.legend?.length) {
+    const bounds=drawing.getBBox();
+    const y=bounds.y+bounds.height+27;
+    let x=bounds.x;
+    for (const [kind,label] of input.legend) {
+      route([[x,y-4],[x+22,y-4]],lineTones[kind]??(lineArt?ink:"#78899a"),
+        {"stroke-dasharray":["async","return","boundary"].includes(kind)?"5 4":null});
+      const entry=text(label,x+30,y,{size:12,color:muted});
+      x+=entry.getBBox().width+60;
+    }
+  }
+  const tolerance=1;
+  const overlap=(a,b)=>a.x+tolerance<b.x+b.w&&b.x+tolerance<a.x+a.w
+    &&a.y+tolerance<b.y+b.h&&b.y+tolerance<a.y+a.h;
+  const contains=(a,b)=>b.x>=a.x-tolerance&&b.y>=a.y-tolerance
+    &&b.x+b.w<=a.x+a.w+tolerance&&b.y+b.h<=a.y+a.h+tolerance;
+  function luminance(hex) {
+    const [r,g,b]=hex.slice(1).match(/../g).map(channel=>{
+      const value=parseInt(channel,16)/255;
+      return value<=.04045?value/12.92:((value+.055)/1.055)**2.4;
+    });
+    return .2126*r+.7152*g+.0722*b;
+  }
+  function contrast(foreground,background) {
+    const a=luminance(foreground), b=luminance(background);
+    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  }
+  for (const {node,label,fit,background} of textBoxes) {
+    const raw=node.getBBox();
+    const b={x:raw.x,y:raw.y,w:raw.width,h:raw.height};
+    if (fit&&!contains(fit,b)) warnings.push(`框内文字溢出：${label}`);
+    if (background && contrast(node.getAttribute("fill"),background)<4.5)
+      warnings.push(`文字与底色对比度不足：${label}`);
+  }
+  const checkBoxes=(boxes,allowNesting)=>{
+    boxes.forEach((a,i)=>boxes.slice(i+1).forEach(b=>{
+      if(overlap(a,b)&&!(allowNesting&&(contains(a,b)||contains(b,a))))
+        warnings.push(`边框重叠：${a.label} / ${b.label}`);
+    }));
+  };
+  checkBoxes(input.nodes,false);
+  checkBoxes(input.groups||[],true);
+  for (const n of input.nodes) for (const group of input.groups||[]) {
+    if (overlap(n,group)&&!contains(group,n)) warnings.push(`节点跨越分组边界：${n.label}`);
+  }
+  const segments=renderedEdges.flatMap((edge,i)=>edgeSegments(edge.points).map(line=>({...line,i})));
+  const guides=(input.guides||[]).flatMap(guide=>edgeSegments(guide.points));
+  const borders=(input.groups||[]).flatMap(({x,y,w,h})=>
+    edgeSegments([[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]));
+  const arrowheads=renderedEdges.filter(edge=>edge.arrow).map(({points})=>edgeArrowBox(points[points.length-1],points[points.length-2]));
+  for (const {label,box} of headings) {
+    if ([...segments,...guides].some(line=>segmentGap(line,box)<2.5)
+        || arrowheads.some(head=>overlap(head,box)))
+      warnings.push(`连线或箭头遮挡分组标题：${label}`);
+    if (input.nodes.some(node=>overlap(node,box)))
+      warnings.push(`节点遮挡分组标题：${label}`);
+  }
+  for (const [i,a] of segments.entries()) {
+    for (const n of input.nodes) {
+      if(a.h ? a.y1>n.y+1&&a.y1<n.y+n.h-1&&a.x2>n.x+1&&a.x1<n.x+n.w-1
+        : a.x1>n.x+1&&a.x1<n.x+n.w-1&&a.y2>n.y+1&&a.y1<n.y+n.h-1)
+        warnings.push(`连线穿过节点：${n.label}`);
+    }
+    for (const b of segments.slice(i+1)) {
+      if(a.i===b.i) continue;
+      const [h,v]=a.h?[a,b]:[b,a];
+      const crossing=a.h!==b.h&&v.x1>h.x1+1&&v.x1<h.x2-1&&h.y1>v.y1+1&&h.y1<v.y2-1;
+      if(crossing) warnings.push(`连线交叉：${a.i+1} / ${b.i+1}`);
+      const sameLine=a.h===b.h && (a.h ? a.y1===b.y1 : a.x1===b.x1);
+      const shared=a.h ? Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1)
+        : Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1);
+      if (sameLine && shared>1) warnings.push(`连线重叠：${a.i+1} / ${b.i+1}`);
+    }
+  }
+  const labelRepairs=[];
+  const conflicts=(label,edge,box)=>{
+    if (input.nodes.some(n=>overlap(n,box))) return "压住节点";
+    if (textBoxes.some(t=>t.node!==label && overlap(edgeLabelBox(t.node),box))) return "与其他标签重叠";
+    if ([...segments,...guides].some(line=>segmentGap(line,box)<2.5)
+      || arrowheads.some(head=>overlap(head,box))) return "压住连线或箭头";
+    if (borders.some(line=>segmentGap(line,box)<2)) return "压住分组边框";
+    if (headerSurfaces.some(surface=>overlap(surface,box)
+      && contrast(label.getAttribute("fill"),surface.color)<4.5)) return "与标题底色对比度不足";
+    if (!edgeSegments(edge.points).some(line=>segmentGap(line,box)<=26)) return "离所属连线过远";
+    return null;
+  };
+  for (const {index,node,edge} of edgeLabels) {
+    const [x,y]=edge.labelAt;
+    const box=edgeLabelBox(node);
+    if (!conflicts(node,edge,box) || document.body.dataset.repair!=="true") continue;
+    const nearby=[4,8,12,16,20,24].flatMap(d=>[[0,-d],[0,d],[-d,0],[d,0]])
+      .map(([dx,dy])=>[box.x+dx,box.y+dy]);
+    const around=edgeLabelSlots(edgeSegments(edge.points),box).sort((a,b)=>
+      Math.hypot(a[0]-box.x,a[1]-box.y)-Math.hypot(b[0]-box.x,b[1]-box.y));
+    const chosen=[...nearby,...around].map(([x,y])=>({...box,x,y}))
+      .find(candidate=>!conflicts(node,edge,candidate));
+    if (chosen) {
+      edgeLabelMove(node,box,chosen);
+      labelRepairs.push({edge:index+1,before:[x,y],after:[x+chosen.x-box.x,y+chosen.y-box.y]});
+    }
+  }
+  for (const {node,edge} of edgeLabels) {
+    const reason=conflicts(node,edge,edgeLabelBox(node));
+    if (reason) warnings.push(`边标签${reason}：${edge.label}；请调整 labelAt`);
+  }
+  const canvas=fitDiagramFrame(svg,drawing,paper,lineArt);
+  const report=el("script",{id:"lint",type:"application/json"},document.body);
+  report.textContent=JSON.stringify({warnings:[...new Set(warnings)],canvas,labelRepairs,routeRepairs,alignmentRepairs,spacingRepairs,merges,nodes:input.nodes.length,edges:(input.edges||[]).length});
+})().catch(error=>{
+  const diagnostic=document.createElement("pre");
+  diagnostic.id="render-error";
+  diagnostic.textContent=error.message;
+  document.body.appendChild(diagnostic);
+});

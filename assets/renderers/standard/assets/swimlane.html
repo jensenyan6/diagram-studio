@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<style>
+  html, body { margin: 0; background: #fcfdfe; }
+  /* 图容器：与 mermaid 图的外框保持一致 */
+  .frame {
+    display: inline-block;
+    margin: 24px;
+    padding: 16px 20px;
+    background: #fcfdfe;
+    border: 1px solid #e3e7ec;
+    border-radius: 6px;
+  }
+  svg { display: block; }
+  #render-error { color: #C0392B; font: 13px ui-monospace, monospace;
+    white-space: pre-wrap; padding: 20px; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <svg id="canvas" width="1200" height="800" viewBox="0 0 1200 800"
+       xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<script id="spec" type="application/json">__SPEC__</script>
+<script src="__SWIM_JS__"></script>
+</body>
+</html>

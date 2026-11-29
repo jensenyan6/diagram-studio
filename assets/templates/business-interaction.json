@@ -1,0 +1,180 @@
+{
+  "type": "architecture-view",
+  "view": "business-interaction",
+  "title": "售后业务交互",
+  "perspective": "business",
+  "groups": [
+    {
+      "id": "handling",
+      "label": "售后处理",
+      "x": 298,
+      "y": 93,
+      "w": 535,
+      "h": 345,
+      "tone": "blue",
+      "style": "header"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "customer",
+      "label": "客户",
+      "note": "发起售后、接收退款",
+      "x": 48,
+      "y": 145,
+      "w": 163,
+      "h": 82,
+      "tone": "gray",
+      "shape": "box"
+    },
+    {
+      "id": "service",
+      "label": "客服",
+      "note": "审核申请、协调处理",
+      "x": 321,
+      "y": 145,
+      "w": 184,
+      "h": 82,
+      "tone": "blue",
+      "filled": true,
+      "strong": true
+    },
+    {
+      "id": "warehouse",
+      "label": "仓库",
+      "note": "负责验收退货",
+      "x": 625,
+      "y": 145,
+      "w": 185,
+      "h": 82,
+      "tone": "sand",
+      "filled": true
+    },
+    {
+      "id": "finance",
+      "label": "财务",
+      "note": "负责原路退款",
+      "x": 625,
+      "y": 333,
+      "w": 185,
+      "h": 81,
+      "tone": "sage",
+      "filled": true
+    }
+  ],
+  "edges": [
+    {
+      "to": "service",
+      "label": "提交申请",
+      "points": [
+        [
+          211,
+          185
+        ],
+        [
+          321,
+          185
+        ]
+      ],
+      "labelAt": [
+        266,
+        173
+      ],
+      "style": "normal",
+      "from": "customer"
+    },
+    {
+      "to": "warehouse",
+      "label": "发起退货",
+      "points": [
+        [
+          505,
+          168
+        ],
+        [
+          625,
+          168
+        ]
+      ],
+      "labelAt": [
+        565,
+        157
+      ],
+      "style": "normal",
+      "from": "service"
+    },
+    {
+      "to": "service",
+      "label": "反馈验收",
+      "points": [
+        [
+          625,
+          199
+        ],
+        [
+          505,
+          199
+        ]
+      ],
+      "labelAt": [
+        565,
+        216
+      ],
+      "style": "async",
+      "from": "warehouse"
+    },
+    {
+      "to": "finance",
+      "label": "提交退款指令",
+      "points": [
+        [
+          505,
+          221
+        ],
+        [
+          555,
+          221
+        ],
+        [
+          555,
+          362
+        ],
+        [
+          625,
+          362
+        ]
+      ],
+      "labelAt": [
+        543,
+        319
+      ],
+      "style": "normal",
+      "from": "service",
+      "anchor": "end"
+    },
+    {
+      "to": "customer",
+      "label": "原路退款",
+      "points": [
+        [
+          625,
+          396
+        ],
+        [
+          129,
+          396
+        ],
+        [
+          129,
+          227
+        ]
+      ],
+      "labelAt": [
+        351,
+        383
+      ],
+      "style": "async",
+      "from": "finance"
+    }
+  ]
+}

@@ -1,0 +1,227 @@
+{
+  "type": "flow-view",
+  "title": "售后退款处理",
+  "perspective": "business",
+  "entrypoints": ["apply", "retry"],
+  "terminals": ["finish"],
+  "groups": [],
+  "nodes": [
+    {
+      "id": "apply",
+      "x": 53,
+      "y": 152,
+      "w": 150,
+      "h": 60,
+      "label": "提交申请",
+      "note": "填写售后原因",
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "accept",
+      "x": 241,
+      "y": 152,
+      "w": 150,
+      "h": 60,
+      "label": "客服受理",
+      "note": "核对订单凭证",
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "confirm",
+      "x": 429,
+      "y": 152,
+      "w": 150,
+      "h": 60,
+      "label": "确认退款",
+      "note": "记录核对结果",
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "review",
+      "x": 617,
+      "y": 152,
+      "w": 150,
+      "h": 60,
+      "label": "审批退款",
+      "note": "核定退款金额",
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "pay",
+      "x": 617,
+      "y": 286,
+      "w": 150,
+      "h": 60,
+      "label": "执行退款",
+      "note": "处理原路退款",
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "notify",
+      "x": 429,
+      "y": 286,
+      "w": 150,
+      "h": 60,
+      "label": "通知客户",
+      "note": "告知退款结果",
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "finish",
+      "x": 241,
+      "y": 286,
+      "w": 150,
+      "h": 60,
+      "label": "退款完成",
+      "note": "",
+      "tone": "sage",
+      "shape": "box",
+      "strong": true,
+      "filled": false
+    },
+    {
+      "id": "retry",
+      "x": 566,
+      "y": 411,
+      "w": 214,
+      "h": 48,
+      "label": "退款未到账",
+      "note": "",
+      "tone": "rust",
+      "shape": "box",
+      "strong": false,
+      "filled": true
+    }
+  ],
+  "edges": [
+    {
+      "to": "accept",
+      "points": [
+        [
+          203,
+          182.0
+        ],
+        [
+          241,
+          182.0
+        ]
+      ],
+      "style": "normal",
+      "from": "apply"
+    },
+    {
+      "to": "confirm",
+      "points": [
+        [
+          391,
+          182.0
+        ],
+        [
+          429,
+          182.0
+        ]
+      ],
+      "style": "normal",
+      "from": "accept"
+    },
+    {
+      "to": "review",
+      "points": [
+        [
+          579,
+          182.0
+        ],
+        [
+          617,
+          182.0
+        ]
+      ],
+      "style": "normal",
+      "from": "confirm"
+    },
+    {
+      "to": "pay",
+      "points": [
+        [
+          692.0,
+          212
+        ],
+        [
+          692.0,
+          286
+        ]
+      ],
+      "style": "normal",
+      "from": "review"
+    },
+    {
+      "to": "notify",
+      "points": [
+        [
+          617,
+          316.0
+        ],
+        [
+          579,
+          316.0
+        ]
+      ],
+      "style": "normal",
+      "from": "pay"
+    },
+    {
+      "to": "finish",
+      "points": [
+        [
+          429,
+          316.0
+        ],
+        [
+          391,
+          316.0
+        ]
+      ],
+      "style": "normal",
+      "from": "notify"
+    },
+    {
+      "to": "pay",
+      "points": [
+        [
+          673,
+          411
+        ],
+        [
+          673,
+          346
+        ]
+      ],
+      "style": "return",
+      "from": "retry",
+      "label": "重新执行",
+      "labelAt": [
+        688,
+        383
+      ],
+      "anchor": "start"
+    }
+  ]
+}

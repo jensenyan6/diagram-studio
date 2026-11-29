@@ -1,0 +1,20 @@
+{
+  "type": "gantt",
+  "showTitle": true,
+  "title": "某项目时间计划",
+  "scale": {
+    "label": "2022 年",
+    "count": 12,
+    "ticks": ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"]
+  },
+  "rows": [
+    { "label": "阶段一", "bars": [{ "label": "项目启动", "start": 1, "end": 2.2 }] },
+    { "label": "阶段二", "bars": [{ "label": "需求分析", "start": 2, "end": 3.8 }] },
+    { "label": "阶段三", "bars": [{ "label": "方案设计", "start": 3.5, "end": 5.2 }] },
+    { "label": "阶段四", "bars": [{ "label": "开发实现", "start": 5, "end": 8.4 }] },
+    { "label": "阶段五", "bars": [{ "label": "测试验证", "start": 8.1, "end": 9.8 }] },
+    { "label": "阶段六", "bars": [{ "label": "上线试运行", "start": 9.8, "end": 11 }] },
+    { "label": "阶段七", "bars": [{ "label": "验收交付", "start": 11, "end": 12 }] },
+    { "label": "里程碑", "bars": [{ "label": "上线", "at": 10, "milestone": true, "color": "#6B7280" }] }
+  ]
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+__FONT_CSS__
+<style>
+  html, body { margin: 0; background: #fbfaf6; }
+  /* 图容器：与 标准渲染器的 PNG 保持同一套外框 */
+  .frame {
+    display: inline-block;
+    margin: 24px;
+    padding: 16px 20px;
+    background: #fbfaf6;
+    border: 1px solid #e3e7ec;
+    border-radius: 6px;
+  }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <svg id="canvas" width="1440" height="900" viewBox="0 0 1440 900"></svg>
+</div>
+<script id="spec" type="application/json">__SPEC__</script>
+<script src="__ROUGH_JS__"></script>
+<script src="__SKETCH_JS__"></script>
+<script src="__DIAGRAM_JS__"></script>
+</body>
+</html>

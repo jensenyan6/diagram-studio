@@ -1,0 +1,61 @@
+%% 分层架构图骨架：由 mk_layered.py 生成，各层框已量宽对齐（实测 0.00%）。
+%% 改内容后重跑：python3 scripts/mk_layered.py spec.json > out.mmd
+%% 需要空位对齐时，给该层补 ["","gap"] 格位 —— 注意空位与实节点的量宽口径
+%% 差约一个全角（14px），改完用 scripts/render.py --check 量一次。
+%%{init: {"themeVariables":{"fontSize":"14px","lineColor":"#8894A2","clusterBkg":"transparent","clusterBorder":"#9AA7B4"},"flowchart":{"curve":"basis","nodeSpacing":18,"rankSpacing":28,"padding":8,"htmlLabels":true}}}%%
+flowchart TB
+    subgraph L0["① 〈层名一〉"]
+        direction LR
+        L00["​　　　　　　〈节点一〉　　　　　　​"]
+        L01["​　　　　　　〈节点二〉　　　　　　​"]
+        L02["​　　　　　　〈节点三〉　　　　　　​"]
+        L03["​　　　　　　〈节点四〉　　　　　　​"]
+        L00 ~~~ L01 ~~~ L02 ~~~ L03
+    end
+    subgraph L1["② 〈层名二〉"]
+        direction LR
+        L10["​　　　　　　〈节点五〉　　　　　　​"]
+        L11["​　　　　　　〈节点六〉　　　　　　​"]
+        L12["​　　　　　　〈节点七〉　　　　　　​"]
+        L13["​　　　　　　〈节点八〉　　　　　　​"]
+        L10 ~~~ L11 ~~~ L12 ~~~ L13
+    end
+    subgraph L2["③ 〈层名三〉"]
+        direction LR
+        L20["​　　　　　　〈节点九〉　　　　　　​"]
+        L21["​　　　　　　〈节点十〉　　　　　　​"]
+        L22["​　　　　　〈节点十一〉　　　　　　​"]
+        L23["​　　　　　〈节点十二〉　　　　　　​"]
+        L20 ~~~ L21 ~~~ L22 ~~~ L23
+    end
+    subgraph L3["④ 〈层名四〉"]
+        direction LR
+        L30["​　　　　　〈节点十三〉　　　　　　​"]
+        L31["​　　　　　〈节点十四〉　　　　　　​"]
+        L32["​　　　　　〈节点十五〉　　　　　　​"]
+        L33["​　　　　　〈节点十六〉　　　　　　​"]
+        L30 ~~~ L31 ~~~ L32 ~~~ L33
+    end
+    %% 静态组成图用隐形连线强制纵向堆叠，不画可见箭头。
+    L0 ~~~ L1 ~~~ L2 ~~~ L3
+    %% 上下顺序已经表达「下层支撑上层」。
+    %% 只有讲动态协作时才打开，并把标签写成技术方式（HTTP / REST、RPC、JDBC / MQ）：
+    %% L0 -->|"HTTP / REST"| L1
+    %% L1 -->|"RPC"| L2
+    %% L2 -->|"JDBC / MQ"| L3
+    style L0 fill:#F1F5FA,stroke:#9AA7B4
+    style L1 fill:#F1F5FA,stroke:#9AA7B4
+    style L2 fill:#F1F5FA,stroke:#9AA7B4
+    style L3 fill:#F1F5FA,stroke:#9AA7B4
+    classDef entry fill:#E8F1F9,stroke:#5B8DC0,stroke-width:1.4px,color:#2F2F2F
+    classDef svc   fill:#E2EEF9,stroke:#2E6DA4,stroke-width:1.7px,color:#2F2F2F
+    classDef core  fill:#DCE9F7,stroke:#1F5FA9,stroke-width:2.4px,color:#2F2F2F
+    classDef mw    fill:#F8E9CE,stroke:#C9822B,stroke-width:1.7px,color:#2F2F2F
+    classDef store fill:#DFF0E6,stroke:#3F8F5B,stroke-width:1.7px,color:#2F2F2F
+    classDef gap   fill:none,stroke:none,color:#ffffff
+    class L00,L01,L02,L03 entry
+    class L10,L11,L12,L13,L21,L22,L23 svc
+    class L20 core
+    class L31,L32 mw
+    class L30,L33 store
+    linkStyle default stroke-width:1.8px

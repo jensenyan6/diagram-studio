@@ -1,0 +1,229 @@
+{
+  "type": "interaction",
+  "title": "社区内容互动",
+  "nodes": [
+    {
+      "id": "alice",
+      "shape": "actor",
+      "label": "alice",
+      "x": 385,
+      "y": 60
+    },
+    {
+      "id": "blob",
+      "shape": "actor",
+      "label": "blob",
+      "x": 1000,
+      "y": 60
+    },
+    {
+      "id": "interact",
+      "shape": "service",
+      "label": "互动服务",
+      "sub": "评论 / 点赞 / 收藏",
+      "x": 320,
+      "y": 260,
+      "accent": true
+    },
+    {
+      "id": "content",
+      "shape": "service",
+      "label": "内容服务",
+      "sub": "内容 / 搜索",
+      "x": 760,
+      "y": 260
+    },
+    {
+      "id": "inbox",
+      "shape": "service",
+      "label": "消息盒子",
+      "sub": "消息列表",
+      "x": 1080,
+      "y": 260
+    },
+    {
+      "id": "record",
+      "shape": "store",
+      "label": "互动记录",
+      "x": 40,
+      "y": 260
+    },
+    {
+      "id": "kafka",
+      "shape": "queue",
+      "label": "Kafka",
+      "sub": "互动事件",
+      "x": 320,
+      "y": 460
+    },
+    {
+      "id": "es",
+      "shape": "store",
+      "label": "ES",
+      "x": 780,
+      "y": 460
+    },
+    {
+      "id": "meta",
+      "shape": "store",
+      "label": "内容元数据",
+      "x": 1000,
+      "y": 460
+    },
+    {
+      "id": "etl",
+      "shape": "service",
+      "label": "互动 ETL",
+      "sub": "热度 / 计数聚合",
+      "x": 760,
+      "y": 620
+    },
+    {
+      "id": "consumer",
+      "shape": "service",
+      "label": "社区消息消费",
+      "sub": "消息落库",
+      "x": 320,
+      "y": 640
+    },
+    {
+      "id": "imwe",
+      "shape": "platform",
+      "label": "IMWE 消息平台",
+      "x": 300,
+      "y": 820,
+      "w": 760,
+      "h": 68
+    }
+  ],
+  "edges": [
+    {
+      "from": "alice",
+      "to": "interact",
+      "label": "1.1 评论 / 点赞 / 收藏",
+      "points": [
+        [
+          430,
+          156
+        ],
+        [
+          430,
+          260
+        ]
+      ]
+    },
+    {
+      "from": "interact",
+      "to": "record",
+      "label": "2 保存互动记录"
+    },
+    {
+      "from": "interact",
+      "to": "kafka",
+      "label": "3 互动事件投递"
+    },
+    {
+      "from": "kafka",
+      "to": "etl",
+      "label": "4 聚合消费"
+    },
+    {
+      "from": "etl",
+      "to": "es",
+      "label": "4.1 热度更新"
+    },
+    {
+      "from": "etl",
+      "to": "meta",
+      "label": "4.1 计数更新"
+    },
+    {
+      "from": "kafka",
+      "to": "consumer",
+      "label": "4 事件消费"
+    },
+    {
+      "from": "consumer",
+      "to": "imwe",
+      "label": "4.2 消息投递"
+    },
+    {
+      "from": "inbox",
+      "to": "imwe",
+      "label": "4.3 在线推送",
+      "points": [
+        [
+          1180,
+          344
+        ],
+        [
+          1180,
+          400
+        ],
+        [
+          1220,
+          400
+        ],
+        [
+          1220,
+          760
+        ],
+        [
+          900,
+          760
+        ],
+        [
+          900,
+          820
+        ]
+      ]
+    },
+    {
+      "from": "blob",
+      "to": "content",
+      "label": "7 内容拉取",
+      "points": [
+        [
+          1045,
+          156
+        ],
+        [
+          1045,
+          210
+        ],
+        [
+          870,
+          210
+        ],
+        [
+          870,
+          260
+        ]
+      ]
+    },
+    {
+      "from": "blob",
+      "to": "inbox",
+      "label": "6 消息列表",
+      "points": [
+        [
+          1090,
+          108
+        ],
+        [
+          1180,
+          108
+        ],
+        [
+          1180,
+          260
+        ]
+      ]
+    },
+    {
+      "from": "content",
+      "to": "es",
+      "label": "搜索 / 查询"
+    }
+  ]
+}

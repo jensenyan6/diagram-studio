@@ -1,0 +1,118 @@
+{
+  "type": "architecture-view",
+  "view": "system-context",
+  "perspective": "application",
+  "scope": "system-boundary",
+  "groups": [
+    {
+      "id": "system-boundary",
+      "label": "本系统边界",
+      "x": 358,
+      "y": 95,
+      "w": 304,
+      "h": 190,
+      "tone": "blue",
+      "style": "boundary",
+      "strong": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "customer",
+      "label": "客户",
+      "x": 42,
+      "y": 172,
+      "w": 162,
+      "h": 62,
+      "tone": "gray",
+      "note": "提交售后请求",
+      "filled": true
+    },
+    {
+      "id": "refund-system",
+      "label": "售后系统",
+      "x": 400,
+      "y": 161,
+      "w": 220,
+      "h": 84,
+      "tone": "blue",
+      "note": "处理申请并维护退款状态",
+      "strong": true
+    },
+    {
+      "id": "payment",
+      "label": "支付平台",
+      "x": 814,
+      "y": 161,
+      "w": 184,
+      "h": 84,
+      "tone": "sage",
+      "note": "执行退款并回传结果",
+      "filled": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "customer",
+      "to": "refund-system",
+      "points": [
+        [
+          204,
+          203
+        ],
+        [
+          400,
+          203
+        ]
+      ],
+      "style": "normal",
+      "label": "提交退款申请",
+      "labelAt": [
+        308,
+        190
+      ]
+    },
+    {
+      "from": "refund-system",
+      "to": "payment",
+      "points": [
+        [
+          620,
+          184
+        ],
+        [
+          814,
+          184
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "请求原路退款",
+      "labelAt": [
+        720,
+        171
+      ]
+    },
+    {
+      "from": "payment",
+      "to": "refund-system",
+      "points": [
+        [
+          814,
+          222
+        ],
+        [
+          620,
+          222
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "回传退款结果",
+      "labelAt": [
+        720,
+        247
+      ]
+    }
+  ]
+}
