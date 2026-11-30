@@ -15,21 +15,49 @@ concurrency:
 
 jobs:
   check:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
-    env:
-      FULL_CHECK: >-
-        ${{ github.ref_type == 'tag' ||
-            (github.event_name == 'pull_request' &&
-             (github.event.pull_request.user.id != github.event.repository.owner.id ||
-              github.event.pull_request.head.repo.id != github.event.repository.id)) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Select checks for changed files
+        id: scope
+        env:
+          # For PRs, compare the checked-out merge commit to its base parent.
+          BASE_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+          CONTRIBUTOR_PR: >-
+            ${{ github.event_name == 'pull_request' &&
+                (github.event.pull_request.user.id != github.event.repository.owner.id ||
+                 github.event.pull_request.head.repo.id != github.event.repository.id) }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]] || ! git cat-file -e "${BASE_REF}^{commit}" 2>/dev/null; then
+            mode=full
+          elif git diff --quiet "$BASE_REF" HEAD -- SKILL.md scripts/ assets/ references/ vendor/ tests/ .gitattributes .github/workflows/check.yml; then
+            mode=skip
+          else
+            status=$?
+            if [[ "$status" != 1 ]]; then exit "$status"; fi
+            if [[ "$CONTRIBUTOR_PR" == true ]]; then
+              mode=full
+            else
+              mode=quick
+            fi
+          fi
+          printf 'Check mode: %s\n' "$mode"
+          printf 'mode=%s\n' "$mode" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        if: steps.scope.outputs.mode != 'skip'
         with:
           python-version: '3.14'
+      - name: Ensure Chinese fonts for rendering
+        if: steps.scope.outputs.mode != 'skip'
+        run: |
+          if [[ -z "$(fc-list :lang=zh family)" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
       - name: Check release tag
         if: github.ref_type == 'tag'
         run: |
@@ -39,16 +67,17 @@ jobs:
             exit 1
           fi
       - name: Check runtime and template previews
+        if: steps.scope.outputs.mode != 'skip'
         run: |
           python3 -B scripts/route.py doctor
           python3 -B scripts/previews.py
       - name: Render all PNG templates
-        if: env.FULL_CHECK == 'true'
+        if: steps.scope.outputs.mode == 'full'
         run: |
           python3 -B scripts/previews.py --render-check
       - name: Run regression tests
-        if: env.FULL_CHECK == 'true'
+        if: steps.scope.outputs.mode == 'full'
         run: python3 -B -m unittest discover -s tests
       - name: Render Mermaid examples
-        if: env.FULL_CHECK == 'false'
+        if: steps.scope.outputs.mode == 'quick'
         run: python3 -B -m unittest discover -s tests -p test_diagram_delivery.py -k native_mermaid_examples
