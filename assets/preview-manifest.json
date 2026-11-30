@@ -36,8 +36,8 @@
     "assets/renderers/standard/scripts/summary.py": "de95f9a1ae126c4a5b5d7a176c3edc075ff1191211255ab3ba9fd545a86a59e5",
     "assets/renderers/standard/scripts/swimlane.py": "70af79548b5da3363fc7047f17b5907bfd8d7925c682a4881fdabf8cb4271559",
     "assets/view.js": "3468c78cc5bc3ef3a9db356cdd8b5489968a9064ef8e152be7c94db9971a39b6",
-    "scripts/draw.py": "e0358da183c7d6e7696d4877ae365492048d80f8141f7ba0b4bac0f0e7ed3def",
-    "scripts/mermaid_output.py": "43b277af28e528931cafe143e10f566f8c2d835a193fa79c7fa1408ca3c02c0f",
+    "scripts/draw.py": "9e8e2b4e5a47fb5d3b9639cd09fd1800bfa4c6940feb85ae7d2f8003a0bee7ed",
+    "scripts/mermaid_output.py": "5f9c3834ec890872a498b02922438cae66836058f8bfdfeffe111303fcf75927",
     "scripts/release_info.py": "b3179c1158961afbe39eaf72de48863523d7544d4e433d0db81b89ea883f0e60"
   },
   "images": {
@@ -148,7 +148,7 @@
     },
     "layered-architecture.standard.png": {
       "source": "layered-architecture.mmd",
-      "source_sha256": "ecc69ef0fab0943c7e026ecb24958e1aebad02e52e204fd618bac49331b4290e",
+      "source_sha256": "5edbe91bd6c78617359159349d90f14d4035cf835663d2770f024a4d509cd187",
       "png_sha256": "65e79395670c04c4e78f44947cbf0108c2b30bb87a64ba3524015acfea6e7805"
     },
     "sequence.standard.png": {

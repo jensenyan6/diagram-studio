@@ -10,7 +10,7 @@ import tempfile
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
-from intent import MERMAID_ALIASES, MERMAID_TO_IMAGE, requested, resolve
+from intent import MERMAID_ALIASES, MERMAID_TO_IMAGE, is_multiple_request, requested, resolve, template_kind
 from mermaid_output import publish
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,12 +27,6 @@ FORMATS = (
     *(f"{alias}图" for alias in MERMAID_ALIASES if not alias.endswith("图")),
 )
 STANDARD_ONLY = {"layered-architecture", "state-machine", "entity-relationship"}
-MERMAID_TYPES = {
-    "sequence": ("sequence",),
-    "state-machine": ("stateDiagram", "stateDiagram-v2"),
-    "flow-layout": ("flowchart", "flowchart-v2"),
-    "flow-sequence": ("flowchart", "flowchart-v2"),
-}
 
 
 def template_sources():
@@ -108,6 +102,8 @@ def main():
         if mono and plan["format"] == "mermaid":
             raise ValueError("--monochrome 只用于 PNG")
         if args.command == "resolve":
+            if is_multiple_request(args.request, plan):
+                plan["multiple"] = True
             print(json.dumps(plan, ensure_ascii=False, indent=2))
         elif args.command == "scaffold":
             if args.list:
@@ -119,39 +115,33 @@ def main():
                 scaffold(name, args.out, choices[0] if len(choices) == 1 else plan, args.force)
             else:
                 parser.error("scaffold 需要一个图种和 -o，或使用 --list")
-        elif "diagrams" in plan:
-            raise ValueError("本请求包含不同风格或格式；请按 resolve 的 diagrams 逐张调用 render")
-        elif args.command == "deliver":
-            from document_delivery import deliver
-            deliver(args, plan, ROOT / "scripts/route.py")
         else:
-            if ("entity-relationship" in plan["templates"]
-                    and plan["format"] == "png" and not args.verify):
-                from entity_relationship import check_er
-                from mermaid_output import convert
-                check_er(convert(args.source, args.only))
-                if plan["style"] == "hand":
-                    raise ValueError("数据库关系图支持标准 PNG 或 Mermaid 源码")
-            return render_output(args, plan)
+            if is_multiple_request(args.request, plan):
+                raise ValueError("本请求要求多张图；请逐张传入单图要求、独立图源和输出路径")
+            expected = template_kind(plan["templates"][0], args.request) if plan["templates"] else None
+            if args.command == "deliver":
+                from document_delivery import deliver
+                deliver(args, plan, ROOT / "scripts/route.py", expected=expected)
+            else:
+                return render_output(args, plan, expected)
         return 0
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         print(f"绘图未通过：{exc}", file=sys.stderr)
         return 1
 
 
-def render_output(args, plan):
+def render_output(args, plan, expected):
     if plan["format"] == "mermaid":
         if args.verify or args.no_repair or args.legacy_flow:
             raise ValueError("Mermaid 发布时会校验实际渲染，--verify、--no-repair 和 --legacy-flow 用于 PNG")
         if args.only is not None and args.only < 1:
             raise ValueError("--only 需为正整数")
-        templates = plan["templates"]
-        expected = MERMAID_TYPES.get(templates[0], ()) if len(templates) == 1 else ()
-        publish(args.source, args.out, args.only, require_er="entity-relationship" in templates,
-                expected_types=expected, preview=args.preview)
+        publish(args.source, args.out, args.only, expected_kind=expected, preview=args.preview)
         return 0
     if args.preview is not None:
         raise ValueError("--preview 只用于 Mermaid 输出")
+    if expected == "entity-relationship" and plan["style"] == "hand":
+        raise ValueError("数据库关系图支持标准 PNG 或 Mermaid 源码")
     flags = [str(args.source), "-o", str(args.out), "--style", plan["style"]]
     if args.verify:
         flags.append("--verify")
@@ -164,7 +154,7 @@ def render_output(args, plan):
     if args.legacy_flow or requested(args.request, MERMAID_TO_IMAGE, ignore_references=True):
         flags.append("--legacy-flow")
     from draw import main as draw_png
-    return draw_png(flags)
+    return draw_png(flags, expected=expected)
 
 
 if __name__ == "__main__":

@@ -86,7 +86,12 @@ def graph(data):
                 lines.append(f'{indent}{tag}{pair[0]}"{name}"{pair[1]}')
         return lines
 
-    lines = ["flowchart " + ("TB" if data["type"] == "swimlane" or data.get("view") == "tech" else "LR")]
+    view = "swimlane" if data["type"] == "swimlane" else data.get("view")
+    lines = []
+    if data["type"] in {"architecture-view", "swimlane"} and view in FLOWCHART_KINDS - {"flow"}:
+        template = f"architecture-{view}" if view in ARCHITECTURE_KINDS else view
+        lines.append(f"%% diagram-studio: {template}")
+    lines.append("flowchart " + ("TB" if view in {"swimlane", "tech"} else "LR"))
     lines.extend(render_group(None, "    "))
     for index, edge in enumerate(edges):
         style = edge.get("style", "normal")
@@ -125,7 +130,65 @@ def convert(source, only):
     return raw.strip() + "\n"
 
 
-def publish(source, out, only=None, *, require_er=False, expected_types=(), preview=None):
+ARCHITECTURE_KINDS = {"functional", "business", "application", "tech", "data", "deploy", "layered-architecture"}
+FLOWCHART_KINDS = ARCHITECTURE_KINDS | {
+    "flow", "swimlane", "use-case", "system-context", "change-impact", "business-interaction", "service-interaction",
+}
+
+
+def require_kind(expected, actual):
+    if expected and actual != expected and not (expected == "architecture" and actual in ARCHITECTURE_KINDS):
+        hint = "；架构、泳道等 Mermaid flowchart 视图请用首部注释声明图种" if actual == "flow" else ""
+        raise ValueError(f"图种与要求不符：期望 {expected}，实际 {actual}{hint}")
+
+
+def mermaid_kind(body):
+    from intent import template_kind
+
+    body = re.sub(r"\A\s*---[ \t]*\r?\n.*?^---[ \t]*\r?\n", "", body, count=1, flags=re.M | re.S)
+    body = re.sub(r"(?ms)^\s*%%\{.*?\}%%", "", body)
+    declaration = None
+    for line in body.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("%%"):
+            match = re.fullmatch(r"%%\s*diagram-studio:\s*([a-z-]+)", line)
+            if match:
+                if declaration is not None:
+                    raise ValueError("Mermaid 源码只能声明一个 diagram-studio 图种")
+                declaration = template_kind(match[1])
+            continue
+        header = re.match(r"^(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram)(?=\s|;|$)", line)
+        break
+    else:
+        header = None
+    kinds = {"graph": "flow", "flowchart": "flow", "sequenceDiagram": "sequence",
+             "stateDiagram": "state", "stateDiagram-v2": "state", "erDiagram": "entity-relationship"}
+    kind = kinds.get(header[1] if header else "", "未知 Mermaid 图种")
+    if declaration is not None:
+        if kind != "flow" or declaration not in FLOWCHART_KINDS:
+            raise ValueError(f"图种与要求不符：Mermaid 声明 {declaration} 与语法 {kind} 不一致")
+        return declaration
+    return kind
+
+
+def check_source_kind(source, only, expected, body=None):
+    if expected is None:
+        return
+    if source.suffix.lower() == ".json":
+        from draw import read_json
+
+        data = read_json(source)
+        kind = data["type"]
+        if kind != "mermaid":
+            actual = {"architecture-view": data.get("view"), "flow-view": "flow"}.get(kind, kind)
+            require_kind(expected, actual)
+            return
+    require_kind(expected, mermaid_kind(body if body is not None else convert(source, only)))
+
+
+def publish(source, out, only=None, *, expected_kind=None, preview=None):
     from draw import browser_run, find_browser
     inline = out == Path("-")
     stdin = source == Path("-")
@@ -138,7 +201,8 @@ def publish(source, out, only=None, *, require_er=False, expected_types=(), prev
         if preview.suffix.lower() != ".svg" or preview in (source.resolve(), out.resolve()):
             raise ValueError("Mermaid 预览须使用独立的 .svg 路径")
     result = sys.stdin.read().strip() + "\n" if stdin else convert(source, only)
-    if require_er or re.search(r"^\s*erDiagram\s*$", result, re.M):
+    check_source_kind(source, only, expected_kind, result)
+    if expected_kind == "entity-relationship" or re.search(r"^\s*erDiagram\s*$", result, re.M):
         from entity_relationship import check_er
         check_er(result)
     if not result.strip():
@@ -162,12 +226,6 @@ def publish(source, out, only=None, *, require_er=False, expected_types=(), prev
   try {{
     mermaid.initialize({{startOnLoad:false,securityLevel:"strict",suppressErrorRendering:true}});
     const source = JSON.parse(document.getElementById("source").textContent);
-    const expected = {json.dumps(expected_types)};
-    if (expected.length) {{
-      const actual = mermaid.detectType(source);
-      if (!expected.includes(actual))
-        throw new Error(`Mermaid 图种与要求不符，期望 ${{expected.join(" / ")}}，实际 ${{actual}}`);
-    }}
     const result = await mermaid.render("diagram-preview", source);
     const preview = document.createElement("template");
     preview.innerHTML = result.svg;

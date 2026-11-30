@@ -6,8 +6,8 @@ import subprocess
 import sys
 import tempfile
 
-from draw import LIFECYCLE_VIEWS, metadata, read_json, sha, proof_path
-from mermaid_output import convert
+from draw import LIFECYCLE_VIEWS, metadata, read_json, sha, proof_path, verify_png
+from mermaid_output import convert, require_kind
 
 ARCHITECTURES = {"functional", "business", "application", "tech", "data", "deploy", "business-interaction", "service-interaction"}
 ARCHITECTURES |= LIFECYCLE_VIEWS
@@ -21,38 +21,67 @@ def items(data, field, required=False):
     return value
 
 
+def message_matches(message, rule):
+    sender, arrow, target, label, _ = message
+    return (sender == rule["from"] and target == rule["to"]
+            and arrow == rule.get("arrow", arrow) and fragment(rule) in label)
+
+
 def sequence_rules(body, contract):
-    if not re.search(r"^\s*sequenceDiagram\s*$", body, re.M):
+    header = re.search(r"^\s*sequenceDiagram(?:[ \t]*;|[ \t]*$)", body, re.M)
+    if not header:
         raise ValueError("时序交付需要 sequenceDiagram")
-    pattern = re.compile(r"^(\w+)\s*(-->>|->>|-\))\+?\s*(\w+)\s*:\s*(.+)$")
+
+    pattern = re.compile(r"^([\w.-]+?)\s*(-{1,2}(?:>>?|[xX)]))\s*[+-]?\s*([\w.-]+)\s*:\s*(.+)$")
     stack, messages = [], []
+    # Mermaid separates statements with semicolons and uses #59; for a literal one.
+    body = re.sub(r"(?m)^[ \t]*%%.*$", "", body[header.end():])
+    body = re.sub(r"#[\w]+;|;", lambda m: "\n" if m[0] == ";" else m[0], body)
     for index, raw in enumerate(body.splitlines()):
         line = raw.strip()
-        if re.match(r"^(alt|opt|par|critical|loop|break|rect)\b", line):
-            stack.append((index, 0, line.startswith("alt ")))
-        elif line.startswith("else ") and stack and stack[-1][2]:
+        if not line:
+            continue
+        command = line.split(maxsplit=1)[0]
+        if command in {"alt", "opt", "par", "critical", "loop", "break", "rect", "box"}:
+            stack.append((index, 0, command == "alt"))
+        elif command == "else":
+            if not stack or not stack[-1][2]:
+                raise ValueError("时序 else 须位于对应的 alt 分支")
             frame, branch, alt = stack[-1]
             stack[-1] = (frame, branch + 1, alt)
-        elif line == "end" and stack:
+        elif line == "end":
+            if not stack:
+                raise ValueError("时序 end 缺少对应的分组")
             stack.pop()
         match = pattern.match(line)
         if match:
-            a, arrow, b, label = match.groups()
-            messages.append((a, arrow, b, label, {frame: arm for frame, arm, alt in stack if alt}))
+            messages.append((*match.groups(), {frame: arm for frame, arm, alt in stack if alt}))
+    if stack:
+        raise ValueError("时序分组缺少对应的 end")
 
     remaining = iter(messages)
     for rule in items(contract, "messages", required=True):
-        if not any(a == rule["from"] and b == rule["to"] and fragment(rule) in label
-                   and arrow == rule.get("arrow", arrow)
-                   for a, arrow, b, label, _ in remaining):
+        if not any(message_matches(message, rule) for message in remaining):
             raise ValueError(f"时序缺少约定消息或顺序不符：{rule['from']} → {rule['to']} · {fragment(rule)}")
+
     for pair in items(contract, "exclusive"):
-        if not isinstance(pair, list) or len(pair) != 2 or any(not isinstance(x, str) or not x.strip() for x in pair):
-            raise ValueError("exclusive 每项需要两个非空消息关键词")
-        left, right = ([scope for *_, label, scope in messages if term in label] for term in pair)
-        if not left or not right or any(not any(k in r and r[k] != arm for k, arm in l.items())
-                                        for l in left for r in right):
-            raise ValueError(f"时序结果缺失或未置于互斥 alt 分支：{pair[0]} / {pair[1]}")
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise ValueError("exclusive 每项需要两个消息约束")
+        scopes, labels = [], []
+        for rule in pair:
+            if isinstance(rule, str) and rule.strip():
+                labels.append(rule)
+                scopes.append([scope for *_, label, scope in messages if rule in label])
+            elif isinstance(rule, dict):
+                labels.append(f"{rule['from']} → {rule['to']} · {fragment(rule)}")
+                scopes.append([msg[-1] for msg in messages if message_matches(msg, rule)])
+            else:
+                raise ValueError("exclusive 支持非空关键词或带 from、to、contains 的消息对象")
+        left, right = scopes
+        if not left or not right or any(
+                not any(frame in r and r[frame] != arm for frame, arm in l.items())
+                for l in left for r in right):
+            raise ValueError(f"时序结果缺失或未置于互斥 alt 分支：{' / '.join(labels)}")
 
 
 def fragment(rule):
@@ -60,6 +89,54 @@ def fragment(rule):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("contains 需要非空文字")
     return value
+
+
+def connection_matches(edge, rule):
+    return (edge["from"] == rule["from"] and edge["to"] == rule["to"]
+            and ("style" not in rule or edge.get("style") == rule["style"])
+            and ("label" not in rule or (edge.get("label") or "") == rule["label"])
+            and ("contains" not in rule or fragment(rule) in (edge.get("label") or "")))
+
+
+def check_connections(edges, rules, *, exact=False, name="连线"):
+    matched = set()
+    for rule in rules:
+        indexes = [i for i, edge in enumerate(edges) if connection_matches(edge, rule)]
+        route = f"{rule['from']} → {rule['to']}"
+        if not indexes:
+            raise ValueError(f"缺少约定{name}：{route}")
+        if exact and (len(indexes) != 1 or indexes[0] in matched):
+            raise ValueError(f"{name}须与清单逐条对应，请区分重复关系：{route}")
+        matched.update(indexes)
+    if exact:
+        for index, edge in enumerate(edges):
+            if index not in matched:
+                raise ValueError(f"出现未约定{name}：{edge['from']} → {edge['to']} · {edge.get('label') or ''}")
+
+
+def flow_contract(spec, contract, nodes, edges):
+    if "returns" in contract:
+        returns = [edge for edge in edges if edge["style"] == "return"]
+        check_connections(returns, items(contract, "returns"), exact=True, name="回退连线")
+
+    checkpoints = items(contract, "required_checkpoints")
+    if not checkpoints:
+        return
+    from draw import connected_ids
+
+    forward = {name: set() for name in nodes}
+    for edge in edges:
+        forward[edge["from"]].add(edge["to"])
+    for rule in checkpoints:
+        target, checkpoint = rule["to"], rule["via"]
+        origins = [rule["from"]] if "from" in rule else spec["entrypoints"]
+        if not {target, checkpoint, *origins} <= nodes.keys() or target == checkpoint:
+            raise ValueError("必经节点规则须引用真实节点，via 须与目标不同")
+        if target not in connected_ids(forward, origins):
+            raise ValueError(f"必经节点规则的目标不可达：{target}")
+        without = {name: neighbors - {checkpoint} for name, neighbors in forward.items()}
+        if target in connected_ids(without, [name for name in origins if name != checkpoint]):
+            raise ValueError(f"流程存在绕过必经节点 {checkpoint} 到达 {target} 的路径")
 
 
 def graph_rules(source, contract, kind):
@@ -98,11 +175,16 @@ def graph_rules(source, contract, kind):
                 for axis, size in (("x", "w"), ("y", "h"))):
             raise ValueError(f"节点不在约定分组：{rule['node']} → {rule['group']}")
     edges = spec.get("edges", [])
-    for rule in items(contract, "connections", required=kind in (LIFECYCLE_VIEWS | {"deploy", "flow", "swimlane", "business-interaction", "service-interaction"})):
-        if not any(e["from"] == rule["from"] and e["to"] == rule["to"] and
-                   ("style" not in rule or e.get("style") == rule["style"])
-                   and ("contains" not in rule or fragment(rule) in (e.get("label") or "")) for e in edges):
-            raise ValueError(f"缺少约定连线：{rule['from']} → {rule['to']}")
+    exact = contract.get("exact_connections", False)
+    if not isinstance(exact, bool):
+        raise ValueError("exact_connections 须为布尔值")
+    required = kind in LIFECYCLE_VIEWS | {"deploy", "flow", "swimlane", "business-interaction", "service-interaction"}
+    check_connections(edges, items(contract, "connections", required=required), exact=exact)
+    for rule in items(contract, "forbidden_connections"):
+        if any(connection_matches(edge, rule) for edge in edges):
+            raise ValueError(f"出现禁止连线：{rule['from']} → {rule['to']}")
+    if kind == "flow":
+        flow_contract(spec, contract, nodes, edges)
 
 
 def contract_state(source, spec_path, only):
@@ -111,12 +193,14 @@ def contract_state(source, spec_path, only):
     kind = contract["kind"]
     if kind not in KINDS:
         raise ValueError(f"未知交付图种：{kind}")
+    graph_fields = {"nodes", "boundaries", "membership", "connections", "exact_connections", "forbidden_connections"}
     rule_fields = {
         "sequence": {"messages", "exclusive"},
         "state": {"transitions"},
-        "change-impact": {"nodes", "connections", "focus", "boundaries", "membership"},
+        "change-impact": graph_fields | {"focus"},
         "entity-relationship": {"nodes", "relations"},
-    }.get(kind, {"nodes", "boundaries", "membership", "connections"})
+        "flow": graph_fields | {"returns", "required_checkpoints"},
+    }.get(kind, graph_fields)
     unknown = contract.keys() - {"kind", "references"} - rule_fields
     if unknown:
         raise ValueError(f"未知交付字段：{'、'.join(sorted(unknown))}")
@@ -147,7 +231,7 @@ def contract_state(source, spec_path, only):
     return kind, digest
 
 
-def deliver(args, plan, entry):
+def deliver(args, plan, entry, *, expected=None):
     source, out, spec = (p.resolve() for p in (args.source, args.out, args.contract))
     fmt = plan["format"]
     if source == out or spec == out or out.suffix.lower() != (".png" if fmt == "png" else ".mmd"):
@@ -156,22 +240,12 @@ def deliver(args, plan, entry):
         raise ValueError("--only 仅用于 Markdown 且需为正整数")
     source_hash = sha(source)
     kind, contract_hash = contract_state(source, spec, args.only)
-    expected = set()
-    for name in plan["templates"]:
-        if name.startswith("architecture-"):
-            expected.add(name[len("architecture-"):])
-        elif name in {"flow-layout", "flow-sequence"}:
-            expected.add("flow")
-        elif name == "state-machine":
-            expected.add("state")
-        elif name in LIFECYCLE_VIEWS | {"business-interaction", "service-interaction", "sequence", "swimlane", "entity-relationship"}:
-            expected.add(name)
-    if expected and kind not in expected:
-        raise ValueError(f"交付图种 {kind} 和原始绘图要求不一致：{'、'.join(sorted(expected))}")
+    require_kind(expected, kind)
     if sha(source) != source_hash:
         raise ValueError("检查期间源码已变更")
     receipt = out.with_suffix(out.suffix + ".delivery.json")
-    record = {"version": 1, "skill_version": metadata()["version"],
+    info = metadata()
+    record = {"version": 1, "skill_version": info["version"],
               "kind": kind, "format": fmt, "style": plan["style"],
               "block": args.only, "source_sha256": source_hash, "contract_sha256": contract_hash,
               "checks": {"render": "passed", "layout": "passed" if fmt == "png" else "renderer-only",
@@ -181,9 +255,15 @@ def deliver(args, plan, entry):
     if args.verify:
         existing = read_json(receipt)
         version = existing.get("skill_version")
-        if version not in {record["skill_version"], "1.1.3", "1.1.5"} or existing != dict(
+        if version not in {record["skill_version"], "1.0.0", "1.1.0", "1.1.3", "1.1.5", "1.2.0"} or existing != dict(
                 record, skill_version=version, artifact_sha256=sha(out)):
             raise ValueError("交付凭据不匹配，请按当前正文约束重新交付")
+        if fmt == "png":
+            proof = verify_png(source, out, info, style=plan["style"],
+                               monochrome=plan.get("monochrome", False), only=args.only)
+            if (proof["skill_version"] != version or proof["input_sha256"] != source_hash
+                    or proof["png_sha256"] != existing["artifact_sha256"]):
+                raise ValueError("PNG 渲染凭据和文档交付凭据不一致")
         print("图种、正文约束与产物凭据通过")
         return
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -88,6 +88,32 @@ def output_for(text, style=None, output_format=None):
     return "png", style or next(iter(styles), "standard")
 
 
+def template_kind(template, request=""):
+    if template == "architecture-application" and request and not requested(request, dict(TYPES)[template]):
+        return "architecture"
+    if template.startswith("architecture-"):
+        return template[len("architecture-"):]
+    if template in {"flow-layout", "flow-sequence"}:
+        return "flow"
+    return "state" if template == "state-machine" else template
+
+
+def is_multiple_request(request, plan):
+    if "diagrams" in plan or len(plan["templates"]) > 1:
+        return True
+    text = unicodedata.normalize("NFKC", request).casefold()
+    count = r"(?:[2-9]|[1-9]\d+|[两二三四五六七八九十多]+)"
+    drawing = r"[张幅]\s*[^，,。；;！!？?\n和与]{0,16}?图(?!片|像)"
+    if requested(text, count + r"\s*" + drawing, ignore_references=True):
+        return True
+    single = r"(?:一|1)\s*" + drawing
+    if sum(requested(part, single, ignore_references=True) for part in REQUESTS.split(text)) > 1:
+        return True
+    another = r"(?:另外|另|再)(?:画|绘制|生成|给|出)"
+    return any(templates_for(text[:match.start()]) and templates_for(text[match.end():])
+               for match in re.finditer(another, text))
+
+
 def resolve(request="", style=None, output_format=None, *, monochrome=False):
     text = unicodedata.normalize("NFKC", request).casefold()
     service_terms = r"(?<![a-z0-9])(?:mq|api|rabbitmq|kafka)(?![a-z0-9])|消息队列|消息总线|中间件|网关|服务调用"

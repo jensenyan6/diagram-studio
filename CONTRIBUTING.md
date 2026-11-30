@@ -25,4 +25,4 @@
 
 只改 `README.md` 或 `README.en.md` 的 PR 走轻量检查。`check` 只判断改动范围，可跳过渲染和回归测试，无需额外审批。
 
-维护者审查 PR 和 GitHub Actions 结果后合并到 `main`。功能改动和修复可以在多个 PR 中积累，维护者统一在发版提交中更新 `metadata.version`、标签和 Release Notes。详见 [发布与版本管理](RELEASING.md)。
+维护者审查 PR 和 GitHub Actions 结果后合并到 `main`。用户可见的变化写到 `CHANGELOG.md` 的 `Unreleased`，版本号、标签和 Release 由维护者在发版时统一处理。详见 [发布与版本管理](RELEASING.md)。
