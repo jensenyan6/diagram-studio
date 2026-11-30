@@ -6,9 +6,11 @@
 - 次版本号用于新增图种、交付能力、参数或兼容的源文件字段。
 - 主版本号用于不兼容的图源、CLI 或凭据格式变更。
 
-独立版首个公开版本为 `v1.0.0`，复核时兼容早期 `1.1.5` 生成的有效凭据。集成副本也以 `1.0.0` 为版本基准，后续按已验收的公开标签同步。
+首个公开发布使用 `v1.0.0`。迁移自早期本地版本的有效凭据可以继续复核，支持范围由回归测试覆盖。Harness Kit 通过 GitHub 安装和更新，沿用独立仓库的版本。
 
-功能和修复可以分批合并。贡献者在 PR 中说明用户可见的变化，维护者在发版时汇总到 `CHANGELOG.md` 并统一更新 `metadata.version`。只改 README 或 CI 可以直接合并，通常无需单独发新版。升版前复核上一公开版本生成的有效凭据，兼容发布应能继续验证它们。
+维护者和外部贡献者都通过 PR 向 `main` 合并。贡献 PR 在 `CHANGELOG.md` 的 `Unreleased` 记录用户可见变化，并附验证结果。多个 PR 可以累积到同一次发布。仅调整 README 或 CI 通常无需单独发版。
+
+发布由维护者统一执行。在发布 PR 中将本次变更移到带日期的新版本节，同时更新 `SKILL.md` 中的 `metadata.version`。兼容发布时，在凭据兼容范围和回归中纳入上一公开版本，再用该版本实际生成的凭据复核。发布标签和 GitHub Release 都使用同一个版本号。
 
 ## 本地开发
 
@@ -22,7 +24,7 @@ GitHub Actions 在 GitHub 托管的 Ubuntu runner 上运行 `check`。只改 REA
 
 1. 确认自有内容的公开授权和项目许可证，核对 [第三方许可](THIRD_PARTY_NOTICES.md)。查看待提交的文件，保留源码和模板图片，排除缓存、业务文档、调试产物和项目凭据。
 2. 在版本提交里更新 `SKILL.md` 的 `metadata.version` 和 `CHANGELOG.md`。渲染器或模板变更后用 `python3 -B scripts/previews.py --refresh` 更新预览和指纹。
-3. 在干净目录运行以下检查。GitHub Actions 在发布标签上重新运行全量检查，并核对标签与 `metadata.version`。
+3. 在干净目录运行以下检查。GitHub Actions 在发布标签上重新运行全量检查，并核对标签、`metadata.version` 与带日期的变更记录版本节。
 
 ```sh
 python3 -B scripts/route.py doctor
@@ -37,10 +39,11 @@ git tag -a v1.0.0 -m "Diagram Studio v1.0.0"
 git push origin v1.0.0
 ```
 
-5. 标签检查通过后，从同一标签创建 GitHub Release，记录功能变化、兼容性和安装命令。已发布标签固定指向原提交，后续修复使用新版本。
-6. 在空项目中从 GitHub 标签实际安装，检查标准 PNG、手绘 PNG 和 Mermaid 输出：
+5. 标签检查通过后，在空项目中从 GitHub 标签实际安装，检查标准 PNG、手绘 PNG 和 Mermaid 输出：
 
 ```sh
 npx skills add https://github.com/jensenyan6/diagram-studio/tree/v1.0.0 --skill diagram-studio --agent codex --copy
 python3 -B .agents/skills/diagram-studio/scripts/route.py doctor
 ```
+
+6. 标签安装复验通过后，从同一标签创建 GitHub Release，记录功能变化、兼容性和安装命令。已发布标签固定指向原提交，后续修复使用新版本。
