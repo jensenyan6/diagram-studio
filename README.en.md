@@ -80,44 +80,62 @@ Regression tests render the bundled Mermaid templates and examples from both REA
 
 ## Install
 
-You need Python 3 and a local installation of Chrome, Chromium, or Edge. The examples use `python3`. On Windows, use `py -3`. Node.js is needed for the Skills CLI and optional font installation.
+Installation requires Node.js and `npx`. Rendering and validation require Python 3 and a local installation of Chrome, Chromium, or Edge. On Windows, use `py -3` for the Python commands below.
 
-Run the installer from your project directory.
+### Install in a specific project directory
 
-```sh
-npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio
-```
-
-The full URL selects the GitHub repository. `--skill diagram-studio` selects the skill within it. Check the CLI's `Source` line to confirm the repository, or list the available skills before installing.
+Enter the target directory before installing. If prompted for the installation scope, select **Project**. To target a specific agent in that project, add `--agent codex`.
 
 ```sh
-npx skills add https://github.com/jensenyan6/diagram-studio --list
+cd "/path/to/your/project" &&
+  npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio
 ```
 
-After a project install, check that `skills-lock.json` records `jensenyan6/diagram-studio` as the `source` for `diagram-studio`.
+### Install globally for one agent
 
-The default scope is the current project, and the installer prompts you to choose an agent. Add `--agent codex` to target Codex or `--agent claude-code` to target Claude Code. Add `--global` to use the skill across projects or `--copy` to copy the files.
-
-| Agent | Project directory | Global directory |
-| --- | --- | --- |
-| Codex | `.agents/skills/diagram-studio/` | `~/.agents/skills/diagram-studio/` |
-| Claude Code | `.claude/skills/diagram-studio/` | `~/.claude/skills/diagram-studio/` |
-
-For example, to install globally for Claude Code:
+This example uses Claude Code. For other agents, use the IDs in the table below.
 
 ```sh
-npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio --agent claude-code --global
+npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio --global --agent claude-code
 ```
 
-Update a project install with `npx skills update diagram-studio --project` or a global install with `npx skills update diagram-studio --global`.
+### Install globally for all supported agents
 
-To pin a version, choose a published tag. The command below installs `v1.0.0` once the tag is published. [Releases](https://github.com/jensenyan6/diagram-studio/releases)
+`--agent '*'` selects the agents that Skills CLI supports for global installation. Leave out `--agent '*'` to let the installer detect agents and prompt for a selection when needed.
 
 ```sh
-npx skills add https://github.com/jensenyan6/diagram-studio/tree/v1.0.0 --skill diagram-studio
+npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio --global --agent '*'
 ```
 
-Run `python3 scripts/route.py doctor` from the installed skill directory to check the renderer. A project-level Codex install may be at `.agents/skills/diagram-studio/`. If browser detection fails, set `CHROME` to the browser executable. Install the optional hand-drawn font with `npm ci --prefix vendor --ignore-scripts`.
+For a shared installation, choose **Symlink** when prompted. This gives the agents access to one shared copy. Add `--copy` when you need independent copies for each agent.
+
+| Agent | `--agent` | Project directory | Global directory |
+| --- | --- | --- | --- |
+| Codex | `codex` | `.agents/skills/diagram-studio/` | `~/.agents/skills/diagram-studio/` |
+| Claude Code | `claude-code` | `.claude/skills/diagram-studio/` | `~/.claude/skills/diagram-studio/` |
+| Antigravity | `antigravity` | `.agents/skills/diagram-studio/` | `~/.gemini/config/skills/diagram-studio/` |
+| CodeBuddy | `codebuddy` | `.codebuddy/skills/diagram-studio/` | `~/.codebuddy/skills/diagram-studio/` |
+
+For **WorkBuddy**, copy the complete skill directory to `~/.workbuddy/skills/diagram-studio/` and check that it contains `SKILL.md` at the top level. Refresh this copy when updating.
+
+### Verify and update
+
+Run `python3 scripts/route.py doctor` from the installed skill directory to check the renderer. If your browser is not detected, set `CHROME` to its executable path. The optional hand-drawn font is available through `npm ci --prefix vendor --ignore-scripts`. The renderer falls back to system fonts.
+
+Update a project installation from its project directory. Use `--global` for a global installation.
+
+```sh
+npx skills update diagram-studio --project
+npx skills update diagram-studio --global
+```
+
+Run `npx skills list --global` to see globally installed skills or `npx skills list` to see project installations. During installation, check the CLI's `Source` line. For project installations, `skills-lock.json` should record `jensenyan6/diagram-studio` as the source.
+
+The untagged commands follow the default branch. To pin, upgrade to, or roll back to a specific version, choose a published tag from [Releases](https://github.com/jensenyan6/diagram-studio/releases). If `v1.0.0` has been published, install it with the following command.
+
+```sh
+npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio
+```
 
 ## Quick start
 

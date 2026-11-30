@@ -113,52 +113,62 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 
 ## 安装
 
-需要 Python 3 和本机 Chrome、Chromium 或 Edge。下列命令以 `python3` 为例，Windows 可使用 `py -3`。Node.js 用于 Skills CLI 或可选字体安装。中文手绘字体缺失时使用系统字体。
+安装需要 Node.js 和 `npx`。出图和验收需要 Python 3，以及本机的 Chrome、Chromium 或 Edge。Windows 可以用 `py -3` 运行下文的 Python 命令。
 
-在目标项目目录运行：
+### 安装到指定项目目录
 
-```sh
-npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio
-```
-
-完整 URL 固定 GitHub 仓库，`--skill diagram-studio` 指定仓库内的 Skill。安装时可核对 CLI 显示的 `Source`。如果只想先确认仓库提供哪些 Skill，可以运行下面的命令。
+先进入目标目录，再执行安装。若安装器询问安装范围，选择 **Project**。如需指定项目内使用的客户端，可追加 `--agent codex`。
 
 ```sh
-npx skills add https://github.com/jensenyan6/diagram-studio --list
+cd "/path/to/your/project" &&
+  npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio
 ```
 
-项目级安装后，可在 `skills-lock.json` 里核对 `diagram-studio` 的 `source` 为 `jensenyan6/diagram-studio`。
+### 全局安装到指定客户端
 
-默认安装到当前项目，安装器会引导选择客户端。可以追加 `--agent codex` 指定 Codex，或追加 `--agent claude-code` 指定 Claude Code。需要跨项目使用时加 `--global`，需要复制文件时加 `--copy`。
-
-| 客户端 | 项目级目录 | 全局目录 |
-| --- | --- | --- |
-| Codex | `.agents/skills/diagram-studio/` | `~/.agents/skills/diagram-studio/` |
-| Claude Code | `.claude/skills/diagram-studio/` | `~/.claude/skills/diagram-studio/` |
-
-例如，全局安装到 Claude Code：
+以 Claude Code 为例。其他客户端可使用下表的标识。
 
 ```sh
-npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio --agent claude-code --global
+npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio --global --agent claude-code
 ```
 
-项目级安装可以在原项目目录只更新这个 Skill：
+### 全局安装到所有受支持的客户端
+
+`--agent '*'` 选择 Skills CLI 支持全局安装的客户端。如果想按提示选择客户端，可从下面的命令中省略 `--agent '*'`。
+
+```sh
+npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio --global --agent '*'
+```
+
+多客户端共用时，在提示里选择 **Symlink**，由多个客户端链接到同一份 Skill。需要为每个客户端保留独立副本时，加 `--copy`。
+
+| 客户端 | `--agent` | 项目级目录 | 全局目录 |
+| --- | --- | --- | --- |
+| Codex | `codex` | `.agents/skills/diagram-studio/` | `~/.agents/skills/diagram-studio/` |
+| Claude Code | `claude-code` | `.claude/skills/diagram-studio/` | `~/.claude/skills/diagram-studio/` |
+| Antigravity | `antigravity` | `.agents/skills/diagram-studio/` | `~/.gemini/config/skills/diagram-studio/` |
+| CodeBuddy | `codebuddy` | `.codebuddy/skills/diagram-studio/` | `~/.codebuddy/skills/diagram-studio/` |
+
+**WorkBuddy** 使用手动安装。将完整的 Skill 目录复制到 `~/.workbuddy/skills/diagram-studio/`，确认 `SKILL.md` 直接位于该目录内。更新时同步这份副本。
+
+### 验证与更新
+
+安装后可在所选目录执行 `python3 scripts/route.py doctor`，检查本机出图环境。找不到浏览器时，用 `CHROME` 指定浏览器可执行文件。可选手绘字体用 `npm ci --prefix vendor --ignore-scripts` 安装，字体缺失时回退到系统字体。
+
+项目级安装在原项目目录更新，全局安装用 `--global`：
 
 ```sh
 npx skills update diagram-studio --project
+npx skills update diagram-studio --global
 ```
 
-全局安装用 `npx skills update diagram-studio --global`。以上不带标签的安装跟随仓库默认分支，由用户主动执行更新。
+运行 `npx skills list --global` 可查看全局安装的 Skill，运行 `npx skills list` 可查看当前项目的安装。安装时可核对 CLI 显示的 `Source`，项目级安装也可在 `skills-lock.json` 中核对来源为 `jensenyan6/diagram-studio`。
 
-需要固定版本、指定版本升级或回退时，从 [Releases](https://github.com/jensenyan6/diagram-studio/releases) 选择已发布的标签。例如首发标签发布后可这样安装：
+以上无标签命令跟随 GitHub 默认分支。需要固定版本、指定升级版本或回退时，到 [Releases](https://github.com/jensenyan6/diagram-studio/releases) 选择已发布的标签。如果已发布 `v1.0.0`，可用以下命令安装该版本。
 
 ```sh
-npx skills add https://github.com/jensenyan6/diagram-studio/tree/v1.0.0 --skill diagram-studio
+npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio
 ```
-
-安装完成后，在安装目录执行 `python3 scripts/route.py doctor`。例如 Codex 项目级安装的目录是 `.agents/skills/diagram-studio/`。
-
-浏览器未自动找到时设置 `CHROME` 指向可执行文件。可选字体用 `npm ci --prefix vendor --ignore-scripts` 安装。语言和字体可用性取决于本机环境。
 
 ## 快速开始
 
