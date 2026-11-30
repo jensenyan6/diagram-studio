@@ -14,7 +14,9 @@ metadata:
 
 ## 出图
 
-明确要求 Mermaid（美人鱼图、默梅德、马瑞）时，直接写 Mermaid 源码，无需先写 PNG 的 JSON 稿。聊天和 Markdown 只交付 Mermaid 代码块，需独立文件时输出 `.mmd`。同一请求或之后明确要求转成图片时，再用现有源码渲染 PNG。
+明确要求 Mermaid（美人鱼图、默梅德、马瑞）时，从需求直接用 Mermaid 原生语法起稿。按 [Mermaid 原生绘图](references/mermaid.md) 审查源码结构、关系、标签和样式，再看实际渲染版式。已有 Mermaid 源码可直接校验，只有在明确要求转换既有 JSON 时才使用转换入口。聊天和 Markdown 交付 Mermaid 代码块，独立文件用 `.mmd`。
+
+### PNG 出图
 
 用 `python3 scripts/route.py` 运行下列子命令，也可指定脚本绝对路径。
 
@@ -22,10 +24,14 @@ metadata:
 2. 只读取选中的模板。已有图源可直接修改。需要选图时读 [路由表](references/routing.md)，按研发阶段选图时读 [生命周期选图](references/lifecycle.md)。字段或样式有疑问时只读对应规范：[流程](references/flowchart-rules.md)、[架构与交互](references/architecture-rules.md)、[ER](references/entity-relationship.md)、[字段与配色](references/semantic-colors.md)。流程 PNG 用 JSON，明确起点、终点、分支和真实回退目标。
 3. 单张 PNG 用 `render <图源> -o <成图>`。文档的 PNG 配图用 `deliver <图源> --contract <约束> -o <成图>`，只读 [交付清单说明](references/document-delivery.md) 里对应图种的字段。
 
-PNG 默认采用标准风格。模板配色供参考，架构图按分层和职责选色，流程图按路径和状态选色，优先遵循用户指定的配色。说「流程图不配色」等指令时，只对指定图种使用白底、深色文字和线条的黑白线稿 PNG，所有色块用白底，也可显式加 `--monochrome`。选手绘时在子命令前加 `--style hand`。Markdown 默认引用 PNG，图名放在正文。Mermaid 用 `render - --format mermaid -o -` 从标准输入校验一次。已有源码时将标准输出重定向到 `/dev/null`，直接复用源码，省去重复回显和写文件。
+PNG 默认采用标准风格。模板配色供参考，架构图按分层和职责选色，流程图按路径和状态选色，优先遵循用户指定的配色。说「流程图不配色」等指令时，只对指定图种使用白底、深色文字和线条的黑白线稿 PNG，所有色块用白底，也可显式加 `--monochrome`。选手绘时在子命令前加 `--style hand`。Markdown 默认引用 PNG，图名放在正文。
 
 ## 交付前自检
 
-命令已执行对应验收。PNG 成功后按最终栏宽目检一次。Mermaid 校验通过后直接交付源码。失败时按报错和[验收规则](references/quality-gates.md)修正后重跑。复核已有成图才用 `--verify`。环境异常才运行 `doctor`，全部模板的预览刷新留给 Skill 维护。
+每次出图后、交付前，按 [验收规则](references/quality-gates.md) 逐张自检，标准、手绘、黑白和 Mermaid 都适用。
+
+1. 对照原始要求、正文和图种检查表，核对范围、术语、节点及连线含义。
+2. 打开将要交付的实际 PNG，或用 `--request "<原始要求>" render <源码> --format mermaid --preview <临时SVG> -o -` 渲染后打开 SVG。按最终栏宽检查可读性、视觉层级、留白、对比度、遮挡和裁切。需要插入文档时，再核对文档实际显示尺寸。
+3. 查到问题时，修改源稿、重渲染，再检查最新产物。多图逐张完成后再交付。环境异常时用 `doctor` 诊断，无法完成的检查据实说明。复核已有产物凭据用 `--verify`。
 
 试稿和调试图放在当次临时目录，成功、失败或取消后清理。项目中保留最终成图、重绘源码及适用的交付清单和凭据。

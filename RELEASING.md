@@ -22,7 +22,7 @@
 
 ```sh
 python3 -B scripts/route.py doctor
-python3 -B scripts/previews.py
+python3 -B scripts/previews.py --render-check
 python3 -B -m unittest discover -s tests
 ```
 
@@ -37,6 +37,6 @@ git push origin v1.0.0
 6. 在空项目中从 GitHub 标签实际安装，检查标准 PNG、手绘 PNG 和 Mermaid 输出：
 
 ```sh
-npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio --agent codex --copy
+npx skills add https://github.com/jensenyan6/diagram-studio/tree/v1.0.0 --skill diagram-studio --agent codex --copy
 python3 -B .agents/skills/diagram-studio/scripts/route.py doctor
 ```

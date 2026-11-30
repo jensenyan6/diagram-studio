@@ -27,6 +27,12 @@ FORMATS = (
     *(f"{alias}图" for alias in MERMAID_ALIASES if not alias.endswith("图")),
 )
 STANDARD_ONLY = {"layered-architecture", "state-machine", "entity-relationship"}
+MERMAID_TYPES = {
+    "sequence": ("sequence",),
+    "state-machine": ("stateDiagram", "stateDiagram-v2"),
+    "flow-layout": ("flowchart", "flowchart-v2"),
+    "flow-sequence": ("flowchart", "flowchart-v2"),
+}
 
 
 def template_sources():
@@ -77,6 +83,7 @@ def main():
     render.add_argument("source", type=Path)
     render.add_argument("-o", "--out", type=Path, required=True)
     render.add_argument("--format", type=str.lower, choices=FORMATS)
+    render.add_argument("--preview", type=Path, help="保存实际渲染的 Mermaid SVG，供交付前目检")
     render.add_argument("--verify", action="store_true")
     render.add_argument("--monochrome", action="store_true", help="输出白底黑白线稿 PNG")
     render.add_argument("--only", type=int)
@@ -135,12 +142,16 @@ def main():
 def render_output(args, plan):
     if plan["format"] == "mermaid":
         if args.verify or args.no_repair or args.legacy_flow:
-            raise ValueError("Mermaid 发布时校验语法；--verify、--no-repair 和 --legacy-flow 用于 PNG")
+            raise ValueError("Mermaid 发布时会校验实际渲染，--verify、--no-repair 和 --legacy-flow 用于 PNG")
         if args.only is not None and args.only < 1:
             raise ValueError("--only 需为正整数")
-        publish(args.source, args.out, args.only,
-                require_er="entity-relationship" in plan["templates"])
+        templates = plan["templates"]
+        expected = MERMAID_TYPES.get(templates[0], ()) if len(templates) == 1 else ()
+        publish(args.source, args.out, args.only, require_er="entity-relationship" in templates,
+                expected_types=expected, preview=args.preview)
         return 0
+    if args.preview is not None:
+        raise ValueError("--preview 只用于 Mermaid 输出")
     flags = [str(args.source), "-o", str(args.out), "--style", plan["style"]]
     if args.verify:
         flags.append("--verify")

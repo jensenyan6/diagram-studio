@@ -57,15 +57,24 @@ def check():
         raise ValueError("预览清单格式不匹配")
 
 
-def refresh():
+def render_previews(folder, *, include_monochrome=False):
     route = ROOT / "scripts/route.py"
+    inputs = [(source, style, name, ()) for source, style, name in preview_inputs()]
+    if include_monochrome:
+        inputs.extend((source, "standard", f"{source.stem}.monochrome.png", ("--monochrome",))
+                      for source in template_sources().values())
+    for source, style, name, flags in inputs:
+        command = [sys.executable, str(route), "--style", style, "render", str(source),
+                   "-o", str(folder / name), *flags]
+        subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([*command, "--verify"], check=True, stdout=subprocess.DEVNULL)
+    return len(inputs)
+
+
+def refresh():
     with tempfile.TemporaryDirectory(prefix=".diagram-studio-previews-", dir=ROOT.parent) as work:
         folder = Path(work)
-        for source, style, name in preview_inputs():
-            png = folder / name
-            command = [sys.executable, str(route), "--style", style, "render", str(source), "-o", str(png)]
-            subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
-            subprocess.run([*command, "--verify"], check=True, stdout=subprocess.DEVNULL)
+        render_previews(folder)
         manifest = manifest_for(folder, "LXGW WenKai" if fonts() else "system")
         pending = folder / MANIFEST.name
         pending.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -76,13 +85,19 @@ def refresh():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh", action="store_true", help="重新渲染预览并保存指纹")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--refresh", action="store_true", help="重新渲染预览并保存指纹")
+    modes.add_argument("--render-check", action="store_true", help="在临时目录实跑全部 PNG 模板并复核凭据")
     args = parser.parse_args()
     try:
         if args.refresh:
             refresh()
         check()
         print("模板、渲染器和 PNG 预览指纹一致")
+        if args.render_check:
+            with tempfile.TemporaryDirectory(prefix="diagram-preview-check-") as work:
+                count = render_previews(Path(work), include_monochrome=True)
+            print(f"{count} 项 PNG 模板实渲染及凭据复核通过")
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         print(f"模板预览检查失败：{exc}", file=sys.stderr)
         return 1

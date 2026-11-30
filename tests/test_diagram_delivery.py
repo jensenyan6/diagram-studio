@@ -1,6 +1,7 @@
 """Regression tests for the client-independent diagram delivery entry point."""
 import json
 import os
+import re
 import shutil
 import time
 from pathlib import Path
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from xml.etree import ElementTree
 
 SKILLS = Path(__file__).resolve().parents[1]
 TEMPLATES = SKILLS / "assets/templates"
@@ -640,11 +642,69 @@ class DiagramDeliveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cwd:
             source = Path(cwd) / "bad.mmd"
             target = Path(cwd) / "diagram.mmd"
-            source.write_text('flowchart LR\nsubgraph G["范围"]\nG\nend\nG --> B\n', encoding="utf-8")
-            result = run(ROUTER, cwd, "render", source, "--format", "mermaid", "-o", target)
+            preview = Path(cwd) / "preview.svg"
+            for code, error in (
+                ('flowchart LR\nsubgraph G["范围"]\nG\nend\nG --> B\n', "cycle"),
+                ("flowchart LR\n", "缺少可见图形"),
+                ('%%{init: {"sequence":{"diagramMarginX":-25}}}%%\nsequenceDiagram\n'
+                 'participant A as First service\nparticipant B as Second service\n'
+                 'A->>B: Request\n', "标签超出画布"),
+            ):
+                with self.subTest(code=code):
+                    source.write_text(code, encoding="utf-8")
+                    result = run(ROUTER, cwd, "render", source, "--format", "mermaid",
+                                 "--preview", preview, "-o", target)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(error, result.stderr)
+                    self.assertFalse(target.exists())
+                    self.assertFalse(preview.exists())
+
+    def test_mermaid_checks_the_requested_diagram_type(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            source = Path(cwd) / "draft.mmd"
+            source.write_text('flowchart LR\n    Start["Start"] --> Done["Done"]\n', encoding="utf-8")
+            target = Path(cwd) / "diagram.mmd"
+            result = run(ROUTER, cwd, "--request", "画 Mermaid 时序图", "render", source, "-o", target)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("cycle", result.stderr)
+            self.assertIn("图种与要求不符", result.stderr)
             self.assertFalse(target.exists())
+            result = run(ROUTER, cwd, "--request", "画 Mermaid 时序图", "render",
+                         TEMPLATES / "sequence.mmd", "-o", target)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(target.is_file())
+
+    def test_native_mermaid_examples_render_and_publish_svg_preview(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            preview = Path(cwd) / "preview.svg"
+            sources = [("references/mermaid.md", 3), ("README.md", 1), ("README.en.md", 1)]
+            sources.extend((template.relative_to(SKILLS).as_posix(), None)
+                           for template in sorted(TEMPLATES.glob("*.mmd")))
+            for name, count in sources:
+                source = SKILLS / name
+                text = source.read_text(encoding="utf-8")
+                if count is None:
+                    examples = [text.strip() + "\n"]
+                else:
+                    examples = re.findall(r"^```mermaid\n(.*?)^```$", text, re.M | re.S)
+                    self.assertEqual(len(examples), count)
+                for index, code in enumerate(examples, 1):
+                    with self.subTest(source=name, block=index):
+                        selection = () if count is None else ("--only", index)
+                        result = run(ROUTER, cwd, "render", source, *selection,
+                                     "--format", "mermaid", "--preview", preview, "-o", "-")
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stdout, code)
+                        svg = ElementTree.parse(preview).getroot()
+                        self.assertEqual(svg.tag, "{http://www.w3.org/2000/svg}svg")
+                        self.assertTrue(svg.attrib["viewBox"])
 
     def test_standard_checks_only_the_selected_markdown_block(self):
         try:
