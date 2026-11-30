@@ -129,7 +129,18 @@ npx skills add https://github.com/jensenyan6/diagram-studio --list
 
 项目级安装后，可在 `skills-lock.json` 里核对 `diagram-studio` 的 `source` 为 `jensenyan6/diagram-studio`。
 
-安装器会引导选择客户端和安装方式。需要全局安装时追加 `--global`，只装给 Codex 时可追加 `--agent codex`，需要复制文件时追加 `--copy`。
+默认安装到当前项目，安装器会引导选择客户端。可以追加 `--agent codex` 指定 Codex，或追加 `--agent claude-code` 指定 Claude Code。需要跨项目使用时加 `--global`，需要复制文件时加 `--copy`。
+
+| 客户端 | 项目级目录 | 全局目录 |
+| --- | --- | --- |
+| Codex | `.agents/skills/diagram-studio/` | `~/.agents/skills/diagram-studio/` |
+| Claude Code | `.claude/skills/diagram-studio/` | `~/.claude/skills/diagram-studio/` |
+
+例如，全局安装到 Claude Code：
+
+```sh
+npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio --agent claude-code --global
+```
 
 项目级安装可以在原项目目录只更新这个 Skill：
 
