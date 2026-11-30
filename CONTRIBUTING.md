@@ -18,4 +18,11 @@
 
 ## 审核与发布
 
-维护者审查 PR 和 GitHub Actions 结果，确认模板、出图及兼容性后合并到 `main`。功能改动和修复可以在多个 PR 中积累，维护者统一在发版提交中更新 `metadata.version`、标签和 Release Notes。详见 [发布与版本管理](RELEASING.md)。
+外部 Fork 的 PR 改动以下任一项时，必须由仓库所有者 `@jensenyan6` 手动审核并合并。`check` 通过后仍需完成手动审核。
+
+- `.github/workflows/` 下的文件。核对触发条件、权限和检查步骤。若 GitHub 要求批准运行，先审核工作流差异，再决定是否批准。
+- `SKILL.md`。核对绘图、交付和自检规则。涉及行为变化时，PR 应附验证输入、成图和自检结果。
+
+只改 `README.md` 或 `README.en.md` 的 PR 走轻量检查。`check` 只判断改动范围，可跳过渲染和回归测试，无需额外审批。
+
+维护者审查 PR 和 GitHub Actions 结果后合并到 `main`。功能改动和修复可以在多个 PR 中积累，维护者统一在发版提交中更新 `metadata.version`、标签和 Release Notes。详见 [发布与版本管理](RELEASING.md)。
