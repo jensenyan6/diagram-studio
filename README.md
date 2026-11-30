@@ -1,8 +1,8 @@
 # Diagram Studio
 
-软件研发文档绘图 Skill。把选图种、起稿、渲染和交付验收收进一个命令入口：输入 JSON 或 Mermaid 图源，输出标准 PNG、手绘 PNG、黑白线稿或 Mermaid 源码，并在交付前对照正文约束做机器验收。
+中文 · [English](README.en.md)
 
-Diagram Studio is an Agent Skill for rendering and validating software diagrams in technical documentation. It exports standard PNGs, hand-drawn PNGs, monochrome line art, or Mermaid source, with built-in validation before delivery.
+面向软件研发全生命周期的文档绘图 Skill。从需求分析、架构设计到开发交付，用统一命令起稿、渲染和验收。支持标准 PNG、手绘 PNG、黑白线稿和可编辑的 Mermaid 源码。
 
 [![Check Diagram Studio](https://github.com/jensenyan6/diagram-studio/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/jensenyan6/diagram-studio/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -11,12 +11,12 @@ Diagram Studio is an Agent Skill for rendering and validating software diagrams 
 
 ## 适用场景
 
-研发文档里的图通常不是“画得好不好看”的问题，而是三个问题：图种选错、术语和层次对不上、交付前没人检查。Diagram Studio 把这三件事串起来：
+按图要回答的问题选图种，根据文档版式选输出，再按交付约束验收。
 
 - **按研发阶段选图种**：用例、系统上下文、变更影响、架构、ER、交互、流程、泳道、时序和状态机各有模板和规则。
-- **一套入口出多种结果**：同一份图源可以出标准 PNG、手绘 PNG 或黑白线稿；明确要求 Mermaid 时直接交付源码。
-- **交付前可验收**：`deliver` 对照正文约束检查配图，`--verify` 复核已有凭据，避免图和文档脱节。
-- **离线可用**：Mermaid 和 Rough.js 随包提供，PNG 渲染使用本机浏览器，不依赖在线渲染服务。
+- **选择交付格式**。标准 PNG 适合正式文档，手绘 PNG 适合讨论稿，黑白线稿适合单色文档。需要可编辑源码时，用 Mermaid 原生语法出图。
+- **逐张验收**。用 `deliver` 核对正文约束，并打开实际成图检查可读性和布局。已有交付凭据可用 `--verify` 复核。 [验收规则](references/quality-gates.md)
+- **本地渲染**。Mermaid 和 Rough.js 随包提供，PNG 和 Mermaid 预览均由本机浏览器生成。
 
 ## 图种一览
 
@@ -29,7 +29,7 @@ Diagram Studio is an Agent Skill for rendering and validating software diagrams 
 | 架构 | 技术架构 | 技术实现由哪些层和组件组成 |
 | 架构 | 数据架构 | 数据从哪来、怎样加工、去了哪里 |
 | 架构 | 部署架构 | 应用与存储部署在哪些网络或可用区 |
-| 架构 | Mermaid 分层架构 | 各层职责清晰、只看分层不看部署 |
+| 架构 | 分层架构 | 系统有哪些层，各层由哪些组件组成 |
 | 流程 | 分支流程 | 流程有判定、分支、汇合或多个回退 |
 | 流程 | 顺序流程 | 一条顺序流程或单条重试 |
 | 流程 | 泳道 | 多角色之间的步骤与交接 |
@@ -75,6 +75,42 @@ Diagram Studio is an Agent Skill for rendering and validating software diagrams 
 | --- | --- |
 | <img src="assets/templates/entity-relationship.standard.png" width="420" alt="ER"> | <img src="assets/templates/change-impact.standard.png" width="420" alt="变更影响"> |
 
+## Mermaid 源码与预览
+
+下面是可以在 GitHub 直接渲染的售后系统架构。分组标明系统边界，实线表示请求或写入，虚线表示异步消息。源码中用简短标签说明关键关系，配色帮助区分职责。
+
+```mermaid
+flowchart LR
+    Customer["客户"]
+    subgraph AfterSales["售后系统"]
+        Gateway["接入网关"]
+        Refund["退款服务"]
+        Orders[("售后数据库")]
+    end
+    Payment["支付服务"]
+
+    Customer -->|提交申请| Gateway
+    Gateway --> Refund
+    Refund -->|记录申请| Orders
+    Refund -.->|发送退款请求| Payment
+
+    classDef access fill:#E9F1FD,stroke:#7295C4,color:#244D81
+    classDef domain fill:#E4F4EE,stroke:#6F9F91,color:#1F5B4E
+    classDef external fill:#EDF2F7,stroke:#8799AD,color:#364E67
+    class Gateway access
+    class Refund,Orders domain
+    class Customer,Payment external
+    style AfterSales fill:#F4F8FE,stroke:#7295C4,color:#244D81
+```
+
+在仓库根目录运行下面的命令，可以提取这张图的源码并生成实际 SVG。打开 SVG，检查标题、标签和箭头，再交付 `.mmd` 或 Mermaid 代码块。GitHub 和其他宿主的 Mermaid 版本可能影响排版。 [原生绘图规则与更多示例](references/mermaid.md)
+
+```sh
+python3 scripts/route.py render README.md --only 1 --format mermaid --preview architecture-preview.svg -o architecture.mmd
+```
+
+仓库的回归测试会实际渲染内置 Mermaid 模板和中英文文档示例。交付时仍需按目标栏宽检查布局与内容。
+
 ## 安装
 
 需要 Python 3 和本机 Chrome、Chromium 或 Edge。下列命令以 `python3` 为例，Windows 可使用 `py -3`。Node.js 用于 Skills CLI 或可选字体安装。中文手绘字体缺失时使用系统字体。
@@ -82,8 +118,16 @@ Diagram Studio is an Agent Skill for rendering and validating software diagrams 
 在目标项目目录运行：
 
 ```sh
-npx skills add jensenyan6/diagram-studio
+npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio
 ```
+
+完整 URL 固定 GitHub 仓库，`--skill diagram-studio` 指定仓库内的 Skill。安装时可核对 CLI 显示的 `Source`。如果只想先确认仓库提供哪些 Skill，可以运行下面的命令。
+
+```sh
+npx skills add https://github.com/jensenyan6/diagram-studio --list
+```
+
+项目级安装后，可在 `skills-lock.json` 里核对 `diagram-studio` 的 `source` 为 `jensenyan6/diagram-studio`。
 
 安装器会引导选择客户端和安装方式。需要全局安装时追加 `--global`，只装给 Codex 时可追加 `--agent codex`，需要复制文件时追加 `--copy`。
 
@@ -98,7 +142,7 @@ npx skills update diagram-studio --project
 需要固定版本、指定版本升级或回退时，从 [Releases](https://github.com/jensenyan6/diagram-studio/releases) 选择已发布的标签。例如首发标签发布后可这样安装：
 
 ```sh
-npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio
+npx skills add https://github.com/jensenyan6/diagram-studio/tree/v1.0.0 --skill diagram-studio
 ```
 
 安装完成后，在安装目录执行 `python3 scripts/route.py doctor`。例如 Codex 项目级安装的目录是 `.agents/skills/diagram-studio/`。
@@ -113,7 +157,7 @@ npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio
 python3 scripts/route.py render assets/templates/architecture-tech.json -o architecture.png
 python3 scripts/route.py render assets/templates/architecture-tech.json --monochrome -o architecture-line.png
 python3 scripts/route.py --style hand render assets/templates/sequence.mmd -o sequence.png
-python3 scripts/route.py render assets/templates/sequence.mmd --format mermaid -o -
+python3 scripts/route.py render assets/templates/sequence.mmd --format mermaid --preview sequence-preview.svg -o -
 ```
 
 需要编辑时用 `scaffold <模板> -o <图源>` 创建自己的图源：
@@ -126,6 +170,7 @@ python3 scripts/route.py scaffold architecture-tech -o my-architecture.json
 
 ```sh
 python3 scripts/route.py deliver my-architecture.json --contract contract.json -o final.png
+python3 scripts/route.py deliver my-architecture.json --contract contract.json -o final.png --verify
 ```
 
 输入或成图变更后重新渲染，再用 `--verify` 核对已有凭据。
@@ -134,9 +179,9 @@ python3 scripts/route.py deliver my-architecture.json --contract contract.json -
 
 ## 图种与模板
 
-JSON 图源用于结构化图种，适合需要多次修改和交付验收的场景；Mermaid 图源用于时序、状态机和分层架构，可直接复用现有源码。明确要求 Mermaid 时只交付代码，不先生成 PNG。
+点击源码从模板起稿，或打开对应 PNG 查看输出风格。分层架构提供可复制的 Mermaid 骨架，实际场景见上方示例。
 
-| 图种 | 源码 | 标准 | 手绘 |
+| 图种 | 起稿源码 | 标准 PNG | 手绘 PNG |
 | --- | --- | --- | --- |
 | 用例／场景 | [JSON](assets/templates/use-case.json) | [PNG](assets/templates/use-case.standard.png) | [PNG](assets/templates/use-case.hand.png) |
 | 系统上下文 | [JSON](assets/templates/system-context.json) | [PNG](assets/templates/system-context.standard.png) | [PNG](assets/templates/system-context.hand.png) |
@@ -155,11 +200,11 @@ JSON 图源用于结构化图种，适合需要多次修改和交付验收的场
 | 泳道 | [JSON](assets/templates/swimlane.json) | [PNG](assets/templates/swimlane.standard.png) | [PNG](assets/templates/swimlane.hand.png) |
 | 时序 | [MMD](assets/templates/sequence.mmd) | [PNG](assets/templates/sequence.standard.png) | [PNG](assets/templates/sequence.hand.png) |
 | 状态机 | [MMD](assets/templates/state-machine.mmd) | [PNG](assets/templates/state-machine.standard.png) | — |
-| Mermaid 分层架构 | [MMD](assets/templates/layered-architecture.mmd) | [PNG](assets/templates/layered-architecture.standard.png) | — |
+| 分层架构 | [Mermaid 骨架](assets/templates/layered-architecture.mmd) | — | — |
 
 ## 环境与兼容性
 
-- Python 3；PNG 渲染需要本机 Chrome、Chromium 或 Edge。
+- Python 3，以及用于 PNG 渲染和 Mermaid 校验的本机 Chrome、Chromium 或 Edge。
 - Windows 使用 `py -3` 运行示例命令。
 - Node.js 仅用于 Skills CLI 或可选字体安装。
 - 中文手绘字体缺失时回退系统字体，版式会随之调整。

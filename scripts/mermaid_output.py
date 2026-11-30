@@ -125,7 +125,7 @@ def convert(source, only):
     return raw.strip() + "\n"
 
 
-def publish(source, out, only=None, *, require_er=False):
+def publish(source, out, only=None, *, require_er=False, expected_types=(), preview=None):
     from draw import browser_run, find_browser
     inline = out == Path("-")
     stdin = source == Path("-")
@@ -133,6 +133,10 @@ def publish(source, out, only=None, *, require_er=False):
         raise ValueError("Mermaid 输出使用独立的 .mmd 文件或 -o -")
     if stdin and only is not None:
         raise ValueError("标准输入只接收一张 Mermaid 图，不能使用 --only")
+    if preview is not None:
+        preview = preview.resolve()
+        if preview.suffix.lower() != ".svg" or preview in (source.resolve(), out.resolve()):
+            raise ValueError("Mermaid 预览须使用独立的 .svg 路径")
     result = sys.stdin.read().strip() + "\n" if stdin else convert(source, only)
     if require_er or re.search(r"^\s*erDiagram\s*$", result, re.M):
         from entity_relationship import check_er
@@ -152,18 +156,41 @@ def publish(source, out, only=None, *, require_er=False):
         page.write_text(f'''<!doctype html><meta charset="utf-8">
 <script src="{mermaid.resolve().as_uri()}"></script>
 <script id="source" type="application/json">{source_json}</script><pre id="check"></pre>
+{'<pre id="preview" hidden></pre>' if preview else ''}
 <script>
 (async () => {{
   try {{
-    mermaid.initialize({{startOnLoad:false,securityLevel:"strict"}});
+    mermaid.initialize({{startOnLoad:false,securityLevel:"strict",suppressErrorRendering:true}});
     const source = JSON.parse(document.getElementById("source").textContent);
+    const expected = {json.dumps(expected_types)};
+    if (expected.length) {{
+      const actual = mermaid.detectType(source);
+      if (!expected.includes(actual))
+        throw new Error(`Mermaid 图种与要求不符，期望 ${{expected.join(" / ")}}，实际 ${{actual}}`);
+    }}
     const result = await mermaid.render("diagram-preview", source);
     const preview = document.createElement("template");
     preview.innerHTML = result.svg;
     const svg = preview.content.firstElementChild;
-    if (!svg || svg.namespaceURI !== "http://www.w3.org/2000/svg" ||
-        !svg.querySelector("g, path, rect, text, foreignObject"))
+    if (!svg || svg.namespaceURI !== "http://www.w3.org/2000/svg" || svg.localName !== "svg")
       throw new Error("Mermaid 未生成有效 SVG");
+    document.body.appendChild(svg);
+    const view = svg.viewBox.baseVal;
+    const bounds = svg.getBBox();
+    if (![view.width, view.height, bounds.width, bounds.height].every(value => Number.isFinite(value) && value > 0))
+      throw new Error("Mermaid SVG 缺少可见图形或尺寸无效");
+    const frame = svg.getBoundingClientRect();
+    for (const label of svg.querySelectorAll("text, foreignObject")) {{
+      if (label.closest("defs") || getComputedStyle(label).visibility !== "visible") continue;
+      const box = label.getBoundingClientRect();
+      if (box.width > 0 && box.height > 0 &&
+          (box.left < frame.left - 2 || box.top < frame.top - 2 ||
+           box.right > frame.right + 2 || box.bottom > frame.bottom + 2))
+        throw new Error(`Mermaid 标签超出画布：${{label.textContent.trim().slice(0, 60)}}`);
+    }}
+    const previewOutput = document.getElementById("preview");
+    if (previewOutput) previewOutput.textContent = new XMLSerializer().serializeToString(svg);
+    svg.remove();
     document.getElementById("check").textContent = "PASS";
   }} catch (e) {{ document.getElementById("check").textContent = e.message || e.str || String(e); }}
 }})();
@@ -173,6 +200,15 @@ def publish(source, out, only=None, *, require_er=False):
         report = html.unescape(status.group(1)).strip() if status else ""
         if report != "PASS":
             raise ValueError(report or "未获得 Mermaid 渲染校验结果")
+        if preview is not None:
+            rendered = re.search(r'<pre id="preview"[^>]*>(.*?)</pre>', dom, re.S)
+            if not rendered or not rendered.group(1).strip():
+                raise ValueError("未获得 Mermaid SVG 预览")
+            preview.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix=".mermaid-", dir=preview.parent) as preview_work:
+                pending = Path(preview_work) / "preview.svg"
+                pending.write_text(html.unescape(rendered.group(1)), encoding="utf-8")
+                os.replace(pending, preview)
         if inline:
             sys.stdout.write(result)
             return
