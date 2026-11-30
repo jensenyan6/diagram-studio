@@ -14,11 +14,13 @@
 2. 从测试项目用 `npx skills add /path/to/diagram-studio --skill diagram-studio --agent codex --copy` 安装开发副本。代码变化后重跑本地安装命令。
 3. 正式项目按已验证的 Git 标签安装。需要升级或回退时，安装对应标签。
 
+仓库所有者从本仓库分支发起 PR 前，在本地完成与改动相关的质量验收。该 PR 和合并后的 `main` 由 GitHub Actions 快速检查运行环境、预览指纹及内置 Mermaid 示例。其他贡献者的 PR 和发布标签运行全量模板渲染及回归测试。两种检查均使用同一个合并门槛 `check`。
+
 ## 远端发布
 
 1. 确认自有内容的公开授权和项目许可证，核对 [第三方许可](THIRD_PARTY_NOTICES.md)。查看待提交的文件，保留源码和模板图片，排除缓存、业务文档、调试产物和项目凭据。
 2. 在版本提交里更新 `SKILL.md` 的 `metadata.version`。渲染器或模板变更后用 `python3 -B scripts/previews.py --refresh` 更新预览和指纹。
-3. 在干净目录运行以下检查。GitHub Actions 也会在主分支、拉取请求和版本标签上运行这些检查，并核对标签与 `metadata.version`。
+3. 在干净目录运行以下检查。GitHub Actions 在发布标签上重新运行全量检查，并核对标签与 `metadata.version`。
 
 ```sh
 python3 -B scripts/route.py doctor

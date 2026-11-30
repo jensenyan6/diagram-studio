@@ -96,7 +96,20 @@ npx skills add https://github.com/jensenyan6/diagram-studio --list
 
 After a project install, check that `skills-lock.json` records `jensenyan6/diagram-studio` as the `source` for `diagram-studio`.
 
-Add `--global` for a global install, `--agent codex` to target Codex, or `--copy` to copy the files. Update a project install with `npx skills update diagram-studio --project` or a global install with `npx skills update diagram-studio --global`.
+The default scope is the current project, and the installer prompts you to choose an agent. Add `--agent codex` to target Codex or `--agent claude-code` to target Claude Code. Add `--global` to use the skill across projects or `--copy` to copy the files.
+
+| Agent | Project directory | Global directory |
+| --- | --- | --- |
+| Codex | `.agents/skills/diagram-studio/` | `~/.agents/skills/diagram-studio/` |
+| Claude Code | `.claude/skills/diagram-studio/` | `~/.claude/skills/diagram-studio/` |
+
+For example, to install globally for Claude Code:
+
+```sh
+npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio --agent claude-code --global
+```
+
+Update a project install with `npx skills update diagram-studio --project` or a global install with `npx skills update diagram-studio --global`.
 
 To pin a version, choose a published tag. The command below installs `v1.0.0` once the tag is published. [Releases](https://github.com/jensenyan6/diagram-studio/releases)
 
