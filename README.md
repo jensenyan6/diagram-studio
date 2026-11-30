@@ -140,7 +140,7 @@ npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-stud
 npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio --global --agent '*'
 ```
 
-多客户端共用时，在提示里选择 **Symlink**，由多个客户端链接到同一份 Skill。需要为每个客户端保留独立副本时，加 `--copy`。
+多客户端共用时，在提示里选择 **Symlink**。全局安装的实体位于 `~/.agents/skills/diagram-studio/`，各客户端通过软链访问，直接读取该目录的客户端共用同一份文件。
 
 | 客户端 | `--agent` | 项目级目录 | 全局目录 |
 | --- | --- | --- | --- |
@@ -149,7 +149,12 @@ npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-stud
 | Antigravity | `antigravity` | `.agents/skills/diagram-studio/` | `~/.gemini/config/skills/diagram-studio/` |
 | CodeBuddy | `codebuddy` | `.codebuddy/skills/diagram-studio/` | `~/.codebuddy/skills/diagram-studio/` |
 
-**WorkBuddy** 使用手动安装。将完整的 Skill 目录复制到 `~/.workbuddy/skills/diagram-studio/`，确认 `SKILL.md` 直接位于该目录内。更新时同步这份副本。
+**WorkBuddy（macOS / Linux）** 可通过软链接入同一份 Skill。先完成上面的全局安装，再执行以下命令。已有同名安装时，先把旧目录移走。
+
+```sh
+mkdir -p "$HOME/.workbuddy/skills" &&
+  ln -s "$HOME/.agents/skills/diagram-studio" "$HOME/.workbuddy/skills/diagram-studio"
+```
 
 ### 验证与更新
 

@@ -3,10 +3,12 @@
 独立仓库 [jensenyan6/diagram-studio](https://github.com/jensenyan6/diagram-studio) 是维护源，`main` 收录已合并的变更，也是无标签 `npx` 安装与更新的来源。需要复现已发布版本时使用标签安装。项目版本取自 `SKILL.md` 的 `metadata.version`，Git 标签使用相同版本并加 `v` 前缀；GitHub Release 对应同一标签。交付凭据的格式版本单独演进。
 
 - 补丁号用于对齐、配色、校验等兼容修复。
-- 次版本号用于新增图种、参数或兼容的源文件字段。
+- 次版本号用于新增图种、交付能力、参数或兼容的源文件字段。
 - 主版本号用于不兼容的图源、CLI 或凭据格式变更。
 
 独立版首个公开版本为 `v1.0.0`，复核时兼容早期 `1.1.5` 生成的有效凭据。集成副本也以 `1.0.0` 为版本基准，后续按已验收的公开标签同步。
+
+功能和修复可以分批合并。贡献者在 PR 中说明用户可见的变化，维护者在发版时汇总到 `CHANGELOG.md` 并统一更新 `metadata.version`。只改 README 或 CI 可以直接合并，通常无需单独发新版。升版前复核上一公开版本生成的有效凭据，兼容发布应能继续验证它们。
 
 ## 本地开发
 
@@ -14,12 +16,12 @@
 2. 从测试项目用 `npx skills add /path/to/diagram-studio --skill diagram-studio --agent codex --copy` 安装开发副本。代码变化后重跑本地安装命令。
 3. 正式项目按已验证的 Git 标签安装。需要升级或回退时，安装对应标签。
 
-仓库所有者从本仓库分支发起 PR 前，在本地完成与改动相关的质量验收。该 PR 和合并后的 `main` 由 GitHub Actions 快速检查运行环境、预览指纹及内置 Mermaid 示例。其他贡献者的 PR 和发布标签运行全量模板渲染及回归测试。两种检查均使用同一个合并门槛 `check`。
+GitHub Actions 在 GitHub 托管的 Ubuntu runner 上运行 `check`。只改 README、贡献说明或议题模板时，判断改动范围后即完成。改动技能说明、参考规范、模板、脚本、依赖、测试或检查工作流时，仓库所有者从本仓库分支提交的 PR 和 `main` 执行快速检查，外部贡献 PR 执行全量模板渲染及回归测试。所有者在提交前仍在本地完成与改动相关的质量验收。发布标签始终执行全量检查。
 
 ## 远端发布
 
 1. 确认自有内容的公开授权和项目许可证，核对 [第三方许可](THIRD_PARTY_NOTICES.md)。查看待提交的文件，保留源码和模板图片，排除缓存、业务文档、调试产物和项目凭据。
-2. 在版本提交里更新 `SKILL.md` 的 `metadata.version`。渲染器或模板变更后用 `python3 -B scripts/previews.py --refresh` 更新预览和指纹。
+2. 在版本提交里更新 `SKILL.md` 的 `metadata.version` 和 `CHANGELOG.md`。渲染器或模板变更后用 `python3 -B scripts/previews.py --refresh` 更新预览和指纹。
 3. 在干净目录运行以下检查。GitHub Actions 在发布标签上重新运行全量检查，并核对标签与 `metadata.version`。
 
 ```sh
@@ -28,7 +30,7 @@ python3 -B scripts/previews.py --render-check
 python3 -B -m unittest discover -s tests
 ```
 
-4. 首发时将版本提交推送到远端 `main`（`git push -u origin main`）。后续发版先将版本提交合并到 `main`。为通过检查的提交创建标签，并推送该标签。以首发为例：
+4. 通过 PR 将版本提交合并到 `main`。为通过检查的提交创建标签，并推送该标签。以首发为例：
 
 ```sh
 git tag -a v1.0.0 -m "Diagram Studio v1.0.0"

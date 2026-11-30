@@ -107,7 +107,7 @@ npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-stud
 npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio --global --agent '*'
 ```
 
-For a shared installation, choose **Symlink** when prompted. This gives the agents access to one shared copy. Add `--copy` when you need independent copies for each agent.
+For a shared installation, choose **Symlink** when prompted. The global copy lives at `~/.agents/skills/diagram-studio/`. Agents either read it directly or link to it from their own skill directories.
 
 | Agent | `--agent` | Project directory | Global directory |
 | --- | --- | --- | --- |
@@ -116,7 +116,12 @@ For a shared installation, choose **Symlink** when prompted. This gives the agen
 | Antigravity | `antigravity` | `.agents/skills/diagram-studio/` | `~/.gemini/config/skills/diagram-studio/` |
 | CodeBuddy | `codebuddy` | `.codebuddy/skills/diagram-studio/` | `~/.codebuddy/skills/diagram-studio/` |
 
-For **WorkBuddy**, copy the complete skill directory to `~/.workbuddy/skills/diagram-studio/` and check that it contains `SKILL.md` at the top level. Refresh this copy when updating.
+**WorkBuddy (macOS / Linux)** can share the global copy through a symlink. Complete the global installation first, then run the commands below. Move any existing installation with the same name aside before linking.
+
+```sh
+mkdir -p "$HOME/.workbuddy/skills" &&
+  ln -s "$HOME/.agents/skills/diagram-studio" "$HOME/.workbuddy/skills/diagram-studio"
+```
 
 ### Verify and update
 

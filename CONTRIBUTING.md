@@ -3,7 +3,7 @@
 ## 从 Fork 提交改动
 
 1. 在 GitHub Fork [jensenyan6/diagram-studio](https://github.com/jensenyan6/diagram-studio)，用 **Sync fork** 同步上游 `main`，再从同步后的分支创建工作分支。
-2. 本地修改后运行检查。图源或渲染器有变化时，更新对应模板预览和指纹。
+2. 本地运行与改动相关的检查。只改 README 或仓库说明时，核对文字和链接即可。图源或渲染器有变化时，更新对应模板预览和指纹。
 
    ```sh
    python3 -B scripts/route.py doctor
