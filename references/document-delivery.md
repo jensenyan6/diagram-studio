@@ -4,9 +4,11 @@
 
 在对应需求文档旁建立 `diagrams/`。同一张图使用同一文件名，正文引用 `png/` 中的成图，重绘读取 `sources/` 中的图源。例如正文使用 `![试穿时序](diagrams/png/try-on.png)`，对应图源为 `diagrams/sources/try-on.mmd`。
 
-下列试穿时序示例从需求目录运行，角色 ID 与 Mermaid 源稿一致。把示例引用和消息替换为实际文档内容。
+下列试穿时序示例从需求目录运行，直接把验收清单传给 CLI。角色 ID 与 Mermaid 源稿一致。把示例引用和消息替换为实际文档内容。
 
-```json
+```sh
+python3 /path/to/diagram-studio/scripts/route.py deliver diagrams/sources/try-on.mmd \
+  --contract - -o diagrams/png/try-on.png <<'JSON'
 {
   "kind": "sequence",
   "references": [{"file": "方案.md", "contains": "失败时释放冻结"}],
@@ -16,6 +18,7 @@
   ],
   "exclusive": [["核销冻结", "释放冻结"]]
 }
+JSON
 ```
 
 | 图种 | kind | 清单字段 |
@@ -42,12 +45,7 @@
 
 只有部分交互关系有明确约束时，可继续用 `connections` 核对必需边，并用 `forbidden_connections` 写关键禁用边。需要约束回退时，箭头须直接连接到真实目标节点，并在源稿中标为 `style: return`。旧清单仍可使用 `exclusive` 的关键词数组。关键词容易与同名提示混淆时，优先用消息对象。
 
-```sh
-python3 /path/to/diagram-studio/scripts/route.py deliver diagrams/sources/try-on.mmd \
-  --contract - -o diagrams/png/try-on.png < "$work/交付约束.json"
-```
-
-`$work` 是当次专用临时目录。按最终栏宽目检后，将配图用于正文，并清理本次临时文件。手绘在子命令前加 `--style hand`。如果交付的是 Mermaid 文件，按 [Mermaid 原生绘图](mermaid.md) 验证并将最终 `.mmd` 保存到 `diagrams/sources/`。
+按最终栏宽目检后，将配图用于正文，并清理本次临时文件。手绘在子命令前加 `--style hand`。如果交付的是 Mermaid 文件，按 [Mermaid 原生绘图](mermaid.md) 验证并将最终 `.mmd` 保存到 `diagrams/sources/`。
 
 数据库关系图清单使用 `kind: entity-relationship`。填写 `nodes`（表 ID）和 `relations`（含 `from`、`cardinality`、`to` 的对象）。例如 `{"from":"CUSTOMER","cardinality":"||..o{","to":"SALES_ORDER"}`。基数与源码逐项核对。
 
@@ -62,9 +60,9 @@ python3 /path/to/diagram-studio/scripts/route.py deliver diagrams/sources/try-on
 
 ## 复核与留档
 
-`render` 和 `deliver` 默认清理本次临时文件和当前成图对应的凭据。`deliver` 成功后默认清理同目录、同名的 `配图.contract.json`，其他显式清单路径作为输入保留。`--finalize` 可在 PNG 验收并发布后删除本次指定的单图 `.json` 或 `.mmd` 图源，适用于用户明确要求定稿的图。
+`render` 和 `deliver` 默认清理本次临时文件和当前成图对应的凭据。`deliver` 成功后会清理传入的同名临时清单，适用于成图所在目录，或 `diagrams/png/` 上一层的 `diagrams/`。其他清单路径作为输入保留。`--finalize` 可在 PNG 验收并发布后删除本次指定的单图 `.json` 或 `.mmd` 图源，适用于用户明确要求定稿的图。
 
-用户要求后续复核时，出图加 `--keep-receipts`，保留图源和相应的验收文件：
+用户明确要求留存复核文件时，才使用 `--keep-receipts` 和持久化清单。该选项会把凭据写在成图旁：
 
 - `render --verify` 需要图源、PNG 和同名的 `*.png.evidence.json`。
 - `deliver --verify` 需要图源、成图、交付清单和与成图同名的 `*.delivery.json`。PNG 还需要同一轮出图生成的 `*.png.evidence.json`。清单要能定位到原正文。若清单需要长期归档，先确定归档位置和正文引用，再按该清单运行 `deliver`，确保留存的凭据匹配清单内容。

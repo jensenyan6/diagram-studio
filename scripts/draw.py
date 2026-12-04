@@ -539,26 +539,27 @@ def main(argv=None, *, expected=None):
                               monochrome=args.monochrome)
             if sha(source) != original_hash:
                 raise ValueError("检查期间源码已变化，请重新运行")
-            record = {"version": 1, "skill": info["name"], "skill_version": info["version"],
-                      "input_sha256": original_hash, "png_sha256": sha(png),
-                      "checks": "passed", "style": args.style, "block": args.only}
-            if args.legacy_flow:
-                record["legacy_flow"] = True
-            if args.monochrome:
-                record.update(monochrome=True, color_mode="line-art")
-            if changes:
-                record["repairs"] = changes
-            for key, field in (
-                ("alignmentRepairs", "alignment_repairs"),
-                ("spacingRepairs", "spacing_repairs"),
-                ("routeRepairs", "route_repairs"),
-                ("labelRepairs", "label_repairs"),
-                ("merges", "merges"),
-            ):
-                if layout.get(key):
-                    record[field] = layout[key]
-            proof = work / "evidence.json"
-            proof.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            if args.keep_receipts:
+                record = {"version": 1, "skill": info["name"], "skill_version": info["version"],
+                          "input_sha256": original_hash, "png_sha256": sha(png),
+                          "checks": "passed", "style": args.style, "block": args.only}
+                if args.legacy_flow:
+                    record["legacy_flow"] = True
+                if args.monochrome:
+                    record.update(monochrome=True, color_mode="line-art")
+                if changes:
+                    record["repairs"] = changes
+                for key, field in (
+                    ("alignmentRepairs", "alignment_repairs"),
+                    ("spacingRepairs", "spacing_repairs"),
+                    ("routeRepairs", "route_repairs"),
+                    ("labelRepairs", "label_repairs"),
+                    ("merges", "merges"),
+                ):
+                    if layout.get(key):
+                        record[field] = layout[key]
+                proof = work / "evidence.json"
+                proof.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             png.replace(out)
             delivery_path(out).unlink(missing_ok=True)
             if args.keep_receipts:

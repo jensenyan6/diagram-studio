@@ -36,7 +36,7 @@
     "assets/renderers/standard/scripts/summary.py": "de95f9a1ae126c4a5b5d7a176c3edc075ff1191211255ab3ba9fd545a86a59e5",
     "assets/renderers/standard/scripts/swimlane.py": "e369f2083fd4dd5f456468dd56417f29191fae3baf08cd1e7706e195f8882926",
     "assets/view.js": "3468c78cc5bc3ef3a9db356cdd8b5489968a9064ef8e152be7c94db9971a39b6",
-    "scripts/draw.py": "e78dfbc555bf3698a953f0283ec9f1dc1611a34e7220d8b65f8def7d25bc56aa",
+    "scripts/draw.py": "d914db9c6208d0559b9f8dfa1b60cb6f295dfe638976aec4bcb82cff127c1ece",
     "scripts/mermaid_output.py": "5f9c3834ec890872a498b02922438cae66836058f8bfdfeffe111303fcf75927",
     "scripts/release_info.py": "b3179c1158961afbe39eaf72de48863523d7544d4e433d0db81b89ea883f0e60"
   },
