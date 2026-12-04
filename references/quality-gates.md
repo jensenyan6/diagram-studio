@@ -1,6 +1,6 @@
 ## 文档交付
 
-按 [文档配图交付](document-delivery.md) 建立约束并用 `deliver` 出图。交付凭据通过后才插入正文。普通渲染的凭据用于复核文件。
+按 [文档配图交付](document-delivery.md) 建立约束并用 `deliver` 出图。验收通过后再插入正文。需要复核时按 [复核与留档](document-delivery.md#复核与留档) 保留凭据。
 
 ## 逐张验收
 

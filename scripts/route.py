@@ -68,6 +68,8 @@ def scaffold(template, out, plan, force=False):
 
 
 def main():
+    from draw import retention_options
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--style", choices=("standard", "hand"))
     parser.add_argument("--request", default="", help="原始绘图要求，用于识别图种、风格与格式")
@@ -84,18 +86,18 @@ def main():
     render.add_argument("-o", "--out", type=Path, required=True)
     render.add_argument("--format", type=str.lower, choices=FORMATS)
     render.add_argument("--preview", type=Path, help="保存实际渲染的 Mermaid SVG，供交付前目检")
-    render.add_argument("--verify", action="store_true")
+    retention_options(render)
     render.add_argument("--monochrome", action="store_true", help="输出白底黑白线稿 PNG")
     render.add_argument("--only", type=int)
     render.add_argument("--no-repair", action="store_true")
     render.add_argument("--legacy-flow", action="store_true", help="仅重绘已有 Mermaid 流程图")
     delivery = commands.add_parser("deliver", help="按图种和正文约束交付或核验文档配图")
     delivery.add_argument("source", type=Path)
-    delivery.add_argument("--contract", type=Path, required=True)
+    delivery.add_argument("--contract", type=Path, required=True, help="正文约束清单，- 表示从标准输入读取")
     delivery.add_argument("-o", "--out", type=Path, required=True)
     delivery.add_argument("--format", type=str.lower, choices=FORMATS)
     delivery.add_argument("--only", type=int)
-    delivery.add_argument("--verify", action="store_true")
+    retention_options(delivery)
     delivery.add_argument("--monochrome", action="store_true", help="交付白底黑白线稿 PNG")
     args = parser.parse_args()
     try:
@@ -141,8 +143,8 @@ def main():
 
 def render_output(args, plan):
     if plan["format"] == "mermaid":
-        if args.verify or args.no_repair or args.legacy_flow:
-            raise ValueError("Mermaid 发布时会校验实际渲染，--verify、--no-repair 和 --legacy-flow 用于 PNG")
+        if args.verify or args.keep_receipts or args.finalize or args.no_repair or args.legacy_flow:
+            raise ValueError("Mermaid 发布时会校验实际渲染，PNG 专用参数不可用于 Mermaid 源码交付")
         if args.only is not None and args.only < 1:
             raise ValueError("--only 需为正整数")
         templates = plan["templates"]
@@ -155,6 +157,10 @@ def render_output(args, plan):
     flags = [str(args.source), "-o", str(args.out), "--style", plan["style"]]
     if args.verify:
         flags.append("--verify")
+    if args.keep_receipts:
+        flags.append("--keep-receipts")
+    if args.finalize:
+        flags.append("--finalize")
     if args.no_repair:
         flags.append("--no-repair")
     if plan.get("monochrome"):

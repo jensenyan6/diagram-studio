@@ -195,11 +195,11 @@ python3 scripts/route.py scaffold architecture-tech -o my-architecture.json
 交付给文档前可使用 `deliver` 对照正文约束验收：
 
 ```sh
-python3 scripts/route.py deliver my-architecture.json --contract contract.json -o final.png
+python3 scripts/route.py deliver my-architecture.json --contract contract.json -o final.png --keep-receipts
 python3 scripts/route.py deliver my-architecture.json --contract contract.json -o final.png --verify
 ```
 
-输入或成图变更后重新渲染，再用 `--verify` 核对已有凭据。
+默认验收后仅发布成图并保留图源。需要复核时，出图加 `--keep-receipts`，再用 `--verify` 核对。明确要定稿时可用 `--finalize`，验收并发布 PNG 后清理指定的单图图源。清单的保留规则见 [复核与留档](references/document-delivery.md#复核与留档)。
 
 正常出图使用已校验的包内 Mermaid 和 Rough.js。PNG 渲染使用本机浏览器，保留浏览器默认沙箱。面向外部用户提供在线渲染时，需要另行设计运行隔离。
 

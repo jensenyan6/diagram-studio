@@ -157,11 +157,11 @@ Use `scaffold` to create an editable copy of a template. Use `deliver` with a [d
 
 ```sh
 python3 scripts/route.py scaffold architecture-tech -o my-architecture.json
-python3 scripts/route.py deliver my-architecture.json --contract contract.json -o final.png
+python3 scripts/route.py deliver my-architecture.json --contract contract.json -o final.png --keep-receipts
 python3 scripts/route.py deliver my-architecture.json --contract contract.json -o final.png --verify
 ```
 
-Rerender after changing the source or output and use `--verify` to check the corresponding receipt.
+By default, successful rendering publishes the image and keeps its source. Use `--keep-receipts` when rendering for later verification with `--verify`. To finalize a single diagram, use `--finalize` to remove its source after the PNG is validated and published. [Contract and receipt retention (Chinese)](references/document-delivery.md#复核与留档)
 
 ## Diagram templates
 

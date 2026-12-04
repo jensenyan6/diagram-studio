@@ -20,6 +20,8 @@ PNG 和 Mermaid 都先从用户要求和已有材料确认图要回答的问题�
 
 ## 出图
 
+每个需求默认在其文档所在目录下使用 `diagrams/`。PNG 放在 `diagrams/png/`，可重绘的图源放在 `diagrams/sources/`，同一张图使用相同的文件名和不同的扩展名。用户指定目录时按指定路径交付，编辑已有配图时沿用其现有路径。
+
 明确要求 Mermaid（美人鱼图、默梅德、马瑞）时，从需求直接用 Mermaid 原生语法起稿。按 [Mermaid 原生绘图](references/mermaid.md) 审查源码结构、关系、标签和样式，再看实际渲染版式。已有 Mermaid 源码可直接校验，只有在明确要求转换既有 JSON 时才使用转换入口。聊天和 Markdown 交付 Mermaid 代码块，独立文件用 `.mmd`。
 
 ### PNG 出图
@@ -28,7 +30,7 @@ PNG 和 Mermaid 都先从用户要求和已有材料确认图要回答的问题�
 
 1. 图种明确时直接 `scaffold <模板> -o <图源>`。图种不明确、有别名或同时要求多图时，用 `--request "<原始要求>" resolve`。依照 `diagrams` 分别出图。
 2. 只读取选中的模板。已有图源可直接修改。需要选图时读 [路由表](references/routing.md)，按研发阶段选图时读 [生命周期选图](references/lifecycle.md)。字段或样式有疑问时只读对应规范：[流程](references/flowchart-rules.md)、[架构与交互](references/architecture-rules.md)、[ER](references/entity-relationship.md)、[字段与配色](references/semantic-colors.md)。流程 PNG 用 JSON，明确起点、终点、分支和真实回退目标。
-3. 单张 PNG 用 `render <图源> -o <成图>`。文档的 PNG 配图用 `deliver <图源> --contract <约束> -o <成图>`，只读 [交付清单说明](references/document-delivery.md) 里对应图种的字段。
+3. 单张 PNG 用 `render <图源> -o <成图>`。文档的 PNG 配图用 `deliver <图源> --contract - -o <成图>` 并从标准输入提供验收清单，只读 [交付清单说明](references/document-delivery.md) 里对应图种的字段。试稿输出到当次专用临时目录。
 
 PNG 默认采用标准风格。模板配色供参考，架构图按分层和职责选色，流程图按路径和状态选色，优先遵循用户指定的配色。说「流程图不配色」等指令时，只对指定图种使用白底、深色文字和线条的黑白线稿 PNG，所有色块用白底，也可显式加 `--monochrome`。选手绘时在子命令前加 `--style hand`。Markdown 默认引用 PNG，图名放在正文。
 
@@ -40,4 +42,8 @@ PNG 默认采用标准风格。模板配色供参考，架构图按分层和职�
 2. 打开将要交付的实际 PNG，或用 `--request "<原始要求>" render <源码> --format mermaid --preview <临时SVG> -o -` 渲染后打开 SVG。按最终栏宽检查可读性、视觉层级、留白、对比度、遮挡和裁切。需要插入文档时，再核对文档实际显示尺寸。
 3. 查到问题时，修改源稿、重渲染，再检查最新产物。多图逐张完成后再交付。环境异常时用 `doctor` 诊断，无法完成的检查据实说明。复核已有产物凭据用 `--verify`。
 
-试稿和调试图放在当次临时目录，成功、失败或取消后清理。项目中保留最终成图、重绘源码及适用的交付清单和凭据。
+## 交付文件与清理
+
+- PNG 验收通过后，将成图保留在 `diagrams/png/`，图源保留在 `diagrams/sources/`。图源使用可重绘的原格式，通常为 `.json`，原生 Mermaid 用 `.mmd`。文档以相对路径引用最终 PNG，并确认引用正常显示。
+- 只有用户明确指定某张图已定稿，且确认最终 PNG 可用后，才清理该图专用的图源，文档内的 PNG 引用继续使用原路径。需要重新出图并定稿时，目检后可用 `--finalize`。多图批次按指定范围处理。共享图源或用户要求保留复核的图源继续保留。
+- 试稿、预览、验收清单和运行凭据放在当次专用临时目录。验收后清理当次临时目录，失败或取消时也清理当次临时文件。只有用户要求后续复核时，才归档所需图源、清单和凭据，详见 [复核与留档](references/document-delivery.md#复核与留档)。清理限于本次过程文件及明确允许清理的对应图源。
