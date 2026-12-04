@@ -25,8 +25,8 @@ TYPES = (
     ("use-case", r"用例图|用例视图|用户场景图|需求场景图|场景用例图"),
     ("system-context", r"系统上下文(?:架构)?图|系统边界图|上下文图|c4\s*(?:l1|context)"),
     ("change-impact", r"变更影响(?:范围)?图|改动影响图|变更波及图|影响链路图"),
-    ("service-interaction", r"服务(?:调用|交互)(?:图)?|系统间交互(?:图)?"),
-    ("business-interaction", r"业务交互(?:图)?"),
+    ("service-interaction", r"(?:服务(?:调用|交互)|系统(?:间)?交互)(?:架构)?图"),
+    ("business-interaction", r"业务交互图|(?<!服务)(?<!系统)(?<!系统间)交互架构图"),
     ("architecture-functional", r"系统功能结构(?:图)?|功能(?:架构|分解|结构)图"),
     ("architecture-business", r"业务架构(?:图)?"),
     ("architecture-application", r"应用架构(?:图)?"),
@@ -61,13 +61,18 @@ def templates_for(text, infer=False):
             name.startswith("architecture-") for name in templates):
         if requested(text, r"分层(?:架构)?图"):
             templates.append("layered-architecture")
-        elif requested(text, r"架构图"):
+        elif requested(text, r"(?<!交互)(?<!调用)架构图"):
             templates.append("architecture-application")
     if "flow-sequence" in templates and requested(text, r"分支|判定|多条回退"):
         templates[templates.index("flow-sequence")] = "flow-layout"
     flow = r"流程图|(?:业务|售后|退款|审批)流程|判定分支|异常回退" if infer else r"流程图"
     if not set(templates) & {"flow-sequence", "flow-layout", "swimlane"} and requested(text, flow):
         templates.append("flow-layout")
+    if infer and not templates:
+        if requested(text, r"服务(?:调用|交互)|系统(?:间)?交互"):
+            templates.append("service-interaction")
+        elif requested(text, r"业务交互"):
+            templates.append("business-interaction")
     return templates
 
 
@@ -116,7 +121,7 @@ def is_multiple_request(request, plan):
 
 def resolve(request="", style=None, output_format=None, *, monochrome=False):
     text = unicodedata.normalize("NFKC", request).casefold()
-    service_terms = r"(?<![a-z0-9])(?:mq|api|rabbitmq|kafka)(?![a-z0-9])|消息队列|消息总线|中间件|网关|服务调用"
+    service_terms = r"(?<![a-z0-9])(?:mq|api|rabbitmq|kafka)(?![a-z0-9])|接口|回调|消息队列|消息总线|中间件|网关|服务调用"
     technical_interaction = requested(text, service_terms, ignore_references=True)
     parts = [(part, templates_for(part)) for part in REQUESTS.split(text) if part.strip()]
     has_service = any("service-interaction" in names for _, names in parts)

@@ -59,6 +59,12 @@
 | **时序** | **业务交互** |
 | <img src="assets/templates/sequence.standard.png" width="420" alt="时序"> | <img src="assets/templates/business-interaction.standard.png" width="420" alt="业务交互"> |
 
+### 订单履约系统交互
+
+库存预占成功后，订单中心向仓库下发出库单。承运商将签收与异常回传给运输管理系统，再经事件总线通知订单中心。实线标明直接交接，紫色虚线表示异步履约事件。[可编辑 JSON 图源](assets/examples/order-fulfillment-interaction.json)
+
+<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="680" alt="订单履约系统交互图，展示库存预占、仓配交接与履约状态回传"></a>
+
 ### 标准与手绘
 
 同一份图源，标准风格适合正式文档，手绘风格适合草图、白板和讨论稿。
