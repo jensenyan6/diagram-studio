@@ -222,7 +222,7 @@
     drawn.push({e, pts});
   });
 
-  placeInteractionLabels(drawn, nodes,
+  placeEdgeLabels(drawn, nodes,
     label=>textEl(0, 0, label, {size:12, color:P.muted, anchor:"middle"}), message=>warn("交互图", message), W, H);
   runChecks({ ...spec, width: W, height: H });
 })();

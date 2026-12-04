@@ -60,7 +60,151 @@ class DiagramDeliveryTests(unittest.TestCase):
             source.write_text("sequenceDiagram\nU ->> J: 查询\nalt 成功\nJ ->> D: 核销冻结\n"
                               "else 失败\nJ ->> D: 释放冻结\nend\n", encoding="utf-8")
             result = run(ROUTER, cwd, "--request", "画技术架构图", "deliver", source, *cmd)
-            self.assertIn("原始绘图要求不一致", result.stderr)
+            self.assertIn("图种与要求不符", result.stderr)
+
+    def test_document_contract_rejects_approval_bypass_and_wrong_rollback(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            root = Path(cwd)
+            paragraph = "所有申请必须经审批。补充材料后回到客服受理。"
+            (root / "design.md").write_text(paragraph, encoding="utf-8")
+            contract, source, out = (root / name for name in ("contract.json", "flow.json", "flow.png"))
+            args = ("--request", "画流程图", "deliver", source, "--contract", contract, "-o", out)
+            cases = (
+                ("flow-sequence", {
+                    "nodes": ["apply", "review", "finish"],
+                    "connections": [{"from": "review", "to": "pay"}],
+                    "required_checkpoints": [{"from": "apply", "via": "review", "to": "finish"}],
+                }),
+                ("flow-layout", {
+                    "nodes": ["reject", "review", "apply"],
+                    "connections": [{"from": "review", "to": "eligible"}],
+                    "returns": [{"from": "reject", "to": "review", "label": "客户补充材料"}],
+                }),
+            )
+            for name, rules in cases:
+                with self.subTest(template=name):
+                    flow = read_template(name)
+                    source.write_text(json.dumps(flow), encoding="utf-8")
+                    policy = dict(rules, kind="flow", references=[{"file": "design.md", "contains": paragraph}])
+                    contract.write_text(json.dumps(policy), encoding="utf-8")
+                    result = run(ROUTER, cwd, *args, "--keep-receipts")
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    verified = run(ROUTER, cwd, *args, "--verify")
+                    self.assertEqual(verified.returncode, 0, verified.stderr)
+                    original = out.read_bytes()
+
+                    if name == "flow-sequence":
+                        flow["edges"].append({"from": "confirm", "to": "notify", "style": "normal",
+                                              "points": [[504, 212], [504, 286]]})
+                        expected = "绕过必经节点 review"
+                    else:
+                        edge = next(edge for edge in flow["edges"] if edge["style"] == "return")
+                        edge.update(to="apply", points=[[686, 273], [686, 129], [491, 129]])
+                        expected = "缺少约定回退连线"
+                    draw.validate(flow)
+                    source.write_text(json.dumps(flow), encoding="utf-8")
+                    for flags in ((), ("--verify",)):
+                        result = run(ROUTER, cwd, *args, *flags)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn(expected, result.stderr)
+                        self.assertEqual(out.read_bytes(), original)
+
+                    if name == "flow-sequence":
+                        flow["edges"].pop()
+                        del policy["required_checkpoints"][0]["from"]
+                        source.write_text(json.dumps(flow), encoding="utf-8")
+                        contract.write_text(json.dumps(policy), encoding="utf-8")
+                        result = run(ROUTER, cwd, *args)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("绕过必经节点 review", result.stderr)
+
+    def test_document_contract_rejects_extra_business_interaction_edges(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            root = Path(cwd)
+            paragraph = "客户只能通过售后服务发起退款。"
+            (root / "design.md").write_text(paragraph, encoding="utf-8")
+            graph = read_template("business-interaction")
+            allowed = [{key: edge[key] for key in ("from", "to", "style", "label")} for edge in graph["edges"]]
+            policy = {"kind": "business-interaction", "nodes": ["customer", "service", "finance"],
+                      "references": [{"file": "design.md", "contains": paragraph}],
+                      "connections": allowed, "exact_connections": True}
+            contract, source, out = (root / name for name in ("contract.json", "interaction.json", "interaction.png"))
+            args = ("--request", "画业务交互图", "deliver", source, "--contract", contract, "-o", out)
+            contract.write_text(json.dumps(policy), encoding="utf-8")
+            source.write_text(json.dumps(graph), encoding="utf-8")
+            result = run(ROUTER, cwd, *args, "--keep-receipts")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            verified = run(ROUTER, cwd, *args, "--verify")
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+            original = out.read_bytes()
+
+            extra = (
+                (dict(graph["edges"][0], to="finance"), "出现未约定连线：customer → finance"),
+                (dict(graph["edges"][0], label="直接发起退款"), "出现未约定连线：customer → service"),
+                (dict(graph["edges"][0]), "连线须与清单逐条对应"),
+            )
+            for edge, expected in extra:
+                with self.subTest(edge=edge):
+                    source.write_text(json.dumps(dict(graph, edges=[*graph["edges"], edge])), encoding="utf-8")
+                    result = run(ROUTER, cwd, *args)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(expected, result.stderr)
+                    self.assertEqual(out.read_bytes(), original)
+            del policy["exact_connections"]
+            policy["forbidden_connections"] = [{"from": "customer", "to": "finance"}]
+            contract.write_text(json.dumps(policy), encoding="utf-8")
+            source.write_text(json.dumps(dict(graph, edges=[*graph["edges"], extra[0][0]])), encoding="utf-8")
+            result = run(ROUTER, cwd, *args)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("出现禁止连线：customer → finance", result.stderr)
+
+    def test_document_contract_rejects_nonexclusive_sequence_results(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            root = Path(cwd)
+            paragraph = "核销冻结与释放冻结互斥。"
+            (root / "design.md").write_text(paragraph, encoding="utf-8")
+            source, contract, out = (root / name for name in ("source.mmd", "contract.json", "sequence.mmd"))
+            settle = {"from": "api", "to": "quota", "contains": "核销冻结"}
+            release = {"from": "api", "to": "quota", "contains": "释放冻结"}
+            contract.write_text(json.dumps({"kind": "sequence",
+                "references": [{"file": "design.md", "contains": paragraph}],
+                "messages": [{"from": "ui", "to": "api", "contains": "提交"}],
+                "exclusive": [[settle, release]]}), encoding="utf-8")
+            args = ("--request", "用 Mermaid 画时序图", "deliver", source, "--contract", contract, "-o", out)
+            prefix = "sequenceDiagram\nui->>api: 提交\nui->>ui: 提示释放冻结说明\n"
+            valid = "alt 成功\napi->>quota: 核销冻结\nelse 失败\napi--)quota: 释放冻结\nend\n"
+            source.write_text(prefix + valid, encoding="utf-8")
+            result = run(ROUTER, cwd, *args, "--keep-receipts")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            verified = run(ROUTER, cwd, *args, "--verify")
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+            original = out.read_bytes()
+
+            invalid = (
+                valid.replace("else 失败", "end\nalt 失败"),
+                valid.replace("else 失败\napi--)quota: 释放冻结", "api--)quota: 释放冻结\nelse 失败\napi-->>ui: 返回失败"),
+                valid + "api-->>ui: 返回失败;api-xquota: 释放冻结\n",
+                valid.replace("alt 成功", "par 成功").replace("else 失败", "and 失败"),
+            )
+            for body in invalid:
+                with self.subTest(body=body):
+                    source.write_text(prefix + body, encoding="utf-8")
+                    result = run(ROUTER, cwd, *args, "--verify")
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("互斥 alt", result.stderr)
+                    self.assertEqual(out.read_bytes(), original)
 
     def test_document_receipt_binds_contract_source_and_output(self):
         try:
@@ -83,11 +227,60 @@ class DiagramDeliveryTests(unittest.TestCase):
                 result = run(ROUTER, cwd, *args, "--keep-receipts")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(run(ROUTER, cwd, *args, "--verify").returncode, 0)
+                if fmt == "png":
+                    proof = draw.proof_path(out)
+                    original = proof.read_bytes()
+                    proof.unlink()
+                    result = run(ROUTER, cwd, *args, "--verify")
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("缺少 PNG 渲染凭据", result.stderr)
+                    record = json.loads(original)
+                    for update in ({"checks": "failed"}, {"skill_version": "1.1.5"}, {"block": 2}):
+                        with self.subTest(proof=update):
+                            proof.write_text(json.dumps(dict(record, **update)), encoding="utf-8")
+                            result = run(ROUTER, cwd, *args, "--verify")
+                            self.assertNotEqual(result.returncode, 0)
+                            self.assertIn("凭据", result.stderr)
+                    proof.write_bytes(original)
+                verify = run(ROUTER, cwd, "--request", "画流程图和时序图", *args, "--verify")
+                self.assertNotEqual(verify.returncode, 0)
+                self.assertIn("多张图", verify.stderr)
                 design.write_text("用户取消了申请。", encoding="utf-8")
                 self.assertIn("正文引用已变更", run(ROUTER, cwd, *args, "--verify").stderr)
                 design.write_text("提交申请后受理。", encoding="utf-8")
                 out.write_bytes(b"changed")
                 self.assertIn("凭据不匹配", run(ROUTER, cwd, *args, "--verify").stderr)
+
+    def test_swimlane_labels_are_placed_or_publication_is_blocked(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            root = Path(cwd)
+            source, out = root / "lane.json", root / "lane.png"
+            for style in ("standard", "hand"):
+                with self.subTest(style=style):
+                    spec = read_template("swimlane")
+                    for edge in spec["edges"]:
+                        edge["label"] = "提交交接记录"
+                    cmd = ("--style", style, "render", source, "-o", out)
+                    source.write_text(json.dumps(spec), encoding="utf-8")
+                    result = run(ROUTER, cwd, *cmd)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    original = out.read_bytes()
+                    crossing = dict(spec, edges=[*spec["edges"], {"from": "apply", "to": "refund"}])
+                    source.write_text(json.dumps(crossing), encoding="utf-8")
+                    result = run(ROUTER, cwd, *cmd)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("穿过节点", result.stderr)
+                    self.assertEqual(out.read_bytes(), original)
+                    spec["edges"][0]["label"] = "验收文字" * 150
+                    source.write_text(json.dumps(spec), encoding="utf-8")
+                    result = run(ROUTER, cwd, *cmd)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertRegex(result.stderr, "边标签没有避让空间|edges\\[0\\]\\.label 折算")
+                    self.assertEqual(out.read_bytes(), original)
 
     def test_render_preserves_source_until_successful_finalize(self):
         try:
@@ -150,7 +343,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(set(root.iterdir()), {out, shared, design})
 
-    def test_version_100_verifies_receipts_from_115(self):
+    def test_newer_install_verifies_compatible_receipts(self):
         try:
             draw.find_browser()
         except ValueError:
@@ -167,7 +360,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             def set_version(version):
                 skill.write_text(content.replace(version_line, f'  version: "{version}"'), encoding="utf-8")
 
-            set_version("1.1.5")
+            set_version("1.0.0")
             route = installed / "scripts/route.py"
             diagram = installed / "assets/templates/flow-sequence.json"
             (root / "design.md").write_text("提交申请后受理。", encoding="utf-8")
@@ -182,13 +375,24 @@ class DiagramDeliveryTests(unittest.TestCase):
             deliver_args = ("deliver", diagram, "--contract", contract, "-o", out)
             result = run(route, cwd, *deliver_args, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
-            for receipt in (draw.proof_path(out), out.with_suffix(".png.delivery.json")):
-                self.assertEqual(json.loads(receipt.read_text(encoding="utf-8"))["skill_version"], "1.1.5")
+            receipts = {
+                path: json.loads(path.read_text(encoding="utf-8"))
+                for path in (draw.proof_path(out), out.with_suffix(".png.delivery.json"))
+            }
+            self.assertTrue(all(record["skill_version"] == "1.0.0" for record in receipts.values()))
 
-            set_version("1.0.0")
-            for args in (("render", diagram, "-o", out), deliver_args):
-                result = run(route, cwd, *args, "--verify")
-                self.assertEqual(result.returncode, 0, result.stderr)
+            set_version("2.0.0")
+            verify_args = (("render", diagram, "-o", out), deliver_args)
+            for version in ("1.0.0", "1.1.0", "1.1.5", "1.2.0", "9.9.9"):
+                for path, record in receipts.items():
+                    path.write_text(json.dumps(dict(record, skill_version=version)), encoding="utf-8")
+                for args in verify_args:
+                    with self.subTest(version=version, command=args[0]):
+                        result = run(route, cwd, *args, "--verify")
+                        self.assertEqual(result.returncode, 1 if version == "9.9.9" else 0, result.stderr)
+
+            for path, record in receipts.items():
+                path.write_text(json.dumps(record), encoding="utf-8")
             with out.open("ab") as artifact:
                 artifact.write(b"changed")
             self.assertNotEqual(run(route, cwd, *deliver_args, "--verify").returncode, 0)
@@ -237,8 +441,10 @@ class DiagramDeliveryTests(unittest.TestCase):
             with self.subTest(prompt=prompt):
                 result = run(ROUTER, SKILLS, "--request", prompt, "resolve")
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(json.loads(result.stdout),
-                                 {"format": output, "style": style, "templates": templates})
+                expected = {"format": output, "style": style, "templates": templates}
+                if len(templates) > 1:
+                    expected["multiple"] = True
+                self.assertEqual(json.loads(result.stdout), expected)
 
     def test_lifecycle_views_reject_invalid_scope_association_and_impact(self):
         for name, field, value, diagnostic in (
@@ -559,7 +765,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             ("流程图不配色", {"format":"png", "style":"standard", "templates":["flow-layout"], "monochrome":True}),
             ("画流程图和技术架构图，流程图不配色", {
                 "format":None, "style":None, "templates":["flow-layout","architecture-tech"],
-                "diagrams":[
+                "multiple":True, "diagrams":[
                     {"template":"flow-layout", "format":"png", "style":"standard", "monochrome":True},
                     {"template":"architecture-tech", "format":"png", "style":"standard"},
                 ],
@@ -652,7 +858,7 @@ class DiagramDeliveryTests(unittest.TestCase):
                     result = run(ROUTER, cwd, "render", source, "--format", alias, "-o", target)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     text = target.read_text(encoding="utf-8")
-                    self.assertTrue(text.startswith("flowchart "))
+                    self.assertTrue(text.startswith("%% diagram-studio: business-interaction\nflowchart "))
                     self.assertIn("提交申请", text)
                     self.assertIn("原路退款", text)
                     self.assertEqual(list(Path(cwd).iterdir()), [target])
@@ -737,6 +943,97 @@ class DiagramDeliveryTests(unittest.TestCase):
                          TEMPLATES / "sequence.mmd", "-o", target)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(target.is_file())
+
+    def test_single_output_rejects_multi_diagram_requests(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            source = TEMPLATES / "flow-sequence.json"
+            out = Path(cwd) / "flow.png"
+            for request in ("画流程图和时序图", "画两张流程图", "画流程图，另画流程图",
+                            "画一张流程图和一张流程图", "画一张标准流程图和一张手绘时序图"):
+                with self.subTest(request=request):
+                    plan = run(ROUTER, cwd, "--request", request, "resolve")
+                    self.assertEqual(plan.returncode, 0, plan.stderr)
+                    self.assertIs(json.loads(plan.stdout)["multiple"], True)
+                    for command, flags in (("render", ()), ("deliver", ("--contract", "unused.json"))):
+                        result = run(ROUTER, cwd, "--request", request, command, source, "-o", out, *flags)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("多张图", result.stderr)
+                        self.assertFalse(out.exists())
+
+    def test_requested_kind_is_checked_before_publication_and_again_on_verify(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            root = Path(cwd)
+            cases = (
+                ("技术架构图", "flow-sequence.json", "png"),
+                ("业务架构图", "architecture-tech.json", "png"),
+                ("时序图", "flow-sequence.json", "png"),
+                ("流程图", "sequence.mmd", "png"),
+                ("技术架构图", "sequence.mmd", "mmd"),
+                ("流程图", "architecture-tech.json", "mmd"),
+            )
+            for request, template, suffix in cases:
+                with self.subTest(request=request, source=template, suffix=suffix):
+                    out = root / ("out." + suffix)
+                    fmt = "mermaid" if suffix == "mmd" else "png"
+                    result = run(ROUTER, cwd, "--request", request, "render", TEMPLATES / template,
+                                 "-o", out, "--format", fmt)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("图种与要求不符", result.stderr)
+                    self.assertFalse(out.exists())
+
+            try:
+                draw.find_browser()
+            except ValueError:
+                self.skipTest("未安装浏览器")
+            for request, template, wrong in (
+                ("再画一张流程图", "flow-sequence.json", "时序图"),
+                ("技术架构图", "architecture-tech.json", "应用架构图"),
+                ("时序图", "sequence.mmd", "流程图"),
+            ):
+                with self.subTest(request=request):
+                    png = root / (Path(template).stem + ".png")
+                    args = ("render", TEMPLATES / template, "-o", png)
+                    result = run(ROUTER, cwd, "--request", request, *args, "--keep-receipts")
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    verified = run(ROUTER, cwd, "--request", request, *args, "--verify")
+                    self.assertEqual(verified.returncode, 0, verified.stderr)
+                    rejected = run(ROUTER, cwd, "--request", wrong, *args, "--verify")
+                    self.assertNotEqual(rejected.returncode, 0)
+                    self.assertIn("图种与要求不符", rejected.stderr)
+
+    def test_native_architecture_requires_a_matching_flowchart_declaration(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            source = Path(cwd) / "draft.mmd"
+            out = Path(cwd) / "out.mmd"
+            graph = "flowchart LR\n    subgraph Domain[技术服务]\n        A[网关] --> B[应用]\n    end\n"
+            args = ("--request", "画 Mermaid 技术架构图", "render", source, "-o", out)
+            for declaration in ("", "%% diagram-studio: architecture-business\n"):
+                source.write_text(declaration + graph, encoding="utf-8")
+                result = run(ROUTER, cwd, *args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("图种与要求不符", result.stderr)
+                self.assertFalse(out.exists())
+            source.write_text("%% diagram-studio: architecture-tech\n" + graph, encoding="utf-8")
+            result = run(ROUTER, cwd, *args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            result = run(ROUTER, cwd, "--request", "画 Mermaid 流程图", *args[2:])
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("图种与要求不符", result.stderr)
+            source.write_text("%% diagram-studio: architecture-tech\nsequenceDiagram\nA->>B: 请求\n",
+                              encoding="utf-8")
+            result = run(ROUTER, cwd, *args)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("与语法", result.stderr)
+            result = run(ROUTER, cwd, "--request", args[1], "render",
+                         TEMPLATES / "architecture-tech.json", "-o", source)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(source.read_text(encoding="utf-8").startswith("%% diagram-studio: architecture-tech\n"))
+            result = run(ROUTER, cwd, *args)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_native_mermaid_examples_render_and_publish_svg_preview(self):
         try:

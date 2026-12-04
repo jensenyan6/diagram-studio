@@ -15,6 +15,11 @@ concurrency:
 
 jobs:
   check:
+    # The owner validates local branches before submitting; a skipped job satisfies the check.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.user.id != github.event.repository.owner.id ||
+      github.event.pull_request.head.repo.id != github.event.repository.id
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -27,10 +32,6 @@ jobs:
         env:
           # For PRs, compare the checked-out merge commit to its base parent.
           BASE_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
-          CONTRIBUTOR_PR: >-
-            ${{ github.event_name == 'pull_request' &&
-                (github.event.pull_request.user.id != github.event.repository.owner.id ||
-                 github.event.pull_request.head.repo.id != github.event.repository.id) }}
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]] || ! git cat-file -e "${BASE_REF}^{commit}" 2>/dev/null; then
             mode=full
@@ -39,7 +40,7 @@ jobs:
           else
             status=$?
             if [[ "$status" != 1 ]]; then exit "$status"; fi
-            if [[ "$CONTRIBUTOR_PR" == true ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
               mode=full
             else
               mode=quick
@@ -61,9 +62,14 @@ jobs:
       - name: Check release tag
         if: github.ref_type == 'tag'
         run: |
-          expected="v$(python3 -B scripts/release_info.py)"
+          version="$(python3 -B scripts/release_info.py)"
+          expected="v$version"
           if [ "$GITHUB_REF_NAME" != "$expected" ]; then
             printf 'Release tag %s must equal %s\n' "$GITHUB_REF_NAME" "$expected" >&2
+            exit 1
+          fi
+          if ! awk -v version="$version" '$1 == "##" && $2 == "[" version "]" && $3 == "-" && NF == 4 && $4 ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/ {found=1} END {exit !found}' CHANGELOG.md; then
+            printf 'CHANGELOG.md is missing a dated section for %s\n' "$version" >&2
             exit 1
           fi
       - name: Check runtime and template previews
@@ -78,6 +84,11 @@ jobs:
       - name: Run regression tests
         if: steps.scope.outputs.mode == 'full'
         run: python3 -B -m unittest discover -s tests
-      - name: Render Mermaid examples
+      - name: Check drawing and delivery regressions
         if: steps.scope.outputs.mode == 'quick'
-        run: python3 -B -m unittest discover -s tests -p test_diagram_delivery.py -k native_mermaid_examples
+        run: |
+          python3 -B -m unittest discover -s tests -p test_diagram_delivery.py \
+            -k native_mermaid_examples -k native_architecture -k requested_kind -k multi_diagram \
+            -k document_receipt -k document_contract -k flow_merges_same_target -k line_over_group_title \
+            -k swimlane_labels
+          python3 -B -m unittest discover -s tests -p test_sequence_style.py

@@ -294,12 +294,7 @@
   });
 
   /* 7. 连线 */
-  function edgeLabel(x, y, label, color) {
-    if (!label) return;
-    const tw = measure(label, { size: 12 }) + 10;
-    rect(x - tw / 2, y - 22, tw, 15, { stroke: "none", fill: C.paper });
-    textEl(x, y - 11, label, { size: 12, anchor: "middle", color });
-  }
+  const routes = [];
 
   back.forEach((e, bi) => {
     const a = byId[e.from];
@@ -315,7 +310,7 @@
     polyline(pts, { stroke: C.err, width: 2.4, dash: [6, 4] });
     arrowHead(pts[pts.length - 2], pts[pts.length - 1], { stroke: C.err, width: 2.4 });
     recordArrow(pts, `回退 ${e.from}→${e.to}`);
-    edgeLabel((a.x + corridor) / 2, sy, e.label, C.err);
+    routes.push({pts: pts.map(({x, y}) => [x, y]), e, color: C.err});
   });
 
   const usedMid = {};
@@ -325,9 +320,8 @@
     const acx = a.x + a.w / 2;
     const bcx = b.x + b.w / 2;
     let pts;
-    if (a.li === b.li) {
+    if (a.li === b.li && acx === bcx) {
       pts = [{ x: acx, y: a.y + a.h }, { x: bcx, y: b.y }];
-      if (e.label) edgeLabel(acx + 12, (a.y + a.h + b.y) / 2, e.label, C.muted);
     } else {
       const gapKey = `${a.rank}-${b.rank}`;
       usedMid[gapKey] = (usedMid[gapKey] || 0) + 1;
@@ -336,11 +330,11 @@
         { x: acx, y: a.y + a.h }, { x: acx, y: mid },
         { x: bcx, y: mid }, { x: bcx, y: b.y },
       ];
-      edgeLabel((acx + bcx) / 2, mid, e.label, C.muted);
     }
     polyline(pts, { stroke: C.link, width: 1.8 });
     arrowHead(pts[pts.length - 2], pts[pts.length - 1], { stroke: C.link, width: 1.8 });
     recordArrow(pts, `连线 ${e.from}→${e.to}`);
+    routes.push({pts: pts.map(({x, y}) => [x, y]), e, color: C.muted});
   });
 
   /* 8. 节点 */
@@ -404,6 +398,10 @@
 
   /* 10. 几何自查 */
   const outOf = [];
+  checkSwimlaneRoutes(routes, nodes, message => outOf.push(message));
+  placeEdgeLabels(routes, nodes, (label, {color}) =>
+    textEl(0, 0, label, {size: 12, anchor: "middle", color}),
+  message => outOf.push(message), W, H);
   REG.nodes.forEach((n) => {
     if (n.x < 0 || n.y < 0 || n.x + n.w > W || n.y + n.h > H) {
       outOf.push(`${n.where} 超出画布`);

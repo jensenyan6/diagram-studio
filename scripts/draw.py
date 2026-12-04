@@ -463,7 +463,27 @@ def run_cli(command):
         return 130
 
 
-def main(argv=None):
+def verify_png(source, out, info, *, style, monochrome, only):
+    receipt = proof_path(out)
+    if not receipt.is_file():
+        raise ValueError(f"缺少 PNG 渲染凭据：{receipt}")
+    record = read_json(receipt)
+    if (record.get("version") != 1 or record.get("skill") not in {info["name"], "diagram-person"}
+            or record.get("skill_version") not in {info["version"], "1.0.0", "1.1.0", "1.1.1", "1.1.3", "1.1.5", "1.2.0"}
+            or record.get("style") != style
+            or record.get("monochrome", False) != monochrome
+            or (monochrome and record.get("color_mode") != "line-art")
+            or record.get("checks") != "passed" or record.get("block") != only
+            or record.get("input_sha256") != sha(source) or record.get("png_sha256") != sha(out)):
+        raise ValueError("源码或 PNG 与检查凭据不一致")
+    if record.get("repairs"):
+        _, expected = repair_endpoints(read_json(source))
+        if expected != record["repairs"]:
+            raise ValueError("自动修复记录与源文件不一致")
+    return record
+
+
+def main(argv=None, *, expected=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--style", choices=("standard", "hand"), default="standard")
@@ -481,22 +501,17 @@ def main(argv=None):
         if args.finalize:
             check_finalize(args.source)
         info = metadata()
+        original_hash = sha(source)
+        if expected is not None:
+            from mermaid_output import check_source_kind
+
+            check_source_kind(source, args.only, expected)
         if args.verify:
             if not proof_path(out).is_file():
                 raise ValueError("缺少渲染凭据，请先使用 --keep-receipts 出图")
-            record = read_json(proof_path(out))
-            if (record.get("version") != 1 or record.get("skill") not in {info["name"], "diagram-person"}
-                    or record.get("skill_version") not in {info["version"], "1.1.1", "1.1.3", "1.1.5"}
-                    or record.get("style") != args.style
-                    or record.get("monochrome", False) != args.monochrome
-                    or (args.monochrome and record.get("color_mode") != "line-art")
-                    or record.get("checks") != "passed" or record.get("block") != args.only
-                    or record.get("input_sha256") != sha(source) or record.get("png_sha256") != sha(out)):
-                raise ValueError("源码或 PNG 与检查凭据不一致")
-            if record.get("repairs"):
-                _, expected = repair_endpoints(read_json(source))
-                if expected != record["repairs"]:
-                    raise ValueError("自动修复记录与源文件不一致")
+            record = verify_png(source, out, info, style=args.style, monochrome=args.monochrome, only=args.only)
+            if record["input_sha256"] != original_hash:
+                raise ValueError("验收期间源码已变化，请重新运行")
             if record["skill_version"] == info["version"]:
                 print("渲染凭据通过")
             else:
@@ -507,7 +522,6 @@ def main(argv=None):
         if args.only is not None and (args.only < 1 or source.suffix.lower() != ".md"):
             raise ValueError("--only 只用于 Markdown，且必须为正整数")
         check_sidecars(out, source)
-        original_hash = sha(source)
         spec = read_json(source) if source.suffix.lower() == ".json" else None
         out.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".diagram-", dir=out.parent) as path:

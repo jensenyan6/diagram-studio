@@ -28,9 +28,9 @@ PNG 和 Mermaid 都先从用户要求和已有材料确认图要回答的问题�
 
 用 `python3 scripts/route.py` 运行下列子命令，也可指定脚本绝对路径。
 
-1. 图种明确时直接 `scaffold <模板> -o <图源>`。图种不明确、有别名或同时要求多图时，用 `--request "<原始要求>" resolve`。依照 `diagrams` 分别出图。
+1. 图种明确时直接 `scaffold <模板> -o <图源>`。图种不明确、有别名或同时要求多图时，用 `--request "<原始要求>" resolve`。返回 `multiple: true` 时，按要求的张数和 `diagrams` 或 `templates` 拆成单图，逐张出图和验收。
 2. 只读取选中的模板。已有图源可直接修改。需要选图时读 [路由表](references/routing.md)，按研发阶段选图时读 [生命周期选图](references/lifecycle.md)。字段或样式有疑问时只读对应规范：[流程](references/flowchart-rules.md)、[架构与交互](references/architecture-rules.md)、[ER](references/entity-relationship.md)、[字段与配色](references/semantic-colors.md)。流程 PNG 用 JSON，明确起点、终点、分支和真实回退目标。
-3. 单张 PNG 用 `render <图源> -o <成图>`。文档的 PNG 配图用 `deliver <图源> --contract - -o <成图>` 并从标准输入提供验收清单，只读 [交付清单说明](references/document-delivery.md) 里对应图种的字段。试稿输出到当次专用临时目录。
+3. 将这张图的要求作为 `--request "<单图要求>"` 放在子命令前。单张 PNG 用 `render <图源> -o <成图>`。文档配图用 `deliver <图源> --contract - -o <成图>` 从标准输入提供 [验收清单](references/document-delivery.md)，按图种核对正文明确的审批、回退、互斥和禁用连线。试稿通过当次专用临时目录管理。复核时沿用原请求和选项，再加 `--verify`。
 
 PNG 默认采用标准风格。模板配色供参考，架构图按分层和职责选色，流程图按路径和状态选色，优先遵循用户指定的配色。说「流程图不配色」等指令时，只对指定图种使用白底、深色文字和线条的黑白线稿 PNG，所有色块用白底，也可显式加 `--monochrome`。选手绘时在子命令前加 `--style hand`。Markdown 默认引用 PNG，图名放在正文。
 

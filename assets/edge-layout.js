@@ -39,7 +39,20 @@ function edgeLabelMove(node, before, after) {
   node.setAttribute("y", Number(node.getAttribute("y")) + after.y - before.y);
 }
 
-function placeInteractionLabels(entries, nodes, makeLabel, warn, width, height) {
+function checkSwimlaneRoutes(entries, nodes, warn) {
+  for (const {pts, e} of entries) {
+    const segments = edgeSegments(pts);
+    for (const n of nodes) {
+      // Allow endpoints to touch node borders, but never run through the interior.
+      const interior = {x: n.x + 2, y: n.y + 2, w: n.w - 4, h: n.h - 4};
+      if (segments.some(segment => segmentGap(segment, interior) === 0)) {
+        warn(`泳道连线 ${e.from}→${e.to} 穿过节点「${n.title}」，请拉开节点或拆分流程`);
+      }
+    }
+  }
+}
+
+function placeEdgeLabels(entries, nodes, makeLabel, warn, width, height) {
   const lines = entries.flatMap(({pts}) => edgeSegments(pts));
   const arrowheads = entries.flatMap(({pts,e})=>[
     edgeArrowBox(pts[pts.length-1],pts[pts.length-2]),
@@ -48,9 +61,10 @@ function placeInteractionLabels(entries, nodes, makeLabel, warn, width, height) 
   const labels = [];
   const hits = (a,b) => a.x < b.x+b.w+2 && a.x+a.w+2 > b.x
     && a.y < b.y+b.h+2 && a.y+a.h+2 > b.y;
-  for (const {pts, e} of entries) {
+  for (const entry of entries) {
+    const {pts, e} = entry;
     if (!e.label) continue;
-    const node = makeLabel(e.label);
+    const node = makeLabel(e.label, entry);
     const box = edgeLabelBox(node);
     const chosen = edgeLabelSlots(edgeSegments(pts).sort((a,b) =>
       (b.x2-b.x1+b.y2-b.y1)-(a.x2-a.x1+a.y2-a.y1)), box)

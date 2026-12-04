@@ -467,7 +467,7 @@ def build_html(spec, out_html):
     line_art = "true" if os.environ.get("DIAGRAM_STUDIO_LINE_ART") == "1" else "false"
     text = text.replace("</head>", f'<script src="{frame_js}" data-line-art="{line_art}"></script></head>')
     edge_js = (PACKAGE / "assets/edge-layout.js").as_uri()
-    if spec.get("type") == "interaction":
+    if spec.get("type") in ("interaction", "swimlane"):
         text = text.replace("</head>", f'<script src="{edge_js}"></script></head>')
     text = text.replace("__TITLE__", html.escape(spec.get("title", "diagram")))
     text = text.replace("__FONT_CSS__", font_css())

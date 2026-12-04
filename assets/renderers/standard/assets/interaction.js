@@ -312,7 +312,7 @@
     return x2 > box.x + inset && x1 < box.x + box.w - inset
         && y2 > box.y + inset && y1 < box.y + box.h - inset;
   }
-  placeInteractionLabels(drawn, nodes,
+  placeEdgeLabels(drawn, nodes,
     label => text(0, 0, label, {size: 12, color: T.muted, anchor: "middle"}), warn, W, H);
   for (let i = 0; i < drawn.length; i++) {
     for (let j = i + 1; j < drawn.length; j++) {
