@@ -36,17 +36,21 @@ The PNG examples use Chinese labels. The Mermaid example below uses English labe
 | --- | --- |
 | <img src="assets/templates/entity-relationship.standard.png" width="420" alt="Entity relationships"> | <img src="assets/templates/change-impact.standard.png" width="420" alt="Change impact"> |
 
+### Standard and hand-drawn styles
+
+Both styles use the same source. Use the standard style for formal documentation and the hand-drawn style for sketches, whiteboards, and discussion drafts.
+
+#### Order fulfillment system interactions
+
+Once inventory is reserved, the order management system sends a dispatch order to the warehouse. The carrier reports deliveries and exceptions to the transport management system, which publishes updates to the order management system through an event bus. Solid arrows show direct exchanges. Dashed purple arrows show asynchronous fulfillment events. [Editable JSON source](assets/examples/order-fulfillment-interaction.json)
+
+<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="680" alt="Order fulfillment system interaction diagram showing inventory reservation, warehouse and transport handoffs, and fulfillment status updates"></a>
+
 | Template | Standard PNG | Hand-drawn PNG |
 | --- | --- | --- |
 | Technical architecture | <img src="assets/templates/architecture-tech.standard.png" width="300" alt="Technical architecture in the standard style"> | <img src="assets/templates/architecture-tech.hand.png" width="300" alt="Technical architecture in the hand-drawn style"> |
 | Branching workflow | <img src="assets/templates/flow-layout.standard.png" width="300" alt="Branching workflow in the standard style"> | <img src="assets/templates/flow-layout.hand.png" width="300" alt="Branching workflow in the hand-drawn style"> |
 | Sequence diagram | <img src="assets/templates/sequence.standard.png" width="300" alt="Sequence diagram in the standard style"> | <img src="assets/templates/sequence.hand.png" width="300" alt="Sequence diagram in the hand-drawn style"> |
-
-### Order fulfillment system interactions
-
-Once inventory is reserved, the order management system sends a dispatch order to the warehouse. The carrier reports deliveries and exceptions to the transport management system, which publishes updates to the order management system through an event bus. Solid arrows show direct exchanges. Dashed purple arrows show asynchronous fulfillment events. [Editable JSON source](assets/examples/order-fulfillment-interaction.json)
-
-<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="680" alt="Order fulfillment system interaction diagram showing inventory reservation, warehouse and transport handoffs, and fulfillment status updates"></a>
 
 ## Mermaid source and preview
 
