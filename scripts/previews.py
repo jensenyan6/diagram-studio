@@ -66,7 +66,7 @@ def render_previews(folder, *, include_monochrome=False):
     for source, style, name, flags in inputs:
         command = [sys.executable, str(route), "--style", style, "render", str(source),
                    "-o", str(folder / name), *flags]
-        subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([*command, "--keep-receipts"], check=True, stdout=subprocess.DEVNULL)
         subprocess.run([*command, "--verify"], check=True, stdout=subprocess.DEVNULL)
     return len(inputs)
 

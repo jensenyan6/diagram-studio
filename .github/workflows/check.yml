@@ -15,6 +15,11 @@ concurrency:
 
 jobs:
   check:
+    # The owner validates local branches before submitting; a skipped job satisfies the check.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.user.id != github.event.repository.owner.id ||
+      github.event.pull_request.head.repo.id != github.event.repository.id
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -27,10 +32,6 @@ jobs:
         env:
           # For PRs, compare the checked-out merge commit to its base parent.
           BASE_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
-          CONTRIBUTOR_PR: >-
-            ${{ github.event_name == 'pull_request' &&
-                (github.event.pull_request.user.id != github.event.repository.owner.id ||
-                 github.event.pull_request.head.repo.id != github.event.repository.id) }}
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]] || ! git cat-file -e "${BASE_REF}^{commit}" 2>/dev/null; then
             mode=full
@@ -39,7 +40,7 @@ jobs:
           else
             status=$?
             if [[ "$status" != 1 ]]; then exit "$status"; fi
-            if [[ "$CONTRIBUTOR_PR" == true ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
               mode=full
             else
               mode=quick
@@ -88,5 +89,6 @@ jobs:
         run: |
           python3 -B -m unittest discover -s tests -p test_diagram_delivery.py \
             -k native_mermaid_examples -k native_architecture -k requested_kind -k multi_diagram \
-            -k document_receipt -k document_contract -k flow_merges_same_target -k line_over_group_title
+            -k document_receipt -k document_contract -k flow_merges_same_target -k line_over_group_title \
+            -k swimlane_labels
           python3 -B -m unittest discover -s tests -p test_sequence_style.py

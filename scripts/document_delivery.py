@@ -6,7 +6,8 @@ import subprocess
 import sys
 import tempfile
 
-from draw import LIFECYCLE_VIEWS, metadata, read_json, sha, proof_path, verify_png
+from draw import (LIFECYCLE_VIEWS, check_finalize, check_sidecars, delivery_path,
+                  metadata, proof_path, read_json, sha, verify_png)
 from mermaid_output import convert, require_kind
 
 ARCHITECTURES = {"functional", "business", "application", "tech", "data", "deploy", "business-interaction", "service-interaction"}
@@ -187,7 +188,7 @@ def graph_rules(source, contract, kind):
         flow_contract(spec, contract, nodes, edges)
 
 
-def contract_state(source, spec_path, only):
+def contract_state(source, spec_path, only, reference_root):
     digest = sha(spec_path)
     contract = read_json(spec_path)
     kind = contract["kind"]
@@ -205,7 +206,7 @@ def contract_state(source, spec_path, only):
     if unknown:
         raise ValueError(f"未知交付字段：{'、'.join(sorted(unknown))}")
     for reference in items(contract, "references", required=True):
-        path = spec_path.parent / reference["file"]
+        path = reference_root / reference["file"]
         if fragment(reference) not in path.read_text(encoding="utf-8"):
             raise ValueError(f"正文引用已变更或找不到：{reference['file']} · {fragment(reference)}")
     if kind == "sequence":
@@ -232,18 +233,35 @@ def contract_state(source, spec_path, only):
 
 
 def deliver(args, plan, entry, *, expected=None):
-    source, out, spec = (p.resolve() for p in (args.source, args.out, args.contract))
+    if args.contract == Path("-"):
+        if args.keep_receipts or args.verify:
+            raise ValueError("留档或复核需要使用可保留的清单文件")
+        with tempfile.TemporaryDirectory(prefix="diagram-contract-") as folder:
+            spec = Path(folder) / "contract.json"
+            spec.write_text(sys.stdin.read(), encoding="utf-8")
+            deliver_contract(args, plan, entry, spec, Path.cwd(), expected)
+        return
+    spec = args.contract.resolve()
+    deliver_contract(args, plan, entry, spec, spec.parent, expected)
+
+
+def deliver_contract(args, plan, entry, spec, reference_root, expected):
+    source, out = args.source.resolve(), args.out.resolve()
     fmt = plan["format"]
-    if source == out or spec == out or out.suffix.lower() != (".png" if fmt == "png" else ".mmd"):
+    if len({source, out, spec}) != 3 or out.suffix.lower() != (".png" if fmt == "png" else ".mmd"):
         raise ValueError("请用独立输出文件，PNG 使用 .png，Mermaid 使用 .mmd")
+    if args.finalize:
+        if fmt != "png":
+            raise ValueError("--finalize 只用于 PNG")
+        check_finalize(args.source)
     if args.only is not None and (args.only < 1 or source.suffix.lower() != ".md"):
         raise ValueError("--only 仅用于 Markdown 且需为正整数")
     source_hash = sha(source)
-    kind, contract_hash = contract_state(source, spec, args.only)
+    kind, contract_hash = contract_state(source, spec, args.only, reference_root)
     require_kind(expected, kind)
     if sha(source) != source_hash:
         raise ValueError("检查期间源码已变更")
-    receipt = out.with_suffix(out.suffix + ".delivery.json")
+    receipt = delivery_path(out)
     info = metadata()
     record = {"version": 1, "skill_version": info["version"],
               "kind": kind, "format": fmt, "style": plan["style"],
@@ -253,6 +271,8 @@ def deliver(args, plan, entry, *, expected=None):
     if plan.get("monochrome"):
         record.update(monochrome=True, color_mode="line-art")
     if args.verify:
+        if not receipt.is_file():
+            raise ValueError("缺少交付凭据，请先使用 --keep-receipts 出图")
         existing = read_json(receipt)
         version = existing.get("skill_version")
         if version not in {record["skill_version"], "1.0.0", "1.1.0", "1.1.3", "1.1.5", "1.2.0"} or existing != dict(
@@ -266,6 +286,7 @@ def deliver(args, plan, entry, *, expected=None):
                 raise ValueError("PNG 渲染凭据和文档交付凭据不一致")
         print("图种、正文约束与产物凭据通过")
         return
+    check_sidecars(out, source, spec)
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".delivery-", dir=out.parent) as folder:
         product = Path(folder) / out.name
@@ -277,14 +298,28 @@ def deliver(args, plan, entry, *, expected=None):
             cmd.extend(("--only", str(args.only)))
         if plan.get("monochrome"):
             cmd.append("--monochrome")
+        if args.keep_receipts and fmt == "png":
+            cmd.append("--keep-receipts")
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
-        if sha(source) != record["source_sha256"] or contract_state(source, spec, args.only) != (kind, contract_hash):
+        if sha(source) != source_hash or contract_state(source, spec, args.only, reference_root) != (kind, contract_hash):
             raise ValueError("渲染期间源码或正文约束已变更")
-        pending = Path(folder) / receipt.name
-        pending.write_text(json.dumps(dict(record, artifact_sha256=sha(product)), ensure_ascii=False, indent=2) + "\n",
-                           encoding="utf-8")
+        if args.keep_receipts:
+            pending = Path(folder) / receipt.name
+            pending.write_text(json.dumps(dict(record, artifact_sha256=sha(product)), ensure_ascii=False, indent=2) + "\n",
+                               encoding="utf-8")
         product.replace(out)
-        if fmt == "png":
-            proof_path(product).replace(proof_path(out))
-        pending.replace(receipt)
-    print(f"文档配图：{out}\n交付凭据：{receipt}")
+        if args.keep_receipts:
+            if fmt == "png":
+                proof_path(product).replace(proof_path(out))
+            pending.replace(receipt)
+        else:
+            receipt.unlink(missing_ok=True)
+            if fmt == "png":
+                proof_path(out).unlink(missing_ok=True)
+            if spec == out.with_suffix(".contract.json") and not args.contract.is_symlink():
+                spec.unlink()
+            if args.finalize:
+                source.unlink()
+    print(f"文档配图：{out}")
+    if args.keep_receipts:
+        print(f"交付凭据：{receipt}")

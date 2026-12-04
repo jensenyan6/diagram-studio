@@ -123,8 +123,10 @@ def build_html(spec, out_html):
     spec_json = json.dumps(spec, ensure_ascii=False, indent=2).replace("</", "<\\/")
     text = TEMPLATE.read_text(encoding="utf-8")
     frame_js = (SKILL.parents[2] / "assets/frame.js").as_uri()
+    edge_js = (SKILL.parents[2] / "assets/edge-layout.js").as_uri()
     line_art = "true" if os.environ.get("DIAGRAM_STUDIO_LINE_ART") == "1" else "false"
-    text = text.replace("</head>", f'<script src="{frame_js}" data-line-art="{line_art}"></script></head>')
+    text = text.replace("</head>", f'<script src="{frame_js}" data-line-art="{line_art}"></script>'
+                        f'<script src="{edge_js}"></script></head>')
     text = text.replace("__TITLE__", html.escape(spec.get("title", "swimlane")))
     text = text.replace("__SPEC__", spec_json)
     text = text.replace("__SWIM_JS__", SWIM_JS.as_uri())
@@ -200,6 +202,8 @@ def main():
         warns = report.get("warnings") or []
         for w in warns:
             print("WARN  [几何] %s" % w, file=sys.stderr)
+        if warns:
+            return 1
         size = (report.get("stats") or {}).get("canvas") or [1200, 800]
         outer = report.get("outer") or []
         if len(outer) == 2:

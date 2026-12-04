@@ -22,9 +22,9 @@ def read_template(name):
     return json.loads((TEMPLATES / (name + ".json")).read_text(encoding="utf-8"))
 
 
-def run(script, cwd, *args):
+def run(script, cwd, *args, stdin=None):
     return subprocess.run([sys.executable, str(script), *map(str, args)], cwd=cwd,
-                          capture_output=True, text=True, encoding="utf-8")
+                          input=stdin, capture_output=True, text=True, encoding="utf-8")
 
 
 sys.path.insert(0, str(SKILLS / "scripts"))
@@ -91,7 +91,7 @@ class DiagramDeliveryTests(unittest.TestCase):
                     source.write_text(json.dumps(flow), encoding="utf-8")
                     policy = dict(rules, kind="flow", references=[{"file": "design.md", "contains": paragraph}])
                     contract.write_text(json.dumps(policy), encoding="utf-8")
-                    result = run(ROUTER, cwd, *args)
+                    result = run(ROUTER, cwd, *args, "--keep-receipts")
                     self.assertEqual(result.returncode, 0, result.stderr)
                     verified = run(ROUTER, cwd, *args, "--verify")
                     self.assertEqual(verified.returncode, 0, verified.stderr)
@@ -140,7 +140,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             args = ("--request", "画业务交互图", "deliver", source, "--contract", contract, "-o", out)
             contract.write_text(json.dumps(policy), encoding="utf-8")
             source.write_text(json.dumps(graph), encoding="utf-8")
-            result = run(ROUTER, cwd, *args)
+            result = run(ROUTER, cwd, *args, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             verified = run(ROUTER, cwd, *args, "--verify")
             self.assertEqual(verified.returncode, 0, verified.stderr)
@@ -186,7 +186,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             prefix = "sequenceDiagram\nui->>api: 提交\nui->>ui: 提示释放冻结说明\n"
             valid = "alt 成功\napi->>quota: 核销冻结\nelse 失败\napi--)quota: 释放冻结\nend\n"
             source.write_text(prefix + valid, encoding="utf-8")
-            result = run(ROUTER, cwd, *args)
+            result = run(ROUTER, cwd, *args, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             verified = run(ROUTER, cwd, *args, "--verify")
             self.assertEqual(verified.returncode, 0, verified.stderr)
@@ -224,7 +224,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             for fmt, suffix in (("png", ".png"), ("mermaid", ".mmd")):
                 out = root / ("out" + suffix)
                 args = ("deliver", source, "--contract", contract, "-o", out, "--format", fmt)
-                result = run(ROUTER, cwd, *args)
+                result = run(ROUTER, cwd, *args, "--keep-receipts")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(run(ROUTER, cwd, *args, "--verify").returncode, 0)
                 if fmt == "png":
@@ -250,6 +250,98 @@ class DiagramDeliveryTests(unittest.TestCase):
                 design.write_text("提交申请后受理。", encoding="utf-8")
                 out.write_bytes(b"changed")
                 self.assertIn("凭据不匹配", run(ROUTER, cwd, *args, "--verify").stderr)
+
+    def test_swimlane_labels_are_placed_or_publication_is_blocked(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            root = Path(cwd)
+            source, out = root / "lane.json", root / "lane.png"
+            for style in ("standard", "hand"):
+                with self.subTest(style=style):
+                    spec = read_template("swimlane")
+                    for edge in spec["edges"]:
+                        edge["label"] = "提交交接记录"
+                    cmd = ("--style", style, "render", source, "-o", out)
+                    source.write_text(json.dumps(spec), encoding="utf-8")
+                    result = run(ROUTER, cwd, *cmd)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    original = out.read_bytes()
+                    crossing = dict(spec, edges=[*spec["edges"], {"from": "apply", "to": "refund"}])
+                    source.write_text(json.dumps(crossing), encoding="utf-8")
+                    result = run(ROUTER, cwd, *cmd)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("穿过节点", result.stderr)
+                    self.assertEqual(out.read_bytes(), original)
+                    spec["edges"][0]["label"] = "验收文字" * 150
+                    source.write_text(json.dumps(spec), encoding="utf-8")
+                    result = run(ROUTER, cwd, *cmd)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertRegex(result.stderr, "边标签没有避让空间|edges\\[0\\]\\.label 折算")
+                    self.assertEqual(out.read_bytes(), original)
+
+    def test_render_preserves_source_until_successful_finalize(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            root = Path(cwd)
+            source, out = root / "flow.json", root / "flow.png"
+            shutil.copyfile(TEMPLATES / "flow-sequence.json", source)
+            cmd = ("render", source, "-o", out)
+            result = run(ROUTER, cwd, *cmd)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(set(root.iterdir()), {source, out})
+            result = run(ROUTER, cwd, *cmd, "--keep-receipts")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            before = out.read_bytes()
+            original = source.read_bytes()
+            source.write_text("{}", encoding="utf-8")
+            result = run(ROUTER, cwd, *cmd, "--finalize")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(source.read_text(encoding="utf-8"), "{}")
+            self.assertEqual(out.read_bytes(), before)
+            self.assertTrue(draw.proof_path(out).is_file())
+            source.write_bytes(original)
+            result = run(ROUTER, cwd, *cmd, "--finalize")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(set(root.iterdir()), {out})
+
+    def test_deliver_cleans_only_its_contract_and_receipts(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            root = Path(cwd)
+            source, out = root / "flow.json", root / "flow.png"
+            owned = root / "flow.contract.json"
+            shared = root / "shared.json"
+            design = root / "design.md"
+            design.write_text("提交申请后受理。", encoding="utf-8")
+            shutil.copyfile(TEMPLATES / "flow-sequence.json", source)
+            payload = json.dumps({"kind": "flow", "nodes": ["apply", "accept"],
+                "references": [{"file": design.name, "contains": "提交申请后受理"}],
+                "connections": [{"from": "apply", "to": "accept"}]}, ensure_ascii=False)
+            owned.write_text(payload, encoding="utf-8")
+            shared.write_text(payload, encoding="utf-8")
+            cmd = ("deliver", source, "-o", out, "--contract")
+            result = run(ROUTER, cwd, *cmd, owned, "--keep-receipts")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(owned.is_file())
+            self.assertTrue(draw.delivery_path(out).is_file())
+            result = run(ROUTER, cwd, *cmd, owned)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(set(root.iterdir()), {source, out, shared, design})
+            result = run(ROUTER, cwd, *cmd, shared)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(set(root.iterdir()), {source, out, shared, design})
+            result = run(ROUTER, cwd, *cmd, "-", "--finalize", stdin=payload)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(set(root.iterdir()), {out, shared, design})
 
     def test_newer_install_verifies_compatible_receipts(self):
         try:
@@ -281,7 +373,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             }), encoding="utf-8")
             out = root / "out.png"
             deliver_args = ("deliver", diagram, "--contract", contract, "-o", out)
-            result = run(route, cwd, *deliver_args)
+            result = run(route, cwd, *deliver_args, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             receipts = {
                 path: json.loads(path.read_text(encoding="utf-8"))
@@ -427,7 +519,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             source.write_text(json.dumps(dict(type="flow-view", perspective="business", nodes=nodes,
                                               edges=edges, entrypoints=["D"], terminals=["E","F"]), ensure_ascii=False))
             cmd = ("render", source, "-o", out)
-            result = run(ROUTER, cwd, *cmd)
+            result = run(ROUTER, cwd, *cmd, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(draw.read_json(draw.proof_path(out))["alignment_repairs"], [
                 {"node":"P","axis":"y","before":81,"after":100},
@@ -462,7 +554,7 @@ class DiagramDeliveryTests(unittest.TestCase):
                          "label": "结果", "labelAt": [137,244], "style": "normal"},
                     ]
                     source.write_text(json.dumps(dict(view, nodes=nodes, edges=edges)), encoding="utf-8")
-                    result = run(ROUTER, cwd, "render", source, "-o", target)
+                    result = run(ROUTER, cwd, "render", source, "-o", target, "--keep-receipts")
                     self.assertEqual(result.returncode, 0, result.stderr)
                     receipt = draw.read_json(draw.proof_path(target))
                     self.assertEqual(receipt["alignment_repairs"], [
@@ -473,7 +565,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             edges[0]["points"] = [[96,90],[96,150]]
             edges[1]["keepBends"] = True
             source.write_text(json.dumps(dict(views[-1], nodes=nodes, edges=edges)), encoding="utf-8")
-            result = run(ROUTER, cwd, "render", source, "-o", target)
+            result = run(ROUTER, cwd, "render", source, "-o", target, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             receipt = draw.read_json(draw.proof_path(target))
             self.assertNotIn("alignment_repairs", receipt)
@@ -500,7 +592,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             rejected = run(ROUTER, cwd, *cmd, "--no-repair")
             self.assertIn("节点间距太小", rejected.stderr)
             self.assertFalse(out.exists())
-            result = run(ROUTER, cwd, *cmd)
+            result = run(ROUTER, cwd, *cmd, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             changes = draw.read_json(draw.proof_path(out))["spacing_repairs"]
             self.assertEqual((changes[0]["gapBefore"], changes[0]["gapAfter"]), (8, 28))
@@ -536,14 +628,14 @@ class DiagramDeliveryTests(unittest.TestCase):
             source, target = (Path(cwd) / name for name in ("flow.json", "out.png"))
             data = read_template("flow-layout")
             source.write_text(json.dumps(data), encoding="utf-8")
-            result = run(ROUTER, cwd, "render", source, "-o", target)
+            result = run(ROUTER, cwd, "render", source, "-o", target, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(draw.read_json(draw.proof_path(target))["merges"], [
                 {"to": "done", "edges": [9, 10], "join": [410, 607], "tip": [410, 645]},
             ])
             data["edges"][-1]["keepBends"] = True
             source.write_text(json.dumps(data), encoding="utf-8")
-            result = run(ROUTER, cwd, "render", source, "-o", target)
+            result = run(ROUTER, cwd, "render", source, "-o", target, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn("merges", draw.read_json(draw.proof_path(target)))
 
@@ -638,7 +730,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             result = run(ROUTER, cwd, *command, "--no-repair")
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(target.exists())
-            result = run(ROUTER, cwd, *command)
+            result = run(ROUTER, cwd, *command, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             evidence = draw.read_json(draw.proof_path(target))
             self.assertEqual(evidence["repairs"][0]["endpoint"], "from")
@@ -662,7 +754,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             cmd = ("render", source, "-o", target)
             rejected = run(ROUTER, cwd, *cmd, "--no-repair")
             self.assertIn("压住连线", rejected.stderr)
-            repaired = run(ROUTER, cwd, *cmd)
+            repaired = run(ROUTER, cwd, *cmd, "--keep-receipts")
             self.assertEqual(repaired.returncode, 0, repaired.stderr)
             receipt = draw.read_json(draw.proof_path(target))
             self.assertEqual(receipt["route_repairs"][0]["after"], [[203, 182], [241, 182]])
@@ -693,7 +785,7 @@ class DiagramDeliveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cwd:
             out = Path(cwd) / "mono.png"
             cmd = ("render", TEMPLATES / "architecture-tech.json", "-o", out)
-            result = run(ROUTER, cwd, "--request", "技术架构图不配色", *cmd)
+            result = run(ROUTER, cwd, "--request", "技术架构图不配色", *cmd, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(draw.read_json(draw.proof_path(out))["monochrome"])
             self.assertEqual(run(ROUTER, cwd, *cmd, "--monochrome", "--verify").returncode, 0)
@@ -901,7 +993,7 @@ class DiagramDeliveryTests(unittest.TestCase):
                 with self.subTest(request=request):
                     png = root / (Path(template).stem + ".png")
                     args = ("render", TEMPLATES / template, "-o", png)
-                    result = run(ROUTER, cwd, "--request", request, *args)
+                    result = run(ROUTER, cwd, "--request", request, *args, "--keep-receipts")
                     self.assertEqual(result.returncode, 0, result.stderr)
                     verified = run(ROUTER, cwd, "--request", request, *args, "--verify")
                     self.assertEqual(verified.returncode, 0, verified.stderr)
@@ -986,7 +1078,7 @@ class DiagramDeliveryTests(unittest.TestCase):
                 f"{fence}mermaid\nflowchart LR\nA[有待处理的旧图]\n{fence}\n\n"
                 f"{fence}mermaid\n{sequence}\n{fence}\n", encoding="utf-8")
             cmd = ("render", source, "--only", "2", "-o", target)
-            result = run(ROUTER, cwd, *cmd)
+            result = run(ROUTER, cwd, *cmd, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(run(ROUTER, cwd, *cmd, "--verify").returncode, 0)
 
@@ -1086,7 +1178,7 @@ class DiagramDeliveryTests(unittest.TestCase):
             source.write_text(json.dumps(data), encoding="utf-8")
             result = run(ROUTER, cwd, *command, "--no-repair")
             self.assertIn("与标题底色对比度不足", result.stderr)
-            result = run(ROUTER, cwd, *command)
+            result = run(ROUTER, cwd, *command, "--keep-receipts")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(draw.read_json(draw.proof_path(out))["label_repairs"])
 
@@ -1115,7 +1207,7 @@ class DiagramDeliveryTests(unittest.TestCase):
                     scaffold = run(ROUTER, cwd, "scaffold", "flow-sequence", "-o", source)
                     self.assertEqual(scaffold.returncode, 0, scaffold.stderr)
                     command = ("--style", style, "render", source, "-o", output)
-                    result = run(ROUTER, cwd, *command)
+                    result = run(ROUTER, cwd, *command, "--keep-receipts")
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertIn("外框四边 24 px", result.stdout)
                     verify = run(ROUTER, cwd, *command, "--verify")

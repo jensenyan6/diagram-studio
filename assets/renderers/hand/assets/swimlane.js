@@ -217,14 +217,7 @@
     recordArrow(pts.map((p) => [p.x, p.y]), opts.where || "连线");
   }
 
-  function edgeLabel(x, y, text, color) {
-    if (!text) return;
-    const tw = measure(text, { size: 12, font: MONO }) + 12;
-    canvas.appendChild(rc.rectangle(x - tw / 2, y - 24, tw, 16, {
-      stroke: "none", fill: paper, roughness: 0.2,
-    }));
-    textEl(x, y - 12, text, { size: 12, anchor: "middle", font: MONO, color });
-  }
+  const routes = [];
 
   back.forEach((e, bi) => {
     const a = byId[e.from];
@@ -246,7 +239,7 @@
       color: C.err, width: 2.2, dash: [7, 5], seed: 61 + bi,
       where: `回退 ${e.from}→${e.to}`,
     });
-    edgeLabel((a.x + corridor) / 2, sy, e.label, C.err);
+    routes.push({pts: pts.map(({x, y}) => [x, y]), e, color: C.err});
   });
 
   fwd.forEach((e, fi) => {
@@ -255,9 +248,8 @@
     const acx = a.x + a.w / 2;
     const bcx = b.x + b.w / 2;
     let pts;
-    if (a.li === b.li) {
+    if (a.li === b.li && acx === bcx) {
       pts = [{ x: acx, y: a.y + a.h }, { x: bcx, y: b.y }];
-      if (e.label) edgeLabel(acx + 12, (a.y + a.h + b.y) / 2, e.label, C.muted);
     } else {
       const gapKey = `${a.rank}-${b.rank}`;
       usedMid[gapKey] = (usedMid[gapKey] || 0) + 1;
@@ -268,12 +260,12 @@
         { x: bcx, y: mid },
         { x: bcx, y: b.y },
       ];
-      edgeLabel((acx + bcx) / 2, mid, e.label, C.muted);
     }
     polyArrow(pts, {
       color: C.link, width: 1.8, seed: 41 + fi,
       where: `连线 ${e.from}→${e.to}`,
     });
+    routes.push({pts: pts.map(({x, y}) => [x, y]), e, color: C.muted});
   });
 
   /* ---------- 8. 节点 ---------- */
@@ -340,5 +332,9 @@
     }
   }
 
+  checkSwimlaneRoutes(routes, nodes, message => REG.warns.push(message));
+  placeEdgeLabels(routes, nodes, (label, {color}) =>
+    textEl(0, 0, label, {size: 12, anchor: "middle", font: MONO, color}),
+  message => REG.warns.push(message), W, H);
   runChecks({ ...spec, width: W, height: H });
 })();

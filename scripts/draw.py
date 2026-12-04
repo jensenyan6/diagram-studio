@@ -34,6 +34,29 @@ def proof_path(path):
     return path.with_suffix(path.suffix + ".evidence.json")
 
 
+def delivery_path(path):
+    return path.with_suffix(path.suffix + ".delivery.json")
+
+
+def retention_options(parser):
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify", action="store_true", help="复核已有凭据")
+    mode.add_argument("--keep-receipts", action="store_true", help="保留凭据供后续复核")
+    mode.add_argument("--finalize", action="store_true", help="验收并发布 PNG 后删除指定的单图源文件")
+
+
+def check_finalize(path):
+    if (path.is_symlink() or path.suffix.lower() not in (".json", ".mmd")
+            or path.resolve().is_relative_to(ASSETS)):
+        raise ValueError("--finalize 仅用于项目中的单图 JSON 或 MMD 源文件，不能用于内置资源或符号链接")
+
+
+def check_sidecars(out, *inputs):
+    for path in (proof_path(out), delivery_path(out)):
+        if path in inputs or path.resolve() in inputs or path.is_dir():
+            raise ValueError(f"凭据路径与输入或目录冲突：{path}")
+
+
 def find_browser():
     names = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "msedge")
     candidates = [
@@ -465,7 +488,7 @@ def main(argv=None, *, expected=None):
     parser.add_argument("source", type=Path)
     parser.add_argument("--style", choices=("standard", "hand"), default="standard")
     parser.add_argument("-o", "--out", required=True, type=Path)
-    parser.add_argument("--verify", action="store_true", help="核对源码、最终 PNG 与凭据")
+    retention_options(parser)
     parser.add_argument("--monochrome", action="store_true", help="输出白底黑白线稿 PNG")
     parser.add_argument("--no-repair", action="store_true", help="禁用临近端点的自动吸附")
     parser.add_argument("--only", type=int, help="Markdown 多图时选择第 N 个 Mermaid 块")
@@ -475,6 +498,8 @@ def main(argv=None, *, expected=None):
     try:
         if out.suffix.lower() != ".png" or source == out:
             raise ValueError("输出必须是独立的 .png 文件")
+        if args.finalize:
+            check_finalize(args.source)
         info = metadata()
         original_hash = sha(source)
         if expected is not None:
@@ -482,6 +507,8 @@ def main(argv=None, *, expected=None):
 
             check_source_kind(source, args.only, expected)
         if args.verify:
+            if not proof_path(out).is_file():
+                raise ValueError("缺少渲染凭据，请先使用 --keep-receipts 出图")
             record = verify_png(source, out, info, style=args.style, monochrome=args.monochrome, only=args.only)
             if record["input_sha256"] != original_hash:
                 raise ValueError("验收期间源码已变化，请重新运行")
@@ -494,6 +521,7 @@ def main(argv=None, *, expected=None):
             raise ValueError("源码必须是 .json / .md / .mmd")
         if args.only is not None and (args.only < 1 or source.suffix.lower() != ".md"):
             raise ValueError("--only 只用于 Markdown，且必须为正整数")
+        check_sidecars(out, source)
         spec = read_json(source) if source.suffix.lower() == ".json" else None
         out.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".diagram-", dir=out.parent) as path:
@@ -532,8 +560,16 @@ def main(argv=None, *, expected=None):
             proof = work / "evidence.json"
             proof.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             png.replace(out)
-            proof.replace(proof_path(out))
-        print(f"PNG：{out}\n凭据：{proof_path(out)}")
+            delivery_path(out).unlink(missing_ok=True)
+            if args.keep_receipts:
+                proof.replace(proof_path(out))
+            else:
+                proof_path(out).unlink(missing_ok=True)
+            if args.finalize:
+                source.unlink()
+        print(f"PNG：{out}")
+        if args.keep_receipts:
+            print(f"凭据：{proof_path(out)}")
         return 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         print(f"未通过出图验收：{exc}", file=sys.stderr)

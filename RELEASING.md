@@ -18,7 +18,7 @@
 2. 从测试项目用 `npx skills add /path/to/diagram-studio --skill diagram-studio --agent codex --copy` 安装开发副本。代码变化后重跑本地安装命令。
 3. 正式项目按已验证的 Git 标签安装。需要升级或回退时，安装对应标签。
 
-GitHub Actions 在 GitHub 托管的 Ubuntu runner 上运行 `check`。只改 README、贡献说明或议题模板时，判断改动范围后即完成。改动技能说明、参考规范、模板、脚本、依赖、测试或检查工作流时，仓库所有者从本仓库分支提交的 PR 和 `main` 执行快速检查，外部贡献 PR 执行全量模板渲染及回归测试。所有者在提交前仍在本地完成与改动相关的质量验收。发布标签始终执行全量检查。
+仓库所有者从本仓库分支提交 PR 前完成本地验收，这类 PR 的 `check` 标记为跳过，无需等待 runner。外部贡献 PR 和 `main` 仍由 GitHub Actions 检查。只改 README、贡献说明或议题模板时，判断改动范围后即完成。涉及技能的改动合入 `main` 后运行快速检查，外部贡献 PR 运行全量模板渲染及回归测试。发布标签始终执行全量检查。
 
 ## 远端发布
 
