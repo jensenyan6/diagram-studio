@@ -7,7 +7,7 @@
 [![Check Diagram Studio](https://github.com/jensenyan6/diagram-studio/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/jensenyan6/diagram-studio/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-<img src="assets/templates/architecture-tech.standard.png" alt="技术架构图 — 标准风格" width="900">
+[安装](#安装) · [快速开始](#快速开始) · [图形展示](#图形展示) · [图种与模板](#图种与模板)
 
 ## 适用场景
 
@@ -17,105 +17,6 @@
 - **选择交付格式**。标准 PNG 适合正式文档，手绘 PNG 适合讨论稿，黑白线稿适合单色文档。需要可编辑源码时，用 Mermaid 原生语法出图。
 - **逐张验收**。用 `deliver` 核对正文约束，并打开实际成图检查可读性和布局。已有交付凭据可用 `--verify` 复核。 [验收规则](references/quality-gates.md)
 - **本地渲染**。Mermaid 和 Rough.js 随包提供，PNG 和 Mermaid 预览均由本机浏览器生成。
-
-## 图种一览
-
-| 类别 | 图种 | 回答的问题 |
-| --- | --- | --- |
-| 架构 | 系统上下文 | 系统边界、外部角色和上下游之间交换什么 |
-| 架构 | 业务架构 | 有哪些业务能力、如何分域 |
-| 架构 | 功能架构 | 各端有哪些功能域、每个功能域包含哪些能力 |
-| 架构 | 应用架构 | 有哪些应用、彼此如何协作 |
-| 架构 | 技术架构 | 技术实现由哪些层和组件组成 |
-| 架构 | 数据架构 | 数据从哪来、怎样加工、去了哪里 |
-| 架构 | 部署架构 | 应用与存储部署在哪些网络或可用区 |
-| 架构 | 分层架构 | 系统有哪些层，各层由哪些组件组成 |
-| 流程 | 分支流程 | 流程有判定、分支、汇合或多个回退 |
-| 流程 | 顺序流程 | 一条顺序流程或单条重试 |
-| 流程 | 泳道 | 多角色之间的步骤与交接 |
-| 流程 | 状态机 | 状态转换 |
-| 交互 | 时序 | 消息的时间顺序与响应 |
-| 交互 | 业务交互 | 业务参与方之间交换哪些请求、结果或单据 |
-| 交互 | 服务交互 | 请求经过哪些服务、网关、MQ、缓存或存储 |
-| 数据与变更 | ER | 数据库表之间的关系 |
-| 数据与变更 | 变更影响 | 一处变更会波及哪些系统、数据或测试 |
-| 数据与变更 | 用例／场景 | 谁可以完成哪些目标、哪些目标属于本期 |
-
-## 图形展示
-
-### 架构视图
-
-| 系统上下文 | 技术架构 |
-| --- | --- |
-| <img src="assets/templates/system-context.standard.png" width="420" alt="系统上下文"> | <img src="assets/templates/architecture-tech.standard.png" width="420" alt="技术架构"> |
-| **业务架构** | **部署架构** |
-| <img src="assets/templates/architecture-business.standard.png" width="420" alt="业务架构"> | <img src="assets/templates/architecture-deploy.standard.png" width="420" alt="部署架构"> |
-
-### 流程与交互
-
-| 分支流程 | 泳道（手绘） |
-| --- | --- |
-| <img src="assets/templates/flow-layout.standard.png" width="420" alt="分支流程"> | <img src="assets/templates/swimlane.hand.png" width="420" alt="泳道手绘"> |
-| **时序** | **业务交互** |
-| <img src="assets/templates/sequence.standard.png" width="420" alt="时序"> | <img src="assets/templates/business-interaction.standard.png" width="420" alt="业务交互"> |
-
-### 标准与手绘
-
-同一份图源，标准风格适合正式文档，手绘风格适合草图、白板和讨论稿。
-
-#### 订单履约系统交互
-
-库存预占成功后，订单中心向仓库下发出库单。承运商将签收与异常回传给运输管理系统，再经事件总线通知订单中心。实线标明直接交接，紫色虚线表示异步履约事件。[可编辑 JSON 图源](assets/examples/order-fulfillment-interaction.json)
-
-<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="680" alt="订单履约系统交互图，展示库存预占、仓配交接与履约状态回传"></a>
-
-| 模板 | 标准 | 手绘 |
-| --- | --- | --- |
-| 技术架构 | <img src="assets/templates/architecture-tech.standard.png" width="300" alt="技术架构标准"> | <img src="assets/templates/architecture-tech.hand.png" width="300" alt="技术架构手绘"> |
-| 分支流程 | <img src="assets/templates/flow-layout.standard.png" width="300" alt="分支流程标准"> | <img src="assets/templates/flow-layout.hand.png" width="300" alt="分支流程手绘"> |
-| 时序 | <img src="assets/templates/sequence.standard.png" width="300" alt="时序标准"> | <img src="assets/templates/sequence.hand.png" width="300" alt="时序手绘"> |
-
-### 数据与变更
-
-| ER | 变更影响 |
-| --- | --- |
-| <img src="assets/templates/entity-relationship.standard.png" width="420" alt="ER"> | <img src="assets/templates/change-impact.standard.png" width="420" alt="变更影响"> |
-
-## Mermaid 源码与预览
-
-下面是可以在 GitHub 直接渲染的售后系统架构。分组标明系统边界，实线表示请求或写入，虚线表示异步消息。源码中用简短标签说明关键关系，配色帮助区分职责。
-
-```mermaid
-flowchart LR
-    Customer["客户"]
-    subgraph AfterSales["售后系统"]
-        Gateway["接入网关"]
-        Refund["退款服务"]
-        Orders[("售后数据库")]
-    end
-    Payment["支付服务"]
-
-    Customer -->|提交申请| Gateway
-    Gateway --> Refund
-    Refund -->|记录申请| Orders
-    Refund -.->|发送退款请求| Payment
-
-    classDef access fill:#E9F1FD,stroke:#7295C4,color:#244D81
-    classDef domain fill:#E4F4EE,stroke:#6F9F91,color:#1F5B4E
-    classDef external fill:#EDF2F7,stroke:#8799AD,color:#364E67
-    class Gateway access
-    class Refund,Orders domain
-    class Customer,Payment external
-    style AfterSales fill:#F4F8FE,stroke:#7295C4,color:#244D81
-```
-
-在仓库根目录运行下面的命令，可以提取这张图的源码并生成实际 SVG。打开 SVG，检查标题、标签和箭头，再交付 `.mmd` 或 Mermaid 代码块。GitHub 和其他宿主的 Mermaid 版本可能影响排版。 [原生绘图规则与更多示例](references/mermaid.md)
-
-```sh
-python3 scripts/route.py render README.md --only 1 --format mermaid --preview architecture-preview.svg -o architecture.mmd
-```
-
-仓库的回归测试会实际渲染内置 Mermaid 模板和中英文文档示例。交付时仍需按目标栏宽检查布局与内容。
 
 ## 安装
 
@@ -129,6 +30,9 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 cd "/path/to/your/project" &&
   npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio
 ```
+
+<details>
+<summary>全局安装、环境检查与版本管理</summary>
 
 ### 全局安装到指定客户端
 
@@ -181,6 +85,8 @@ npx skills update diagram-studio --global
 npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio
 ```
 
+</details>
+
 ## 快速开始
 
 在仓库目录运行：
@@ -208,6 +114,104 @@ python3 scripts/route.py deliver my-architecture.json --contract contract.json -
 默认验收后仅发布成图并保留图源。需要复核时，出图加 `--keep-receipts`，再用 `--verify` 核对。明确要定稿时可用 `--finalize`，验收并发布 PNG 后清理指定的单图图源。清单的保留规则见 [复核与留档](references/document-delivery.md#复核与留档)。
 
 正常出图使用已校验的包内 Mermaid 和 Rough.js。PNG 渲染使用本机浏览器，保留浏览器默认沙箱。面向外部用户提供在线渲染时，需要另行设计运行隔离。
+
+## 图形展示
+
+### 架构视图
+
+| 系统上下文 | 业务架构 |
+| --- | --- |
+| <img src="assets/templates/system-context.standard.png" width="360" alt="系统上下文"> | <img src="assets/templates/architecture-business.standard.png" width="360" alt="业务架构"> |
+
+### 流程与交互
+
+| 分支流程 | 泳道（手绘） |
+| --- | --- |
+| <img src="assets/templates/flow-layout.standard.png" width="360" alt="分支流程"> | <img src="assets/templates/swimlane.hand.png" width="360" alt="泳道手绘"> |
+
+### 标准与手绘
+
+同一份图源，标准风格适合正式文档，手绘风格适合草图、白板和讨论稿。
+
+| 标准 | 手绘 |
+| --- | --- |
+| <img src="assets/templates/architecture-tech.standard.png" width="360" alt="同一技术架构图的标准风格"> | <img src="assets/templates/architecture-tech.hand.png" width="360" alt="同一技术架构图的手绘风格"> |
+
+#### 订单履约系统交互
+
+库存预占成功后，订单中心向仓库下发出库单。承运商将签收与异常回传给运输管理系统，再经事件总线通知订单中心。实线标明直接交接，紫色虚线表示异步履约事件。[可编辑 JSON 图源](assets/examples/order-fulfillment-interaction.json)
+
+<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="680" alt="订单履约系统交互图，展示库存预占、仓配交接与履约状态回传"></a>
+
+### 数据与变更
+
+| ER | 变更影响 |
+| --- | --- |
+| <img src="assets/templates/entity-relationship.standard.png" width="360" alt="ER"> | <img src="assets/templates/change-impact.standard.png" width="360" alt="变更影响"> |
+
+## Mermaid 源码与预览
+
+下面是可以在 GitHub 直接渲染的售后系统架构。分组标明系统边界，实线表示请求或写入，虚线表示异步消息。源码中用简短标签说明关键关系，配色帮助区分职责。
+
+```mermaid
+flowchart LR
+    Customer["客户"]
+    subgraph AfterSales["售后系统"]
+        Gateway["接入网关"]
+        Refund["退款服务"]
+        Orders[("售后数据库")]
+    end
+    Payment["支付服务"]
+
+    Customer -->|提交申请| Gateway
+    Gateway --> Refund
+    Refund -->|记录申请| Orders
+    Refund -.->|发送退款请求| Payment
+
+    classDef access fill:#E9F1FD,stroke:#7295C4,color:#244D81
+    classDef domain fill:#E4F4EE,stroke:#6F9F91,color:#1F5B4E
+    classDef external fill:#EDF2F7,stroke:#8799AD,color:#364E67
+    class Gateway access
+    class Refund,Orders domain
+    class Customer,Payment external
+    style AfterSales fill:#F4F8FE,stroke:#7295C4,color:#244D81
+```
+
+在仓库根目录运行下面的命令，可以提取这张图的源码并生成实际 SVG。打开 SVG，检查标题、标签和箭头，再交付 `.mmd` 或 Mermaid 代码块。GitHub 和其他宿主的 Mermaid 版本可能影响排版。 [原生绘图规则与更多示例](references/mermaid.md)
+
+```sh
+python3 scripts/route.py render README.md --only 1 --format mermaid --preview architecture-preview.svg -o architecture.mmd
+```
+
+仓库的回归测试会实际渲染内置 Mermaid 模板和中英文文档示例。交付时仍需按目标栏宽检查布局与内容。
+
+## 图种一览
+
+<details>
+<summary>按问题查找对应图种</summary>
+
+| 类别 | 图种 | 回答的问题 |
+| --- | --- | --- |
+| 架构 | 系统上下文 | 系统边界、外部角色和上下游之间交换什么 |
+| 架构 | 业务架构 | 有哪些业务能力、如何分域 |
+| 架构 | 功能架构 | 各端有哪些功能域、每个功能域包含哪些能力 |
+| 架构 | 应用架构 | 有哪些应用、彼此如何协作 |
+| 架构 | 技术架构 | 技术实现由哪些层和组件组成 |
+| 架构 | 数据架构 | 数据从哪来、怎样加工、去了哪里 |
+| 架构 | 部署架构 | 应用与存储部署在哪些网络或可用区 |
+| 架构 | 分层架构 | 系统有哪些层，各层由哪些组件组成 |
+| 流程 | 分支流程 | 流程有判定、分支、汇合或多个回退 |
+| 流程 | 顺序流程 | 一条顺序流程或单条重试 |
+| 流程 | 泳道 | 多角色之间的步骤与交接 |
+| 流程 | 状态机 | 状态转换 |
+| 交互 | 时序 | 消息的时间顺序与响应 |
+| 交互 | 业务交互 | 业务参与方之间交换哪些请求、结果或单据 |
+| 交互 | 服务交互 | 请求经过哪些服务、网关、MQ、缓存或存储 |
+| 数据与变更 | ER | 数据库表之间的关系 |
+| 数据与变更 | 变更影响 | 一处变更会波及哪些系统、数据或测试 |
+| 数据与变更 | 用例／场景 | 谁可以完成哪些目标、哪些目标属于本期 |
+
+</details>
 
 ## 图种与模板
 
