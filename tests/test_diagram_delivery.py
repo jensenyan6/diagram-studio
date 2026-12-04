@@ -343,6 +343,34 @@ class DiagramDeliveryTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(set(root.iterdir()), {out, shared, design})
 
+    def test_diagrams_layout_cleans_root_contract_and_leaves_only_png_and_source(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            root = Path(cwd)
+            diagrams = root / "diagrams"
+            source = diagrams / "sources/flow.json"
+            out = diagrams / "png/flow.png"
+            source.parent.mkdir(parents=True)
+            out.parent.mkdir()
+            shutil.copyfile(TEMPLATES / "flow-sequence.json", source)
+            (root / "design.md").write_text("提交申请后受理。", encoding="utf-8")
+            contract = {"kind": "flow", "nodes": ["apply", "accept"],
+                        "references": [{"file": "../design.md", "contains": "提交申请后受理"}],
+                        "connections": [{"from": "apply", "to": "accept"}]}
+            temporary = diagrams / "flow.contract.json"
+            temporary.write_text(json.dumps(contract), encoding="utf-8")
+            command = ("deliver", source, "-o", out, "--contract")
+            draw.delivery_path(out).write_text("旧交付凭据", encoding="utf-8")
+            draw.proof_path(out).write_text("旧渲染凭据", encoding="utf-8")
+            result = run(ROUTER, cwd, *command, temporary)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(set(out.parent.iterdir()), {out})
+            self.assertEqual(set(source.parent.iterdir()), {source})
+            self.assertEqual(set(diagrams.iterdir()), {out.parent, source.parent})
+
     def test_newer_install_verifies_compatible_receipts(self):
         try:
             draw.find_browser()

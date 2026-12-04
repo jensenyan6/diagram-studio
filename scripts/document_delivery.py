@@ -261,6 +261,9 @@ def deliver_contract(args, plan, entry, spec, reference_root, expected):
     require_kind(expected, kind)
     if sha(source) != source_hash:
         raise ValueError("检查期间源码已变更")
+    contract_name = out.with_suffix(".contract.json").name
+    diagrams = out.parent.parent
+    standard_layout = fmt == "png" and out.parent.name == "png" and diagrams.name == "diagrams"
     receipt = delivery_path(out)
     info = metadata()
     record = {"version": 1, "skill_version": info["version"],
@@ -316,7 +319,8 @@ def deliver_contract(args, plan, entry, spec, reference_root, expected):
             receipt.unlink(missing_ok=True)
             if fmt == "png":
                 proof_path(out).unlink(missing_ok=True)
-            if spec == out.with_suffix(".contract.json") and not args.contract.is_symlink():
+            own_contract = spec == out.with_suffix(".contract.json") or (standard_layout and spec == diagrams / contract_name)
+            if own_contract and not args.contract.is_symlink():
                 spec.unlink()
             if args.finalize:
                 source.unlink()
