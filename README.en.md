@@ -9,6 +9,8 @@ Diagram Studio is an Agent Skill for drawing diagrams throughout the software de
 
 [Install](#install) · [Quick start](#quick-start) · [Gallery](#gallery) · [Diagram templates](#diagram-templates)
 
+<a href="assets/templates/architecture-business.standard.png"><img src="assets/templates/architecture-business.standard.png" width="640" alt="Standard-style e-commerce business architecture diagram organized by business domain and capability"></a>
+
 ## What it does
 
 - **Choose a diagram by the question it answers.** Templates cover system boundaries, architecture, workflows, interactions, data models, and change impact.
@@ -112,23 +114,27 @@ The PNG examples use Chinese labels. The Mermaid example below uses English labe
 
 ### Architecture views
 
-| System context | Business architecture |
+| System context | Application architecture |
 | --- | --- |
-| <img src="assets/templates/system-context.standard.png" width="360" alt="System context"> | <img src="assets/templates/architecture-business.standard.png" width="360" alt="Business architecture"> |
+| <img src="assets/templates/system-context.standard.png" width="360" alt="System context"> | <img src="assets/templates/architecture-application.standard.png" width="360" alt="Application architecture"> |
+| **E-commerce functional architecture** | **Multi-zone deployment architecture** |
+| <a href="assets/templates/architecture-functional.standard.png"><img src="assets/templates/architecture-functional.standard.png" width="360" alt="E-commerce functional architecture showing customer and operator capabilities"></a> | <a href="assets/templates/architecture-deploy.standard.png"><img src="assets/templates/architecture-deploy.standard.png" width="360" alt="Multi-zone deployment showing ingress, application subnets, and data subnets"></a> |
 
 ### Workflows and interactions
 
-| Branching workflow | Hand-drawn swimlane |
+| Asynchronous import service interactions | Hand-drawn swimlane |
 | --- | --- |
-| <img src="assets/templates/flow-layout.standard.png" width="360" alt="Branching workflow"> | <img src="assets/templates/swimlane.hand.png" width="360" alt="Hand-drawn swimlane"> |
+| <a href="assets/templates/service-interaction.standard.png"><img src="assets/templates/service-interaction.standard.png" width="360" alt="Asynchronous import service interactions showing the client, task queue, and background worker"></a> | <img src="assets/templates/swimlane.hand.png" width="360" alt="Hand-drawn swimlane"> |
 
 ### Standard and hand-drawn styles
 
 Both styles use the same source. Use the standard style for formal documentation and the hand-drawn style for sketches, whiteboards, and discussion drafts.
 
-| Standard PNG | Hand-drawn PNG |
-| --- | --- |
-| <img src="assets/templates/architecture-tech.standard.png" width="360" alt="Technical architecture in the standard style"> | <img src="assets/templates/architecture-tech.hand.png" width="360" alt="The same technical architecture in the hand-drawn style"> |
+| Diagram | Standard PNG | Hand-drawn PNG |
+| --- | --- | --- |
+| **Layered technical architecture** | <a href="assets/templates/architecture-tech.standard.png"><img src="assets/templates/architecture-tech.standard.png" width="320" alt="Layered technical architecture in the standard style"></a> | <a href="assets/templates/architecture-tech.hand.png"><img src="assets/templates/architecture-tech.hand.png" width="320" alt="Layered technical architecture in the hand-drawn style"></a> |
+| **After-sales request workflow** | <a href="assets/templates/flow-layout.standard.png"><img src="assets/templates/flow-layout.standard.png" width="320" alt="Branching after-sales request workflow in the standard style"></a> | <a href="assets/templates/flow-layout.hand.png"><img src="assets/templates/flow-layout.hand.png" width="320" alt="Branching after-sales request workflow in the hand-drawn style"></a> |
+| **After-sales verification sequence** | <a href="assets/templates/sequence.standard.png"><img src="assets/templates/sequence.standard.png" width="320" alt="After-sales verification sequence in the standard style"></a> | <a href="assets/templates/sequence.hand.png"><img src="assets/templates/sequence.hand.png" width="320" alt="After-sales verification sequence in the hand-drawn style"></a> |
 
 #### Order fulfillment system interactions
 

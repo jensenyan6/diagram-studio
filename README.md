@@ -9,6 +9,8 @@
 
 [安装](#安装) · [快速开始](#快速开始) · [图形展示](#图形展示) · [图种与模板](#图种与模板)
 
+<a href="assets/templates/architecture-business.standard.png"><img src="assets/templates/architecture-business.standard.png" width="640" alt="标准风格的电商业务架构图，按业务域和能力分层"></a>
+
 ## 适用场景
 
 按图要回答的问题选图种，根据文档版式选输出，再按交付约束验收。
@@ -119,23 +121,27 @@ python3 scripts/route.py deliver my-architecture.json --contract contract.json -
 
 ### 架构视图
 
-| 系统上下文 | 业务架构 |
+| 系统上下文 | 应用架构 |
 | --- | --- |
-| <img src="assets/templates/system-context.standard.png" width="360" alt="系统上下文"> | <img src="assets/templates/architecture-business.standard.png" width="360" alt="业务架构"> |
+| <img src="assets/templates/system-context.standard.png" width="360" alt="系统上下文"> | <img src="assets/templates/architecture-application.standard.png" width="360" alt="应用架构"> |
+| **电商功能架构** | **多可用区部署架构** |
+| <a href="assets/templates/architecture-functional.standard.png"><img src="assets/templates/architecture-functional.standard.png" width="360" alt="电商功能架构，展示顾客端和运营端的功能分组"></a> | <a href="assets/templates/architecture-deploy.standard.png"><img src="assets/templates/architecture-deploy.standard.png" width="360" alt="多可用区部署架构，展示接入区、应用子网和数据子网"></a> |
 
 ### 流程与交互
 
-| 分支流程 | 泳道（手绘） |
+| 异步导入服务交互 | 泳道（手绘） |
 | --- | --- |
-| <img src="assets/templates/flow-layout.standard.png" width="360" alt="分支流程"> | <img src="assets/templates/swimlane.hand.png" width="360" alt="泳道手绘"> |
+| <a href="assets/templates/service-interaction.standard.png"><img src="assets/templates/service-interaction.standard.png" width="360" alt="异步导入服务交互图，展示客户端、任务队列和后台处理"></a> | <img src="assets/templates/swimlane.hand.png" width="360" alt="泳道手绘"> |
 
 ### 标准与手绘
 
 同一份图源，标准风格适合正式文档，手绘风格适合草图、白板和讨论稿。
 
-| 标准 | 手绘 |
-| --- | --- |
-| <img src="assets/templates/architecture-tech.standard.png" width="360" alt="同一技术架构图的标准风格"> | <img src="assets/templates/architecture-tech.hand.png" width="360" alt="同一技术架构图的手绘风格"> |
+| 图名 | 标准 | 手绘 |
+| --- | --- | --- |
+| **分层技术架构** | <a href="assets/templates/architecture-tech.standard.png"><img src="assets/templates/architecture-tech.standard.png" width="320" alt="分层技术架构图（标准）"></a> | <a href="assets/templates/architecture-tech.hand.png"><img src="assets/templates/architecture-tech.hand.png" width="320" alt="分层技术架构图（手绘）"></a> |
+| **售后申请分支流程** | <a href="assets/templates/flow-layout.standard.png"><img src="assets/templates/flow-layout.standard.png" width="320" alt="售后申请分支流程图（标准）"></a> | <a href="assets/templates/flow-layout.hand.png"><img src="assets/templates/flow-layout.hand.png" width="320" alt="售后申请分支流程图（手绘）"></a> |
+| **售后凭证核对时序** | <a href="assets/templates/sequence.standard.png"><img src="assets/templates/sequence.standard.png" width="320" alt="售后凭证核对时序图（标准）"></a> | <a href="assets/templates/sequence.hand.png"><img src="assets/templates/sequence.hand.png" width="320" alt="售后凭证核对时序图（手绘）"></a> |
 
 #### 订单履约系统交互
 
