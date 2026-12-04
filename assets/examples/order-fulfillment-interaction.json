@@ -1,0 +1,351 @@
+{
+  "type": "architecture-view",
+  "view": "service-interaction",
+  "perspective": "tech",
+  "title": "订单履约系统交互图",
+  "groups": [
+    {
+      "id": "project",
+      "x": 24,
+      "y": 188,
+      "w": 1120,
+      "h": 495,
+      "label": "订单履约系统",
+      "tone": "blue",
+      "style": "boundary"
+    },
+    {
+      "id": "platform",
+      "x": 48,
+      "y": 559,
+      "w": 1070,
+      "h": 110,
+      "label": "异步状态回传",
+      "tone": "plum",
+      "style": "header"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "channels",
+      "x": 52,
+      "y": 26,
+      "w": 222,
+      "h": 68,
+      "label": "销售渠道",
+      "note": "商城、门店和渠道订单",
+      "tone": "gray",
+      "strong": false,
+      "filled": false,
+      "keepPosition": true
+    },
+    {
+      "id": "carrier",
+      "x": 880,
+      "y": 26,
+      "w": 222,
+      "h": 68,
+      "label": "外部承运商",
+      "note": "揽收、在途、签收",
+      "tone": "gray",
+      "strong": false,
+      "filled": false,
+      "keepPosition": true
+    },
+    {
+      "id": "oms",
+      "x": 66,
+      "y": 324,
+      "w": 192,
+      "h": 71,
+      "label": "订单中心 OMS",
+      "note": "编排履约、处理缺货与配送异常",
+      "tone": "blue",
+      "strong": true,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "stock",
+      "x": 366,
+      "y": 324,
+      "w": 194,
+      "h": 71,
+      "label": "库存中心",
+      "note": "可售库存与预占",
+      "tone": "sage",
+      "strong": false,
+      "filled": false,
+      "keepPosition": true
+    },
+    {
+      "id": "wms",
+      "x": 608,
+      "y": 324,
+      "w": 188,
+      "h": 71,
+      "label": "仓库管理 WMS",
+      "note": "拣配、出库与交接",
+      "tone": "sand",
+      "strong": false,
+      "filled": false,
+      "keepPosition": true
+    },
+    {
+      "id": "tms",
+      "x": 890,
+      "y": 324,
+      "w": 207,
+      "h": 71,
+      "label": "运输管理 TMS",
+      "note": "运单、运输跟踪",
+      "tone": "sand",
+      "strong": false,
+      "filled": false,
+      "keepPosition": true
+    },
+    {
+      "id": "events",
+      "x": 69,
+      "y": 607,
+      "w": 1025,
+      "h": 44,
+      "label": "履约事件总线",
+      "note": "",
+      "tone": "plum",
+      "strong": false,
+      "filled": false,
+      "keepPosition": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "channels",
+      "to": "oms",
+      "points": [
+        [
+          188,
+          94
+        ],
+        [
+          188,
+          324
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "提交已支付订单",
+      "labelAt": [
+        177,
+        139
+      ],
+      "anchor": "end"
+    },
+    {
+      "from": "oms",
+      "to": "channels",
+      "points": [
+        [
+          231,
+          324
+        ],
+        [
+          231,
+          94
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "回传履约状态",
+      "labelAt": [
+        243,
+        164
+      ],
+      "anchor": "start"
+    },
+    {
+      "from": "oms",
+      "to": "stock",
+      "points": [
+        [
+          258,
+          347
+        ],
+        [
+          366,
+          347
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "预占库存",
+      "labelAt": [
+        313,
+        333
+      ],
+      "anchor": "middle"
+    },
+    {
+      "from": "stock",
+      "to": "oms",
+      "points": [
+        [
+          366,
+          370
+        ],
+        [
+          258,
+          370
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "预占结果",
+      "labelAt": [
+        313,
+        388
+      ],
+      "anchor": "middle"
+    },
+    {
+      "from": "oms",
+      "to": "wms",
+      "points": [
+        [
+          205,
+          395
+        ],
+        [
+          205,
+          483
+        ],
+        [
+          668,
+          483
+        ],
+        [
+          668,
+          395
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "预占成功后下发出库单",
+      "labelAt": [
+        433,
+        468
+      ],
+      "anchor": "middle"
+    },
+    {
+      "from": "wms",
+      "to": "tms",
+      "points": [
+        [
+          796,
+          358
+        ],
+        [
+          890,
+          358
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "交接包裹信息",
+      "labelAt": [
+        843,
+        343
+      ],
+      "anchor": "middle"
+    },
+    {
+      "from": "tms",
+      "to": "carrier",
+      "points": [
+        [
+          926,
+          324
+        ],
+        [
+          926,
+          94
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "提交运单",
+      "labelAt": [
+        915,
+        139
+      ],
+      "anchor": "end"
+    },
+    {
+      "from": "carrier",
+      "to": "tms",
+      "points": [
+        [
+          1037,
+          94
+        ],
+        [
+          1037,
+          324
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "回传轨迹、签收与异常",
+      "labelAt": [
+        1048,
+        163
+      ],
+      "anchor": "start"
+    },
+    {
+      "from": "tms",
+      "to": "events",
+      "points": [
+        [
+          1015,
+          395
+        ],
+        [
+          1015,
+          607
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "发布履约事件",
+      "labelAt": [
+        1002,
+        502
+      ],
+      "anchor": "end"
+    },
+    {
+      "from": "events",
+      "to": "oms",
+      "points": [
+        [
+          175,
+          607
+        ],
+        [
+          175,
+          395
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "分发签收与异常",
+      "labelAt": [
+        185,
+        517
+      ],
+      "anchor": "start"
+    }
+  ]
+}

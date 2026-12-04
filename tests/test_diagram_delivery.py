@@ -517,6 +517,12 @@ class DiagramDeliveryTests(unittest.TestCase):
             ("画业务交互图，包含请求来源、服务、缓存和 MQ", ["service-interaction"]),
             ("画含MQ的业务交互图", ["service-interaction"]),
             ("业务交互图，以及服务调用图，展示 MQ", ["business-interaction", "service-interaction"]),
+            ("画业务交互架构图，展示订单与发运单的交接", ["business-interaction"]),
+            ("用 Mermaid 绘制交互架构图，展示订单 API 和仓配消息队列", ["service-interaction"]),
+            ("画交互架构图，展示库存接口和仓配回调", ["service-interaction"]),
+            ("画系统交互架构图", ["service-interaction"]),
+            ("画系统间交互架构图", ["service-interaction"]),
+            ("画企业整体架构图，标出服务调用以及共享平台", ["architecture-application"]),
         ]
         for request, templates in cases:
             with self.subTest(request=request):
