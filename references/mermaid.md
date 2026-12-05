@@ -63,7 +63,7 @@ flowchart TB
 
 ## 时序
 
-显式声明参与者，按调用方向排列。请求、响应和条件分支保持一致的画法。把成功与失败放到同一个 `alt` 块中，长说明挪到正文或简短的 `Note`。
+显式声明参与者，按调用方向排列。消息标签写清动作、对象和必要的结果。互斥结果放在同一个 `alt` 块内，长说明移到正文或短注释。配色、长图分段和文字避让见 [时序图规范](../assets/renderers/standard/references/sequence.md)。
 
 ```mermaid
 sequenceDiagram
