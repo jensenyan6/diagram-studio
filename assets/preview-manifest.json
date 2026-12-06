@@ -3,13 +3,13 @@
   "hand_font": "LXGW WenKai",
   "renderers": {
     "assets/edge-layout.js": "3edd1f98bed00098fd782b92df65be1d7902147c4d22b7bd3d6c6c064b0e5fbc",
-    "assets/frame.js": "59bbb975e319a34e5f9593e6678962b3590c8927e5f18b34ed922d440d0fd7cd",
+    "assets/frame.js": "5d19535451d7971aab2b3c1cde9201735428990f4c0a3af77758e8dd41a9cfe5",
     "assets/mermaid.min.js": "8d607d7ef1d077a8aa202e18e62212bfa992c68bfeabc5cf45d51a128fe6675d",
     "assets/renderers/hand/assets/bands.js": "db4f6962598579dd7672fae633ef2a938bac9467dc398562c03b187dc22dce2c",
     "assets/renderers/hand/assets/diagram.js": "7bc2eb375e011f748ec81049f4bf77d7242b9be31666395c148a38a6932fba6e",
     "assets/renderers/hand/assets/gantt.js": "6994bfc1c764b669794ab5189608ab569305942297892f754559bfdcbff27aae",
     "assets/renderers/hand/assets/interaction.js": "7ee6095f7601d2097eb2674906dac7e8303a906e3380d99c740ae39a4f67ff60",
-    "assets/renderers/hand/assets/mermaid-skin.js": "cb8392929b5cfa1d6240d916baa3abaf916f3f60f84e9dab5e70205bf0cc26e2",
+    "assets/renderers/hand/assets/mermaid-skin.js": "5a249be795c8f3b9310bc7cce073d3bca49d674651e1dddd88f5f7ad7d8c4b15",
     "assets/renderers/hand/assets/rough.js": "6853af8619532f3939b156cd16824d2e14f31e71d3df306ad5558eeafacab194",
     "assets/renderers/hand/assets/sketch.js": "73967d55003c7400736155950d84a4104158453e20edc85113b231b27719309d",
     "assets/renderers/hand/assets/swimlane.js": "787841eff46aa44cd107827fd90ccac374b4504c83803efac9d6b5a2ac817984",
@@ -32,7 +32,7 @@
     "assets/renderers/standard/scripts/gantt.py": "3c19d88f2e8c80d8066bc730f6653aee70adb4736b3a5c30a35ddfe453a9d200",
     "assets/renderers/standard/scripts/interaction.py": "1a5be253f05492b474f276f6749cf711e0e8ac5ad979822cbb163c0d1d48b4c5",
     "assets/renderers/standard/scripts/mk_layered.py": "f139198e49809eb7a36686d8daf9af32a98758de37caad462f03eca261e19070",
-    "assets/renderers/standard/scripts/render.py": "184f350ede016d3f90d191fe9841755ac11fee9c76ffad251f3a8e8a134b5d9c",
+    "assets/renderers/standard/scripts/render.py": "163bf17d3d07894854e3f246bbcffa8cb5ea6de79cbf5a0f15ba419fb8bd9962",
     "assets/renderers/standard/scripts/summary.py": "de95f9a1ae126c4a5b5d7a176c3edc075ff1191211255ab3ba9fd545a86a59e5",
     "assets/renderers/standard/scripts/swimlane.py": "e369f2083fd4dd5f456468dd56417f29191fae3baf08cd1e7706e195f8882926",
     "assets/view.js": "3468c78cc5bc3ef3a9db356cdd8b5489968a9064ef8e152be7c94db9971a39b6",
@@ -154,12 +154,12 @@
     "sequence.standard.png": {
       "source": "sequence.mmd",
       "source_sha256": "bd1a9d34aafca58ccdbbafcf272ddb42731e505802e211e3669b388005566617",
-      "png_sha256": "953cbc86b524e211c78d8e7e8f8f5f8b790316ea6471091cb91c1bf4d9317ea1"
+      "png_sha256": "e15bd9ffc73960d00793cd28b594f56ea0f9e66f049369125af19ac79f868f63"
     },
     "sequence.hand.png": {
       "source": "sequence.mmd",
       "source_sha256": "bd1a9d34aafca58ccdbbafcf272ddb42731e505802e211e3669b388005566617",
-      "png_sha256": "48f1d9202c7ca2818437f1603b453a3dd1b1a8d014373314962af2c9f30e28fc"
+      "png_sha256": "0f6b2ebf601fcedbf3a454a3015ecc24fe78106c78a7f1a4db69403b1e9f867e"
     },
     "service-interaction.standard.png": {
       "source": "service-interaction.json",

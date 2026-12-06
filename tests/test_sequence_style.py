@@ -33,10 +33,23 @@ class SequenceStyleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             page = folder / "sequence.html"
-            page.write_text(renderer.build_page([{"body": source}], bundle, 1500, renderer.diagram_opts(source)),
-                            encoding="utf-8")
+            html = renderer.build_page([{"body": source}], bundle, 1500, renderer.diagram_opts(source))
+            measure_labels = """<script>
+new MutationObserver(() => {
+  if (document.documentElement.dataset.ready !== "1") return;
+  for (const label of document.querySelectorAll("text.messageText")) {
+    const box = label.getBBox();
+    label.dataset.testBottom = box.y + box.height;
+  }
+  for (const arrow of document.querySelectorAll("path[class^='messageLine']")) {
+    arrow.dataset.testTop = arrow.getBBox().y;
+  }
+}).observe(document.documentElement, {attributes: true, attributeFilter: ["data-ready"]});
+</script>"""
+            body, closing, rest = html.rpartition("</body>")
+            page.write_text(body + measure_labels + closing + rest, encoding="utf-8")
             dom = browser_run(browser, page, folder / "chrome", "--window-size=1500,1200", "--dump-dom")
-        self.assertIn('data-ready="1"', dom)
+        self.assertTrue('data-ready="1"' in dom, "时序图 SVG 未渲染完成")
         parser = SvgTags()
         parser.feed(dom)
         return parser.tags
@@ -84,6 +97,10 @@ class SequenceStyleTests(unittest.TestCase):
         labels = [a for tag, a in tags if tag == "text" and a.get("class") in ("noteText", "messageText")]
         self.assertEqual(len(labels), 5)
         self.assertTrue(all(a.get("data-sequence-halo") == "true" for a in labels))
+        for message, label in zip(messages, (a for a in labels if a["class"] == "messageText"), strict=True):
+            gap = float(message["y1"]) - float(label["data-test-bottom"])
+            self.assertGreater(gap, 2)
+            self.assertLessEqual(gap, 4.1)
 
     def test_fragment_labels_are_drawn_above_activation_bars(self):
         source = """sequenceDiagram
@@ -112,3 +129,24 @@ class SequenceStyleTests(unittest.TestCase):
                   if tag == "text" and a.get("class") in ("labelText", "loopText")]
         self.assertEqual(len(labels), 3)
         self.assertTrue(all(i > tag_position and a.get("data-sequence-halo") == "true" for i, a in labels))
+
+    def test_wrapped_self_call_label_clears_the_activation_bar(self):
+        source = """%%{init: {"sequence":{"wrap":true,"width":155}}}%%
+sequenceDiagram
+    participant A as Manager
+    participant B as Go Task 控制面
+    A ->> B: 提交取消理由
+    B ->> B: 先封主任务，再同步子节点，最后记录处理结果
+    B -->> A: 返回取消回执
+"""
+        tags = self.sequence_tags(source)
+        loop = next(a for tag, a in tags if tag == "path" and a.get("class") == "messageLine0")
+        rail = next(float(a["x1"]) for tag, a in tags if tag == "line" and a.get("id") == "actor1")
+        labels = [a for tag, a in tags if tag == "text" and a.get("class") == "messageText"]
+        shifted = [a for a in labels if a.get("text-anchor") == "start" and float(a["x"]) >= rail + 12]
+        self.assertGreaterEqual(len(shifted), 2)
+        self.assertTrue(all(a["x"] == shifted[0]["x"] for a in shifted))
+        self.assertEqual(len(labels) - len(shifted), 2)
+        gap = float(loop["data-test-top"]) - max(float(a["data-test-bottom"]) for a in shifted)
+        self.assertGreater(gap, 2)
+        self.assertLessEqual(gap, 4.1)

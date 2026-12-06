@@ -472,6 +472,7 @@ mermaid.run({ querySelector:'.mermaid' }).then(async function(){
     if(!svg.querySelector('.messageText')) return;
     tightenSequenceNotes(svg);
     spaceSequenceOpening(svg);
+    spaceSequenceMessageLabels(svg);
   });
   fixSequenceLifelines();
   fixSequenceActivation();
