@@ -293,6 +293,7 @@
     if (isSequence) {
       tightenSequenceNotes(svgEl);
       spaceSequenceOpening(svgEl);
+      spaceSequenceMessageLabels(svgEl);
       // 参与者框（上下各一套，文字保留 mermaid 的）
       let topBottom = -Infinity;    // 顶部参与者框的下缘
       let bottomTop = Infinity;     // 底部参与者框的上缘

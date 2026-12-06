@@ -10,6 +10,51 @@ function sequenceLifelines(svg) {
   );
 }
 
+function spaceSequenceMessageLabels(svg) {
+  const lanes = sequenceLifelines(svg).map(line => +line.getAttribute("x1"));
+  const laneGap = 16;
+  const arrowGap = 4;
+  for (const arrow of svg.querySelectorAll("line[class^='messageLine'], path[class^='messageLine']")) {
+    // Mermaid emits all lines of a message label immediately before its arrow.
+    const labels = [];
+    for (let label = arrow.previousElementSibling;
+         label?.matches("text.messageText, foreignObject"); label = label.previousElementSibling) {
+      labels.push(label);
+    }
+    if (!labels.length) continue;
+    const boxes = labels.map(label => label.getBBox());
+    const bottom = Math.max(...boxes.map(box => box.y + box.height));
+    const shift = arrow.getBBox().y - arrowGap - bottom;
+    if (shift > 0) {
+      for (const label of labels) {
+        for (const row of [label, ...label.querySelectorAll("tspan[y]")]) {
+          if (row.hasAttribute("y")) row.setAttribute("y", +row.getAttribute("y") + shift);
+        }
+      }
+    }
+
+    if (!arrow.matches("path")) continue;
+    const start = arrow.getPointAtLength(0);
+    const end = arrow.getPointAtLength(arrow.getTotalLength());
+    if (Math.abs(end.x - start.x) > 2 || Math.abs(end.y - start.y) < 8) continue;
+    if (boxes.every(box => box.x >= start.x + laneGap || box.x + box.width <= start.x - laneGap)) continue;
+    const width = Math.max(...boxes.map(box => box.width));
+    const next = Math.min(Infinity, ...lanes.filter(x => x > start.x + 12));
+    const previous = Math.max(-Infinity, ...lanes.filter(x => x < start.x - 12));
+    const rightRoom = next - start.x;
+    const leftRoom = start.x - previous;
+    const placeRight = rightRoom >= width + 2 * laneGap || rightRoom >= leftRoom;
+    labels.forEach((label, index) => {
+      const text = label.matches("text");
+      const x = placeRight ? start.x + laneGap : start.x - laneGap;
+      if (text) label.setAttribute("text-anchor", placeRight ? "start" : "end");
+      label.setAttribute("x", !text && !placeRight ? x - boxes[index].width : x);
+    });
+    // The outer frame measures the relocated label, including space past the last lane.
+    svg.style.overflow = "visible";
+  }
+}
+
 function tightenSequenceNotes(svg) {
   for (const note of svg.querySelectorAll("rect.note")) {
     const title = note.parentNode.querySelector("text.noteText");
