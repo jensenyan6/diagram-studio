@@ -5,7 +5,8 @@
   const ns = "http://www.w3.org/2000/svg";
   const hand = document.body.dataset.style === "hand";
   const architecture = input.type === "architecture-view";
-  const flow = input.type === "flow-view";
+  const state = input.type === "state-view";
+  const flow = input.type === "flow-view" || state;
   const lineArt = document.body.dataset.lineArt === "true";
   const paper = lineArt ? "#FFFFFF" : hand ? "#FBF9F4" : architecture ? "#F7F9FD" : "#FAFBFE";
   const white = hand && !lineArt ? "#FFFEFA" : "#FFFFFF";
@@ -165,7 +166,7 @@
     if (node.shape==="pill") inset=Math.min(node.w,node.h)/2;
     if (node.shape==="store") inset=Math.min(8,node.h/6);
     if (node.shape==="queue") inset=queueCap(node.w);
-    if (node.shape==="decision" || (node.shape==="store" && axis===0)
+    if (["decision","initial","final"].includes(node.shape) || (node.shape==="store" && axis===0)
       || (node.shape==="queue" && axis===1)) inset=size/2;
     inset=Math.min(size/2,inset);
     return [node[origin[axis]]+inset,node[origin[axis]]+size-inset];
@@ -329,7 +330,7 @@
       warnings.push(`节点间距太小：${name}。直连须至少留 ${minimumGap} px`);
     if (!sharedArrival(edge) || edge.style!=="normal") continue;
     const nearCorner=(node,point,axis)=>{
-      if (node.shape==="decision") return false;
+      if (["decision","initial","final"].includes(node.shape)) return false;
       const offset=point[axis]-node[origin[axis]];
       return Math.min(offset,node[span[axis]]-offset)<14;
     };
@@ -377,6 +378,34 @@
     const fill=strong && !lineArt?dark:filled||flow?light:white;
     const outline=strong?dark:stroke;
     const cx=x+w/2, cy=y+h/2;
+    if (shape==="initial" || shape==="final") {
+      const r=Math.min(w,h)/2;
+      const mark=ink;
+      if (shape==="initial") {
+        if (roughSkin) {
+          drawing.appendChild(roughSkin.circle(cx,cy,r*2,{fill:mark,fillStyle:"solid",stroke:mark,
+            strokeWidth:1.2,seed:seed++,roughness:.35,bowing:.35,disableMultiStroke:true}));
+        } else {
+          el("circle",{cx,cy,r,fill:mark});
+        }
+      } else {
+        if (roughSkin) {
+          drawing.appendChild(roughSkin.circle(cx,cy,r*2,{fill:white,fillStyle:"solid",stroke:mark,
+            strokeWidth:1.8,seed:seed++,roughness:.35,bowing:.35,disableMultiStroke:true}));
+          drawing.appendChild(roughSkin.circle(cx,cy,r*1.15,{fill:mark,fillStyle:"solid",stroke:mark,
+            strokeWidth:1,seed:seed++,roughness:.3,bowing:.3,disableMultiStroke:true}));
+        } else {
+          el("circle",{cx,cy,r,fill:white,stroke:mark,"stroke-width":2});
+          el("circle",{cx,cy,r:r*0.58,fill:mark});
+        }
+      }
+      if (label && label.trim()) {
+        const side=n.labelSide||(shape==="initial"?"left":"right");
+        const lx=side==="left"?x-10:x+w+10;
+        text(label,lx,cy+4.5,{anchor:side==="left"?"end":"start",size:13,weight:500,color:muted});
+      }
+      continue;
+    }
     if (shape==="store") {
       const r=Math.min(8,h/6);
       el("path",{d:`M${x} ${y+r} A${w/2} ${r} 0 0 1 ${x+w} ${y+r} V${y+h-r}
@@ -390,20 +419,23 @@
         fill:"none",stroke:outline,"stroke-width":1.25});
     } else {
       const corners=[[cx,y],[x+w,cy],[cx,y+h],[x,cy]];
-      const r=shape==="pill"?Math.min(w,h)/2:7;
+      const r=shape==="pill"?Math.min(w,h)/2:state?14:7;
+      const sw=state?1.6:1.2;
       if (roughSkin) {
-        const options={fill,fillStyle:"solid",stroke:outline,strokeWidth:1.2,seed:seed++,
+        const options={fill,fillStyle:"solid",stroke:outline,strokeWidth:sw,seed:seed++,
           roughness:.4,bowing:.45,disableMultiStroke:true};
         drawing.appendChild(shape==="decision"?roughSkin.polygon(corners,options)
           :roughSkin.path(roundedPath(x,y,w,h,r),options));
       } else if (shape==="decision") {
-        el("polygon",{points:corners.map(p=>p.join(",")).join(" "),fill,stroke:outline,"stroke-width":1.2});
-      } else rect(x,y,w,h,fill,outline,r);
+        el("polygon",{points:corners.map(p=>p.join(",")).join(" "),fill,stroke:outline,"stroke-width":sw});
+      } else {
+        el("rect",{x,y,width:w,height:h,rx:r,fill,stroke:outline,"stroke-width":sw});
+      }
     }
-    const inset=shape==="queue"?queueCap(w)*2+4:7;
+    const inset=shape==="queue"?queueCap(w)*2+4:state?12:7;
     const fit={x:x+inset,y:y+2,w:w-inset*2,h:h-4};
     const baseline=cy+(shape==="store"?4:0);
-    const size=input.type==="flow-view"?17:15;
+    const size=state?15:input.type==="flow-view"?17:15;
     const title=text(label,cx,baseline,{anchor:"middle",size,weight:hand?700:600,
       color:strong && !lineArt?"#FFFFFF":dark,fit,background:fill});
     const subtitle=note ? text(note,cx,baseline,{anchor:"middle",size:12,fit,background:fill,
@@ -414,9 +446,15 @@
     if (main.length>2 || detail.length>2) warnings.push(`标签换行超过两行：${label}`);
     const step=size+4;
     const extra=(main.length-1)*step+Math.max(0,detail.length-1)*15;
-    const titleY=baseline+(subtitle?-4:5.5)-extra/2;
+    const gap=state && subtitle ? 24 : 20;
+    const titleY=baseline+(subtitle?-(gap-16):5.5)-extra/2;
     placeLines(title,main,cx,titleY,step);
-    if (subtitle) placeLines(subtitle,detail,cx,titleY+(main.length-1)*step+20,15);
+    if (state && subtitle) {
+      const dividerY=titleY+(main.length-1)*step+9;
+      el("line",{x1:x+14,y1:dividerY,x2:x+w-14,y2:dividerY,stroke:outline,
+        "stroke-opacity":strong && !lineArt?.35:.25,"stroke-width":1});
+    }
+    if (subtitle) placeLines(subtitle,detail,cx,titleY+(main.length-1)*step+gap,15);
   }
   const edgeLabels = [];
   for (const [index,e] of (input.edges||[]).entries()) if (e.label) {

@@ -104,6 +104,35 @@ def graph(data):
     return "\n".join(lines) + "\n"
 
 
+def state_graph(data):
+    from draw import validate_flow
+    nodes = data["nodes"]
+    if not nodes:
+        raise ValueError("Mermaid 图至少需要一个节点")
+    by_id = {node["id"]: node for node in nodes}
+    if len(by_id) != len(nodes):
+        raise ValueError("Mermaid 转换要求每个节点有唯一 ID")
+    edges = data.get("edges", [])
+    if any(edge["from"] not in by_id or edge["to"] not in by_id for edge in edges):
+        raise ValueError("Mermaid 转换要求连线引用真实节点")
+    validate_flow(data, set(by_id), edges, {}, require_endpoints=True)
+    lines = ["stateDiagram-v2"]
+    for node in nodes:
+        if node.get("shape") in ("initial", "final"):
+            continue
+        title = plain_label(node.get("label") or node["id"])
+        lines.append(f'    state "{title}" as {node["id"]}')
+    for edge in edges:
+        src = "[*]" if by_id[edge["from"]].get("shape") in ("initial", "final") else edge["from"]
+        dst = "[*]" if by_id[edge["to"]].get("shape") in ("initial", "final") else edge["to"]
+        label = edge.get("label")
+        if label:
+            lines.append(f'    {src} --> {dst}: {plain_label(label)}')
+        else:
+            lines.append(f"    {src} --> {dst}")
+    return "\n".join(lines) + "\n"
+
+
 def convert(source, only):
     raw = source.read_text(encoding="utf-8")
     suffix = source.suffix.lower()
@@ -114,6 +143,8 @@ def convert(source, only):
         data = read_json(source)
         if data["type"] == "mermaid":
             return data["source"].strip() + "\n"
+        if data["type"] == "state-view":
+            return state_graph(data)
         if data["type"] in ("architecture-view", "flow-view", "swimlane", "interaction"):
             return graph(data)
         raise ValueError("该旧 JSON 图种请先写成对应的 Mermaid 源码")
@@ -182,7 +213,7 @@ def check_source_kind(source, only, expected, body=None):
         data = read_json(source)
         kind = data["type"]
         if kind != "mermaid":
-            actual = {"architecture-view": data.get("view"), "flow-view": "flow"}.get(kind, kind)
+            actual = {"architecture-view": data.get("view"), "flow-view": "flow", "state-view": "state"}.get(kind, kind)
             require_kind(expected, actual)
             return
     require_kind(expected, mermaid_kind(body if body is not None else convert(source, only)))

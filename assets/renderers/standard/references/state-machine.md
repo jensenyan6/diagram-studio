@@ -27,7 +27,18 @@
 
 **不写**：小标题不要抄图名；图里已经表达出来的规律不要在正文再列一遍。重复会让读者以为第二次出现的是补充信息。
 
-## 模板
+## 结构化 JSON（PNG 默认，标准 / 手绘通用）
+
+PNG 状态机默认使用 `type: "state-view"` 的结构化 JSON，正交直角走线、无交叉、清晰主干：
+
+- 起点使用 `shape: "initial"`（实心圆点 `●`），终点使用 `shape: "final"`（双圈同心圆 `◉`），并分别列入 `entrypoints` 与 `terminals`。
+- 状态卡片用 `shape: "box"` + `filled: true`，按状态语义选柔和浅底令牌色：核心进行中 `blue`、等待/审批/返工 `sand`、修复/售后中间态 `plum`、异常/阻塞/关闭 `rust`、完成/归档 `sage`。
+- 不套多余外层分组大框，主生命周期沿横向或纵向拉直成一条主干，异常与回退状态就近排在两侧或下方，回流边用 `style: "return"`（虚线），异常/取消/熔断边用 `style: "negative"`。
+- 复制模板起稿：`python3 scripts/route.py scaffold state-machine -o state-machine.json`（模板见 [assets/templates/state-machine.json](../../../templates/state-machine.json)）。
+
+## Mermaid 模板（原生 Mermaid 交付时使用）
+
+显式要求输出 Mermaid 源码时使用 `stateDiagram-v2`（也支持将 `state-view` JSON 直接导出为 `stateDiagram-v2`）：
 
 ```mermaid
 %%{init: {"themeVariables":{"fontSize":"14px","lineColor":"#8894A2"}}}%%
@@ -50,10 +61,7 @@ stateDiagram-v2
     class S1 stateBad
 ```
 
-也可从 [assets/templates/state-machine.mmd](../../../templates/state-machine.mmd) 复制：
-`python3 scripts/route.py scaffold state-machine -o state-machine.mmd`
-
-状态机只用两个 classDef：`stateOk`（终态/成功）和 `stateBad`（异常态）。别给中间态上色——中间态之间的区别应该由位置和箭头表达，不该由颜色表达，否则读者会花时间解读并不存在的语义。
+原生 Mermaid 状态机只用两个 classDef：`stateOk`（终态/成功）和 `stateBad`（异常态）。别给中间态上色——中间态之间的区别应该由位置和箭头表达，不该由颜色表达，否则读者会花时间解读并不存在的语义。
 
 ## 该类高频坑
 

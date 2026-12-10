@@ -26,7 +26,7 @@ FORMATS = (
     "png", "mermaid", "mermaid 图", "mermaid图", *MERMAID_ALIASES,
     *(f"{alias}图" for alias in MERMAID_ALIASES if not alias.endswith("图")),
 )
-STANDARD_ONLY = {"layered-architecture", "state-machine", "entity-relationship"}
+STANDARD_ONLY = {"layered-architecture", "entity-relationship"}
 
 
 def template_sources():

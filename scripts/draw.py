@@ -117,11 +117,11 @@ def touches(node, tip, neighbor):
     nx, ny = neighbor
     if ty == ny:
         side = x if (nx < tx) else x + w
-        if node.get("shape") == "decision":
+        if node.get("shape") in ("decision", "initial", "final"):
             return abs(tx - side) < .5 and abs(ty - y - h / 2) < .5
         return abs(tx - side) < .5 and y + 3 <= ty <= y + h - 3
     side = y if (ny < ty) else y + h
-    if node.get("shape") == "decision":
+    if node.get("shape") in ("decision", "initial", "final"):
         return abs(ty - side) < .5 and abs(tx - x - w / 2) < .5
     return abs(ty - side) < .5 and x + 3 <= tx <= x + w - 3
 
@@ -236,6 +236,9 @@ def validate(spec):
         view = spec.get("view")
         if view not in VIEWS or spec.get("perspective") != VIEWS[view]:
             raise ValueError("架构图的 view 与 perspective 不匹配，见 architecture-* 模板")
+    elif spec["type"] == "state-view":
+        if spec.get("perspective") is not None and spec.get("perspective") not in VIEWS.values():
+            raise ValueError("状态图的 perspective 无效")
     elif spec.get("perspective") not in VIEWS.values():
         raise ValueError("流程图须声明 perspective")
     groups = checked_items(spec, "groups")
@@ -261,10 +264,13 @@ def validate(spec):
             raise ValueError(f"{group['id']}.style 无效")
     by_id = {n["id"]: n for n in nodes}
     for node in nodes:
-        if not node["label"].strip() or not isinstance(node.get("note", ""), str):
-            raise ValueError(f"{node['id']} 需要有效的 label 和 note")
-        if node.get("shape", "box") not in ("box", "pill", "store", "queue", "decision"):
+        shape = node.get("shape", "box")
+        if shape not in ("box", "pill", "store", "queue", "decision", "initial", "final"):
             raise ValueError(f"{node['id']}.shape 无效")
+        if shape not in ("initial", "final") and not node["label"].strip():
+            raise ValueError(f"{node['id']} 需要有效的 label 和 note")
+        if not isinstance(node.get("note", ""), str):
+            raise ValueError(f"{node['id']} 需要有效的 label 和 note")
     decision_routes = {n["id"]: [] for n in nodes if n.get("shape") == "decision"}
     for index, edge in enumerate(edges, 1):
         start, end = edge.get("from"), edge.get("to")
@@ -296,7 +302,7 @@ def validate(spec):
     if not isinstance(legend, list) or any(not isinstance(item, list) or len(item) != 2
             or item[0] not in (*ROUTES, "boundary") or not isinstance(item[1], str) for item in legend):
         raise ValueError("legend 应为 [线型, 说明] 的数组")
-    if spec["type"] == "flow-view":
+    if spec["type"] in ("flow-view", "state-view"):
         if any(n["label"].lstrip().startswith("↪") for n in nodes):
             raise ValueError("流程回线须连接实际节点，不能用 ↪ 同名节点代替")
         validate_flow(spec, set(by_id), edges, decision_routes, require_endpoints=True)
@@ -529,7 +535,7 @@ def main(argv=None, *, expected=None):
             png = work / "diagram.png"
             changes = []
             layout = {}
-            if spec and spec.get("type") in ("architecture-view", "flow-view"):
+            if spec and spec.get("type") in ("architecture-view", "flow-view", "state-view"):
                 if not args.no_repair:
                     spec, changes = repair_endpoints(spec)
                 layout = render_view(spec, args.style, png, work, not args.no_repair,

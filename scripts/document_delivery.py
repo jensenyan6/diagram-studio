@@ -216,6 +216,12 @@ def contract_state(source, spec_path, only, reference_root):
         check_er(convert(source, only), items(contract, "nodes", required=True),
                  items(contract, "relations", required=True))
     elif kind == "state":
+        if source.suffix.lower() == ".json":
+            spec = read_json(source)
+            if spec.get("type") != "state-view":
+                raise ValueError("状态图 JSON 交付需要 state-view")
+            from draw import validate, repair_endpoints
+            validate(repair_endpoints(spec)[0])
         body = convert(source, only)
         if not re.search(r"^\s*stateDiagram-v2\s*$", body, re.M):
             raise ValueError("状态图交付需要 stateDiagram-v2")

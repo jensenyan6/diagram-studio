@@ -20,7 +20,7 @@
 | 一条顺序流程或单条重试 | `flow-sequence` |
 | 多角色之间的步骤与交接 | `swimlane`（两种 PNG 风格共用 JSON） |
 | 消息的时间顺序与响应 | `sequence`（两种 PNG 风格共用 Mermaid 源码） |
-| 状态转换 | `state-machine`（标准 PNG 或 Mermaid） |
+| 状态转换 | `state-machine`（结构化 JSON，支持标准/手绘 PNG 或导出 Mermaid） |
 | 项目排期 | [兼容甘特 JSON 规范](../assets/renderers/standard/references/gantt.md) |
 
 显式要求 Mermaid 时选 Mermaid。PNG 风格未指定时选标准线稿，明确要求草图、白板或手绘时选手绘版。风格和图种分别判断；没说图种时根据内容选，信息不足时保留待确定项。请求多张图时逐张传入单图要求、图源和输出路径。即使图种和风格相同，也不能用一次验收覆盖多张图。
