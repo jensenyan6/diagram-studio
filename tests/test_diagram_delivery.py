@@ -835,7 +835,7 @@ class DiagramDeliveryTests(unittest.TestCase):
         for source in sorted(TEMPLATES.iterdir()):
             if source.suffix not in (".json", ".mmd"):
                 continue
-            styles = ("standard",) if source.stem in ("layered-architecture", "state-machine", "entity-relationship") else ("standard", "hand")
+            styles = ("standard",) if source.stem in ("layered-architecture", "entity-relationship") else ("standard", "hand")
             for style in styles:
                 with self.subTest(style=style, template=source.name):
                     with source.with_suffix(f".{style}.png").open("rb") as preview:

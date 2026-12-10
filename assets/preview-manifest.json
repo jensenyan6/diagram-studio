@@ -35,9 +35,9 @@
     "assets/renderers/standard/scripts/render.py": "163bf17d3d07894854e3f246bbcffa8cb5ea6de79cbf5a0f15ba419fb8bd9962",
     "assets/renderers/standard/scripts/summary.py": "de95f9a1ae126c4a5b5d7a176c3edc075ff1191211255ab3ba9fd545a86a59e5",
     "assets/renderers/standard/scripts/swimlane.py": "e369f2083fd4dd5f456468dd56417f29191fae3baf08cd1e7706e195f8882926",
-    "assets/view.js": "3468c78cc5bc3ef3a9db356cdd8b5489968a9064ef8e152be7c94db9971a39b6",
-    "scripts/draw.py": "d914db9c6208d0559b9f8dfa1b60cb6f295dfe638976aec4bcb82cff127c1ece",
-    "scripts/mermaid_output.py": "5f9c3834ec890872a498b02922438cae66836058f8bfdfeffe111303fcf75927",
+    "assets/view.js": "6b0ea074ff12c274164a9946cb231dfc6f32967db3eb6ff105ec704238c95ddd",
+    "scripts/draw.py": "d221165d92bcef5c24149a025da83ed3865fee73174ff4fddab557a9458b3828",
+    "scripts/mermaid_output.py": "b9121df6b7ba12f47b4d5ba950553ee506d724d22d3f0a223cf4a3f2c786a305",
     "scripts/release_info.py": "b3179c1158961afbe39eaf72de48863523d7544d4e433d0db81b89ea883f0e60"
   },
   "images": {
@@ -159,7 +159,7 @@
     "sequence.hand.png": {
       "source": "sequence.mmd",
       "source_sha256": "bd1a9d34aafca58ccdbbafcf272ddb42731e505802e211e3669b388005566617",
-      "png_sha256": "0f6b2ebf601fcedbf3a454a3015ecc24fe78106c78a7f1a4db69403b1e9f867e"
+      "png_sha256": "daa5b5f62a0e2453e510bc03875fcf77679f8b0d050abfe32a1346f8a2e8676a"
     },
     "service-interaction.standard.png": {
       "source": "service-interaction.json",
@@ -172,9 +172,14 @@
       "png_sha256": "edbc1b9c172604f5b3e977d8f05bacce2a1e96c2de6622eae635837c15bdcb05"
     },
     "state-machine.standard.png": {
-      "source": "state-machine.mmd",
-      "source_sha256": "0f9129c6d99a055c7f7d91133da5cccefb191c3fe1ac99de3727a7450d49db88",
-      "png_sha256": "173f3cf336345acc357b6b440323edf24a3822eec4ebcc6fb10cb63e015264ca"
+      "source": "state-machine.json",
+      "source_sha256": "415c3093c5626d3ab6481aefed627032198d0ceac91f216f2a68645f0b8ac10d",
+      "png_sha256": "475d668152137c5c2ea9491f8db3a1893eb8f1da8c2c2fa3648717414341e6c4"
+    },
+    "state-machine.hand.png": {
+      "source": "state-machine.json",
+      "source_sha256": "415c3093c5626d3ab6481aefed627032198d0ceac91f216f2a68645f0b8ac10d",
+      "png_sha256": "c205818aa652fe0585bfa9fb254fa3e9d012e0eeaa4086230aa1e825463116eb"
     },
     "swimlane.standard.png": {
       "source": "swimlane.json",
