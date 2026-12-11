@@ -16,6 +16,7 @@ import sys
 import tempfile
 
 from release_info import ROOT, mermaid_path, metadata, rough_path
+from project_views import TYPES as PROJECT_TYPES, prepare_project
 ASSETS = ROOT / "assets"
 RENDERERS = ASSETS / "renderers"
 VIEWS = {"functional": "business", "business": "business", "application": "application", "tech": "tech",
@@ -232,6 +233,8 @@ def validate_lifecycle_view(spec, groups, nodes, edges):
 
 
 def validate(spec):
+    if spec["type"] in PROJECT_TYPES:
+        return prepare_project(spec)
     if spec["type"] == "architecture-view":
         view = spec.get("view")
         if view not in VIEWS or spec.get("perspective") != VIEWS[view]:
@@ -306,6 +309,19 @@ def validate(spec):
         if any(n["label"].lstrip().startswith("↪") for n in nodes):
             raise ValueError("流程回线须连接实际节点，不能用 ↪ 同名节点代替")
         validate_flow(spec, set(by_id), edges, decision_routes, require_endpoints=True)
+    if spec["type"] == "flow-view" and spec.get("view") == "release-swimlane":
+        lanes = {group["id"]: group for group in groups if group["style"] == "header" and group["label"].strip()}
+        if len(lanes) < 2:
+            raise ValueError("发布回滚泳道须划分至少两条责任泳道")
+        for node in nodes:
+            lane = lanes.get(node.get("lane"))
+            if lane is None or not (
+                lane["x"] <= node["x"] <= node["x"] + node["w"] <= lane["x"] + lane["w"]
+                and lane["y"] + 37 <= node["y"] <= node["y"] + node["h"] <= lane["y"] + lane["h"]
+            ):
+                raise ValueError(f"发布节点不在指定泳道内：{node['id']}")
+        if not decision_routes or not any(edge["style"] == "return" for edge in edges):
+            raise ValueError("发布回滚泳道需要明确放行判定和回滚连线")
     if spec.get("perspective") == "business":
         for element in groups + nodes:
             value = element["label"] + (element.get("note") or "")
@@ -339,9 +355,14 @@ def doctor():
 
 
 def render_view(spec, style, png, work, allow_repair=True, *, monochrome=False):
-    validate(spec)
+    normalized = validate(spec)
+    if spec["type"] in PROJECT_TYPES:
+        spec = normalized
+        renderers = ("frame.js", "project-view.js")
+    else:
+        renderers = ("frame.js", "edge-layout.js", "view.js")
     hand = style == "hand"
-    scripts = [ASSETS / "frame.js", ASSETS / "edge-layout.js", ASSETS / "view.js"]
+    scripts = [ASSETS / name for name in renderers]
     css_files = fonts() if hand else []
     if hand:
         scripts.insert(0, rough_path())
@@ -535,8 +556,8 @@ def main(argv=None, *, expected=None):
             png = work / "diagram.png"
             changes = []
             layout = {}
-            if spec and spec.get("type") in ("architecture-view", "flow-view", "state-view"):
-                if not args.no_repair:
+            if spec and spec.get("type") in PROJECT_TYPES | {"architecture-view", "flow-view", "state-view"}:
+                if not args.no_repair and spec["type"] not in PROJECT_TYPES:
                     spec, changes = repair_endpoints(spec)
                 layout = render_view(spec, args.style, png, work, not args.no_repair,
                                      monochrome=args.monochrome)

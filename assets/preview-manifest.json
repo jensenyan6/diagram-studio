@@ -5,6 +5,7 @@
     "assets/edge-layout.js": "3edd1f98bed00098fd782b92df65be1d7902147c4d22b7bd3d6c6c064b0e5fbc",
     "assets/frame.js": "5d19535451d7971aab2b3c1cde9201735428990f4c0a3af77758e8dd41a9cfe5",
     "assets/mermaid.min.js": "8d607d7ef1d077a8aa202e18e62212bfa992c68bfeabc5cf45d51a128fe6675d",
+    "assets/project-view.js": "b4954681f825c1698fb7afe75dcfeac4491fd9cbc2e9e53bf040947198d244df",
     "assets/renderers/hand/assets/bands.js": "db4f6962598579dd7672fae633ef2a938bac9467dc398562c03b187dc22dce2c",
     "assets/renderers/hand/assets/diagram.js": "7bc2eb375e011f748ec81049f4bf77d7242b9be31666395c148a38a6932fba6e",
     "assets/renderers/hand/assets/gantt.js": "6994bfc1c764b669794ab5189608ab569305942297892f754559bfdcbff27aae",
@@ -36,8 +37,9 @@
     "assets/renderers/standard/scripts/summary.py": "de95f9a1ae126c4a5b5d7a176c3edc075ff1191211255ab3ba9fd545a86a59e5",
     "assets/renderers/standard/scripts/swimlane.py": "e369f2083fd4dd5f456468dd56417f29191fae3baf08cd1e7706e195f8882926",
     "assets/view.js": "6b0ea074ff12c274164a9946cb231dfc6f32967db3eb6ff105ec704238c95ddd",
-    "scripts/draw.py": "d221165d92bcef5c24149a025da83ed3865fee73174ff4fddab557a9458b3828",
-    "scripts/mermaid_output.py": "b9121df6b7ba12f47b4d5ba950553ee506d724d22d3f0a223cf4a3f2c786a305",
+    "scripts/draw.py": "8119a248f8b5a7bafcdbf1ddb7d93da6f78847fe130144dba5e17f0672892e32",
+    "scripts/mermaid_output.py": "a60fec5eaaefde9d31e3d35c53969b98df4a24248a4eb12cf920c28853ef8c77",
+    "scripts/project_views.py": "2cac2d821ddc1ecc5cf230d266297116718b2854a9de5f99b300e0a2bb80ad17",
     "scripts/release_info.py": "b3179c1158961afbe39eaf72de48863523d7544d4e433d0db81b89ea883f0e60"
   },
   "images": {
@@ -146,10 +148,50 @@
       "source_sha256": "ef91b4e6fa1cde4bec8db71936918e6289e1246a50fdf8464cb7abb4faa79159",
       "png_sha256": "c5b425e02f93584ee72d422d3e46309f02235feb4b8e3f82a66e28e8677d3e15"
     },
+    "functional-tree.standard.png": {
+      "source": "functional-tree.json",
+      "source_sha256": "8410c7bd86ecb6b972d2708330990663c11265ae97ece0a5bb15db363543a946",
+      "png_sha256": "679e3079c87d1aeb11948125bae44827df54ea5f2125b6c721ee9c0456d85fc1"
+    },
+    "functional-tree.hand.png": {
+      "source": "functional-tree.json",
+      "source_sha256": "8410c7bd86ecb6b972d2708330990663c11265ae97ece0a5bb15db363543a946",
+      "png_sha256": "958e6b289ee3b85f95d4a84c7dda4ce5795b11ae1fbe0a86f0efd6181a5106c9"
+    },
+    "gantt-date.standard.png": {
+      "source": "gantt-date.json",
+      "source_sha256": "aa87431ac258e5839768fcf963798376ca51b3cb39ab1e905fd4bc9c26e74b0e",
+      "png_sha256": "2193641d1933fb867208501ef4a8e1d7e68a78484f021e33c76e2ba79ced17c6"
+    },
+    "gantt-date.hand.png": {
+      "source": "gantt-date.json",
+      "source_sha256": "aa87431ac258e5839768fcf963798376ca51b3cb39ab1e905fd4bc9c26e74b0e",
+      "png_sha256": "28f501e04c437964ff08409e51f9ec07060e8875cd1d9300d528df9ebb674b0b"
+    },
+    "gantt-week.standard.png": {
+      "source": "gantt-week.json",
+      "source_sha256": "f88c66e7ba00e740c3185cca10d027380cc8710d0719c99428b1c100da6d49a9",
+      "png_sha256": "7479fe710940a15cbdb248edd7a320c1ca447f583e0a297491909f44a2d1390e"
+    },
+    "gantt-week.hand.png": {
+      "source": "gantt-week.json",
+      "source_sha256": "f88c66e7ba00e740c3185cca10d027380cc8710d0719c99428b1c100da6d49a9",
+      "png_sha256": "e79573cc08a17f6c5cede769927b26240398e5421bab2788cd9e1943d3333fef"
+    },
     "layered-architecture.standard.png": {
       "source": "layered-architecture.mmd",
       "source_sha256": "5edbe91bd6c78617359159349d90f14d4035cf835663d2770f024a4d509cd187",
       "png_sha256": "65e79395670c04c4e78f44947cbf0108c2b30bb87a64ba3524015acfea6e7805"
+    },
+    "release-swimlane.standard.png": {
+      "source": "release-swimlane.json",
+      "source_sha256": "c34b21ef01f6c8e8e25acafe8b4fe8542afa449757e542ba97559ebd9c739dfb",
+      "png_sha256": "6f85eab45ac568d071fec7054bdc7f6684dc880b09e6fe6d90915dcd7e34bf70"
+    },
+    "release-swimlane.hand.png": {
+      "source": "release-swimlane.json",
+      "source_sha256": "c34b21ef01f6c8e8e25acafe8b4fe8542afa449757e542ba97559ebd9c739dfb",
+      "png_sha256": "addf7b99ad5ca342e0649ee1b784ac12bf45c3a73511efedc2c9e733f9a85c91"
     },
     "sequence.standard.png": {
       "source": "sequence.mmd",
@@ -210,6 +252,16 @@
       "source": "use-case.json",
       "source_sha256": "e4d655b9ada2f923f937f9955d6bd57d7771563fe0556330105fb40865187c37",
       "png_sha256": "5671de83271e9891fc8e0ee76224fc6d4c35c30f4cdd7bd5b5ca2f4784f658e0"
+    },
+    "wbs.standard.png": {
+      "source": "wbs.json",
+      "source_sha256": "856ec56168673b8c4685977c1b94d3828bab14fac963779c3946ff2673f98648",
+      "png_sha256": "d89a8e807979bc8872392da5724354de482facefc9b86615fc140b26e3597969"
+    },
+    "wbs.hand.png": {
+      "source": "wbs.json",
+      "source_sha256": "856ec56168673b8c4685977c1b94d3828bab14fac963779c3946ff2673f98648",
+      "png_sha256": "28c73598bba775a8ddc8e7d67aa97d8452ba9a82208113818b53edcf22b442a1"
     }
   }
 }

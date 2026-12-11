@@ -4,7 +4,7 @@ import unicodedata
 
 MERMAID_ALIASES = ("美人鱼图", "默梅德", "马瑞", "马么瑞", "马咩瑞")
 MERMAID = r"(?<![a-z])mermaid(?![a-z])|" + "|".join(map(re.escape, MERMAID_ALIASES))
-MONOCHROME = r"不(?:要)?(?:配色|上色|着色|填色)|无配色|黑白(?:线稿)?|灰度|单色线稿"
+MONOCHROME = r"不(?:要)?(?:配色|上色|着色|填色)|无配色|黑白(?:线稿)?|灰度(?:线稿|风格|配色|图像|图)|(?:用|使用|输出)灰度(?=\s*(?:[，,。；;]|$))|单色线稿"
 HAND = r"手绘|白板(?:风|图)?|草图(?:风|版|式)?"
 PNG = r"(?<![a-z])png(?![a-z])"
 MERMAID_TO_IMAGE = (
@@ -17,11 +17,17 @@ NEGATED = re.compile(
     r"(?:\s*(?:绘制|画|生成|输出|使用|用|采用|转成|做成|出|任何|成|的|为))*[\s「『“‘`]*$"
 )
 CLAUSE = re.compile(r"[，,。；;！？\n]+")
-REQUESTS = re.compile(r"[，,。；;！？\n]+|以及|另外|(?:另|再)(?=(?:出|画|生成|给))|和|与")
+REQUESTS = re.compile(r"[，,。；;！？\n]+|以及|另外|(?:另|再)(?=(?:出|画|生成|给))|[和与](?!回滚泳道)")
 REFERENCE = re.compile(r"(?:现有|已有|原有|旧的|原来的|已经有|参考|保留|沿用)")
 KEEP = re.compile(r"保留|沿用|保持|不动|不改|参考")
 SHARED = re.compile(r"都(?:要|用|画|出)?|一律|统一|全部|均(?:用|以)?")
+GANTT = r"甘特(?:图)?|\bgantt\b"
+GANTT_DATE = r"按(?:日(?:期|历)?|天)|日粒度|日版|日期版"
+GANTT_WEEK = r"按周|周粒度|周版"
 TYPES = (
+    ("wbs", r"(?<![a-z])wbs(?![a-z])(?:图)?|工作分解结构(?:图)?|项目工作分解图"),
+    ("functional-tree", r"树[形状](?:的)?(?:系统)?功能(?:结构|分解)(?:图)?|(?:系统)?功能(?:结构|分解)树"),
+    ("release-swimlane", r"(?:发布|上线)(?:[与和及/、])?回滚泳道(?:图)?"),
     ("use-case", r"用例图|用例视图|用户场景图|需求场景图|场景用例图"),
     ("system-context", r"系统上下文(?:架构)?图|系统边界图|上下文图|c4\s*(?:l1|context)"),
     ("change-impact", r"变更影响(?:范围)?图|改动影响图|变更波及图|影响链路图"),
@@ -57,6 +63,15 @@ def requested(text, pattern, *, ignore_references=False):
 
 def templates_for(text, infer=False):
     templates = [name for name, pattern in TYPES if requested(text, pattern)]
+    for specific, general in (("functional-tree", "architecture-functional"), ("release-swimlane", "swimlane")):
+        if specific in templates and general in templates:
+            templates.remove(general)
+    if requested(text, GANTT):
+        daily = requested(text, GANTT_DATE)
+        if not daily or requested(text, GANTT_WEEK):
+            templates.append("gantt-week")
+        if daily:
+            templates.append("gantt-date")
     if not {"entity-relationship", "system-context", "change-impact", "use-case"}.intersection(templates) and not any(
             name.startswith("architecture-") for name in templates):
         if requested(text, r"分层(?:架构)?图"):
@@ -66,7 +81,7 @@ def templates_for(text, infer=False):
     if "flow-sequence" in templates and requested(text, r"分支|判定|多条回退"):
         templates[templates.index("flow-sequence")] = "flow-layout"
     flow = r"流程图|(?:业务|售后|退款|审批)流程|判定分支|异常回退" if infer else r"流程图"
-    if not set(templates) & {"flow-sequence", "flow-layout", "swimlane"} and requested(text, flow):
+    if not set(templates) & {"flow-sequence", "flow-layout", "swimlane", "release-swimlane"} and requested(text, flow):
         templates.append("flow-layout")
     if infer and not templates:
         if requested(text, r"服务(?:调用|交互)|系统(?:间)?交互"):
@@ -124,6 +139,15 @@ def resolve(request="", style=None, output_format=None, *, monochrome=False):
     service_terms = r"(?<![a-z0-9])(?:mq|api|rabbitmq|kafka)(?![a-z0-9])|接口|回调|消息队列|消息总线|中间件|网关|服务调用"
     technical_interaction = requested(text, service_terms, ignore_references=True)
     parts = [(part, templates_for(part)) for part in REQUESTS.split(text) if part.strip()]
+    gantt_parts = [names for _, names in parts if {"gantt-week", "gantt-date"}.intersection(names)]
+    if len(gantt_parts) == 1:
+        daily = requested(text, GANTT_DATE)
+        names = gantt_parts[0]
+        names[:] = [name for name in names if name not in {"gantt-week", "gantt-date"}]
+        if not daily or requested(text, GANTT_WEEK):
+            names.append("gantt-week")
+        if daily:
+            names.append("gantt-date")
     has_service = any("service-interaction" in names for _, names in parts)
     diagram_parts = []
     for part, names in parts:

@@ -31,6 +31,8 @@ JSON
 
 `membership` 的每项为 `{"group":"功能域或网络边界 ID","node":"节点 ID"}`。
 
+WBS 与功能树的 `kind` 分别为 `wbs` 和 `functional-tree`，使用 `nodes` 核对必需节点，使用 `connections` 的 `from` / `to` 核对直接归属。甘特图用 `kind: gantt`，在 `tasks` 中约定 `id`、`start`、`end`，或在 `milestones` 中约定 `id`、`date`。发布回滚泳道用 `kind: release-swimlane`，支持流程的必经节点、回退和禁用连线规则，并按泳道核对责任归属。
+
 ## 正文中的禁止路径、回退与互斥
 
 涉及付款、变更或审批等关键流程时，逐条把正文的必经步骤与回退落点写进清单。

@@ -8,6 +8,8 @@
 | 本系统边界、外部角色和上下游之间交换什么 | `system-context` |
 | 一处变更会波及哪些系统、数据或测试 | `change-impact` |
 | 各端有哪些功能域、每个功能域包含哪些能力 | `architecture-functional` |
+| 系统、功能域、功能按树线逐级分解 | `functional-tree` |
+| 项目交付物如何分解到可验收的工作包 | `wbs` |
 | 有哪些业务能力、如何分域 | `architecture-business` |
 | 业务参与方之间交换哪些请求、结果或单据 | `business-interaction` |
 | 请求从谁进入，经哪些服务、网关、MQ、缓存或存储完成 | `service-interaction` |
@@ -19,9 +21,13 @@
 | 流程有判定、分支、汇合或多个回退 | `flow-layout` |
 | 一条顺序流程或单条重试 | `flow-sequence` |
 | 多角色之间的步骤与交接 | `swimlane`（两种 PNG 风格共用 JSON） |
+| 谁批准灰度和全量，何时回滚，回滚后谁复验 | `release-swimlane` |
 | 消息的时间顺序与响应 | `sequence`（两种 PNG 风格共用 Mermaid 源码） |
 | 状态转换 | `state-machine`（结构化 JSON，支持标准/手绘 PNG 或导出 Mermaid） |
-| 项目排期 | [兼容甘特 JSON 规范](../assets/renderers/standard/references/gantt.md) |
+| 按项目周看并行工作和里程碑 | `gantt-week` |
+| 按具体日历日期核对起止和发布窗口 | `gantt-date` |
+
+[项目计划与发布](project-diagrams.md) 说明以上项目图的规则与自检。历史数字刻度 `type: gantt` 仍可按[兼容规范](../assets/renderers/standard/references/gantt.md)出图。
 
 显式要求 Mermaid 时选 Mermaid。PNG 风格未指定时选标准线稿，明确要求草图、白板或手绘时选手绘版。风格和图种分别判断；没说图种时根据内容选，信息不足时保留待确定项。请求多张图时逐张传入单图要求、图源和输出路径。即使图种和风格相同，也不能用一次验收覆盖多张图。
 

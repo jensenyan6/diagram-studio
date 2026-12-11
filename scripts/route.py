@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -20,7 +21,18 @@ ALIASES = {
     "flow": "flow-layout", "flowchart": "flow-layout",
     "context": "system-context", "impact": "change-impact",
     "er": "entity-relationship", "erd": "entity-relationship",
-    "seq": "sequence", "layered": "layered-architecture", "state": "state-machine",
+    "seq": "sequence", "layered": "layered-architecture", "state": "state-machine", "gantt": "gantt-week",
+}
+SOURCE_NAMES = {
+    "wbs": "工作分解结构", "gantt-week": "甘特图-按周", "gantt-date": "甘特图-按日期",
+    "functional-tree": "系统功能结构", "release-swimlane": "发布回滚泳道",
+    "architecture-functional": "功能架构", "architecture-business": "业务架构",
+    "architecture-application": "应用架构", "architecture-tech": "技术架构",
+    "architecture-data": "数据架构", "architecture-deploy": "部署架构",
+    "business-interaction": "业务交互", "service-interaction": "服务交互",
+    "layered-architecture": "分层架构", "use-case": "用例图", "system-context": "系统上下文",
+    "change-impact": "变更影响", "entity-relationship": "实体关系", "sequence": "时序图",
+    "state-machine": "状态图", "flow-sequence": "顺序流程", "flow-layout": "分支流程", "swimlane": "泳道图",
 }
 FORMATS = (
     "png", "mermaid", "mermaid 图", "mermaid图", *MERMAID_ALIASES,
@@ -61,6 +73,25 @@ def scaffold(template, out, plan, force=False):
     print(f"已从 {name} 起稿：{out}")
 
 
+def default_source(template, name):
+    key = ALIASES.get(template, template)
+    source = template_sources().get(key)
+    if source is None:
+        raise ValueError(f"未知模板：{template}；用 scaffold --list 查看")
+    stem = name if name is not None else SOURCE_NAMES[key]
+    if not stem or stem != stem.strip(" .") or re.search(r'[\\/:*?"<>|\x00-\x1f]', stem):
+        raise ValueError("--name 需要不带路径的文件基名")
+    return Path("diagrams/sources") / (stem + source.suffix)
+
+
+def default_png(source):
+    if source == Path("-"):
+        raise ValueError("从标准输入读取时需要 -o")
+    parent = source.parent
+    diagrams = parent.parent if parent.name == "sources" and parent.parent.name == "diagrams" else parent / "diagrams"
+    return diagrams / "png" / (source.stem + ".png")
+
+
 def main():
     from draw import retention_options
 
@@ -71,13 +102,15 @@ def main():
     commands.add_parser("resolve", help="查看模板、风格与格式")
     copy = commands.add_parser("scaffold", help="查看或复制共用模板")
     copy.add_argument("template", nargs="?")
-    copy.add_argument("-o", "--out", type=Path)
+    destination = copy.add_mutually_exclusive_group()
+    destination.add_argument("-o", "--out", type=Path)
+    destination.add_argument("--name", help="文件基名，例如 order-fulfillment-wbs")
     copy.add_argument("--list", action="store_true")
     copy.add_argument("--force", action="store_true", help="替换现有起稿文件")
     commands.add_parser("doctor", help="检查浏览器、Mermaid 和手绘字体资源")
     render = commands.add_parser("render", help="渲染和核验 PNG，或校验并输出 Mermaid")
     render.add_argument("source", type=Path)
-    render.add_argument("-o", "--out", type=Path, required=True)
+    render.add_argument("-o", "--out", type=Path)
     render.add_argument("--format", type=str.lower, choices=FORMATS)
     render.add_argument("--preview", type=Path, help="保存实际渲染的 Mermaid SVG，供交付前目检")
     retention_options(render)
@@ -88,7 +121,7 @@ def main():
     delivery = commands.add_parser("deliver", help="按图种和正文约束交付或核验文档配图")
     delivery.add_argument("source", type=Path)
     delivery.add_argument("--contract", type=Path, required=True, help="正文约束清单，- 表示从标准输入读取")
-    delivery.add_argument("-o", "--out", type=Path, required=True)
+    delivery.add_argument("-o", "--out", type=Path)
     delivery.add_argument("--format", type=str.lower, choices=FORMATS)
     delivery.add_argument("--only", type=int)
     retention_options(delivery)
@@ -111,16 +144,21 @@ def main():
             if args.list:
                 for path in template_sources().values():
                     print(path.name)
-            elif args.out and (args.template or len(plan["templates"]) == 1):
+            elif args.template or not is_multiple_request(args.request, plan) and len(plan["templates"]) == 1:
                 name = args.template or plan["templates"][0]
                 choices = [item for item in plan.get("diagrams", []) if item["template"] == ALIASES.get(name, name)]
-                scaffold(name, args.out, choices[0] if len(choices) == 1 else plan, args.force)
+                out = args.out if args.out is not None else default_source(name, args.name)
+                scaffold(name, out, choices[0] if len(choices) == 1 else plan, args.force)
             else:
-                parser.error("scaffold 需要一个图种和 -o，或使用 --list")
+                parser.error("scaffold 需要一个图种，或使用 --list")
         else:
             if is_multiple_request(args.request, plan):
                 raise ValueError("本请求要求多张图；请逐张传入单图要求、独立图源和输出路径")
             expected = template_kind(plan["templates"][0], args.request) if plan["templates"] else None
+            if args.out is None:
+                if plan["format"] == "mermaid":
+                    raise ValueError("Mermaid 输出需要指定 -o 文件.mmd，或 -o -")
+                args.out = default_png(args.source)
             if args.command == "deliver":
                 from document_delivery import deliver
                 deliver(args, plan, ROOT / "scripts/route.py", expected=expected)

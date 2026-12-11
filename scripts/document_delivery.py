@@ -9,10 +9,12 @@ import tempfile
 from draw import (LIFECYCLE_VIEWS, check_finalize, check_sidecars, delivery_path,
                   metadata, proof_path, read_json, sha, verify_png)
 from mermaid_output import convert, require_kind
+from project_views import KINDS as PROJECT_KINDS, calendar_spec, diagram_kind, tree_items
 
 ARCHITECTURES = {"functional", "business", "application", "tech", "data", "deploy", "business-interaction", "service-interaction"}
 ARCHITECTURES |= LIFECYCLE_VIEWS
-KINDS = sorted(ARCHITECTURES | {"flow", "sequence", "swimlane", "state", "entity-relationship"})
+KINDS = sorted(ARCHITECTURES | PROJECT_KINDS | {"flow", "sequence", "swimlane", "state", "entity-relationship",
+                                              "release-swimlane"})
 
 
 def items(data, field, required=False):
@@ -142,10 +144,15 @@ def flow_contract(spec, contract, nodes, edges):
 
 def graph_rules(source, contract, kind):
     spec = read_json(source)
-    expected = {"flow": "flow-view", "swimlane": "swimlane"}.get(kind, "architecture-view")
+    if kind in PROJECT_KINDS:
+        project_rules(spec, contract, kind)
+        return
+    expected = {"flow": "flow-view", "swimlane": "swimlane", "release-swimlane": "flow-view"}.get(kind, "architecture-view")
     if spec.get("type") != expected or kind in ARCHITECTURES and spec.get("view") != kind:
         raise ValueError(f"源码图种不符，交付要求为 {kind}")
-    if kind == "flow" or kind in LIFECYCLE_VIEWS:
+    if kind == "release-swimlane" and spec.get("view") != kind:
+        raise ValueError("源码图种不符，交付要求为 release-swimlane")
+    if kind in {"flow", "release-swimlane"} or kind in LIFECYCLE_VIEWS:
         from draw import validate, repair_endpoints
         validate(repair_endpoints(spec)[0])
     nodes = {node["id"]: node for node in spec.get("nodes", [])}
@@ -179,13 +186,36 @@ def graph_rules(source, contract, kind):
     exact = contract.get("exact_connections", False)
     if not isinstance(exact, bool):
         raise ValueError("exact_connections 须为布尔值")
-    required = kind in LIFECYCLE_VIEWS | {"deploy", "flow", "swimlane", "business-interaction", "service-interaction"}
+    required = kind in LIFECYCLE_VIEWS | {"deploy", "flow", "swimlane", "release-swimlane",
+                                         "business-interaction", "service-interaction"}
     check_connections(edges, items(contract, "connections", required=required), exact=exact)
     for rule in items(contract, "forbidden_connections"):
         if any(connection_matches(edge, rule) for edge in edges):
             raise ValueError(f"出现禁止连线：{rule['from']} → {rule['to']}")
-    if kind == "flow":
+    if kind in {"flow", "release-swimlane"}:
         flow_contract(spec, contract, nodes, edges)
+
+
+def project_rules(spec, contract, kind):
+    if diagram_kind(spec["type"]) != kind:
+        raise ValueError(f"源码图种不符，交付要求为 {kind}")
+    if kind == "gantt":
+        calendar = calendar_spec(spec)
+        tasks = [task for group in calendar["groups"] for task in group["tasks"]]
+        milestones = calendar.get("milestones", [])
+        if not any(field in contract for field in ("tasks", "milestones")):
+            raise ValueError("甘特交付须约定 tasks 或 milestones")
+        for field, actual, dates in (("tasks", tasks, ("start", "end")), ("milestones", milestones, ("date",))):
+            index = {item["id"]: item for item in actual}
+            for required in items(contract, field, required=field in contract):
+                item = index.get(required["id"])
+                if item is None or any(required[key] != item[key] for key in dates):
+                    raise ValueError(f"甘特图日期与约定不符：{required['id']}")
+        return
+    nodes, edges = tree_items(spec)
+    if not set(items(contract, "nodes", required=True)) <= nodes.keys():
+        raise ValueError("缺少约定节点")
+    check_connections(edges, items(contract, "connections"), name="归属关系")
 
 
 def contract_state(source, spec_path, only, reference_root):
@@ -201,6 +231,10 @@ def contract_state(source, spec_path, only, reference_root):
         "change-impact": graph_fields | {"focus"},
         "entity-relationship": {"nodes", "relations"},
         "flow": graph_fields | {"returns", "required_checkpoints"},
+        "release-swimlane": graph_fields | {"returns", "required_checkpoints"},
+        "wbs": {"nodes", "connections"},
+        "functional-tree": {"nodes", "connections"},
+        "gantt": {"tasks", "milestones"},
     }.get(kind, graph_fields)
     unknown = contract.keys() - {"kind", "references"} - rule_fields
     if unknown:
@@ -265,6 +299,9 @@ def deliver_contract(args, plan, entry, spec, reference_root, expected):
     source_hash = sha(source)
     kind, contract_hash = contract_state(source, spec, args.only, reference_root)
     require_kind(expected, kind)
+    if kind == "gantt" and expected:
+        from mermaid_output import check_source_kind
+        check_source_kind(source, args.only, expected)
     if sha(source) != source_hash:
         raise ValueError("检查期间源码已变更")
     contract_name = out.with_suffix(".contract.json").name

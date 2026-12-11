@@ -88,10 +88,10 @@ def graph(data):
 
     view = "swimlane" if data["type"] == "swimlane" else data.get("view")
     lines = []
-    if data["type"] in {"architecture-view", "swimlane"} and view in FLOWCHART_KINDS - {"flow"}:
+    if view in FLOWCHART_KINDS - {"flow"}:
         template = f"architecture-{view}" if view in ARCHITECTURE_KINDS else view
         lines.append(f"%% diagram-studio: {template}")
-    lines.append("flowchart " + ("TB" if view in {"swimlane", "tech"} else "LR"))
+    lines.append("flowchart " + ("TB" if view in {"swimlane", "release-swimlane", "tech"} else "LR"))
     lines.extend(render_group(None, "    "))
     for index, edge in enumerate(edges):
         style = edge.get("style", "normal")
@@ -164,11 +164,14 @@ def convert(source, only):
 ARCHITECTURE_KINDS = {"functional", "business", "application", "tech", "data", "deploy", "layered-architecture"}
 FLOWCHART_KINDS = ARCHITECTURE_KINDS | {
     "flow", "swimlane", "use-case", "system-context", "change-impact", "business-interaction", "service-interaction",
+    "wbs", "functional-tree", "release-swimlane",
 }
 
 
 def require_kind(expected, actual):
-    if expected and actual != expected and not (expected == "architecture" and actual in ARCHITECTURE_KINDS):
+    compatible = (expected == "architecture" and actual in ARCHITECTURE_KINDS
+                  or expected in {"gantt-week", "gantt-date"} and actual == "gantt")
+    if expected and actual != expected and not compatible:
         hint = "；架构、泳道等 Mermaid flowchart 视图请用首部注释声明图种" if actual == "flow" else ""
         raise ValueError(f"图种与要求不符：期望 {expected}，实际 {actual}{hint}")
 
@@ -190,12 +193,12 @@ def mermaid_kind(body):
                     raise ValueError("Mermaid 源码只能声明一个 diagram-studio 图种")
                 declaration = template_kind(match[1])
             continue
-        header = re.match(r"^(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram)(?=\s|;|$)", line)
+        header = re.match(r"^(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram|gantt)(?=\s|;|$)", line)
         break
     else:
         header = None
     kinds = {"graph": "flow", "flowchart": "flow", "sequenceDiagram": "sequence",
-             "stateDiagram": "state", "stateDiagram-v2": "state", "erDiagram": "entity-relationship"}
+             "stateDiagram": "state", "stateDiagram-v2": "state", "erDiagram": "entity-relationship", "gantt": "gantt"}
     kind = kinds.get(header[1] if header else "", "未知 Mermaid 图种")
     if declaration is not None:
         if kind != "flow" or declaration not in FLOWCHART_KINDS:
@@ -213,7 +216,11 @@ def check_source_kind(source, only, expected, body=None):
         data = read_json(source)
         kind = data["type"]
         if kind != "mermaid":
-            actual = {"architecture-view": data.get("view"), "flow-view": "flow", "state-view": "state"}.get(kind, kind)
+            actual = {
+                "architecture-view": data.get("view"),
+                "flow-view": "release-swimlane" if data.get("view") == "release-swimlane" else "flow",
+                "state-view": "state", "gantt-view": f"gantt-{data.get('scale')}",
+            }.get(kind, kind)
             require_kind(expected, actual)
             return
     require_kind(expected, mermaid_kind(body if body is not None else convert(source, only)))

@@ -2,7 +2,7 @@
 
 [中文](README.md) · English
 
-Diagram Studio is an Agent Skill for drawing diagrams throughout the software development lifecycle. Use one CLI to draft, render, and validate diagrams for requirements, architecture, and delivery. Export standard PNGs, hand-drawn PNGs, monochrome line art, and editable Mermaid source.
+Diagram Studio is an Agent Skill for project management and the software development lifecycle. Use one CLI to draft, render, and validate diagrams for project planning, requirements, architecture, release, and rollback. Export standard PNGs, hand-drawn PNGs, monochrome line art, and editable Mermaid source.
 
 [![Check Diagram Studio](https://github.com/jensenyan6/diagram-studio/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/jensenyan6/diagram-studio/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -106,6 +106,8 @@ python3 scripts/route.py deliver my-architecture.json --contract contract.json -
 python3 scripts/route.py deliver my-architecture.json --contract contract.json -o final.png --verify
 ```
 
+Scaffolding uses Chinese basenames by default, and the PNG inherits the source basename. For an English filename, use `scaffold wbs --name order-fulfillment-wbs`. Put the figure title and caption in the surrounding document.
+
 By default, successful rendering publishes the image and keeps its source. Use `--keep-receipts` when rendering for later verification with `--verify`. To finalize a single diagram, use `--finalize` to remove its source after the PNG is validated and published. [Contract and receipt retention (Chinese)](references/document-delivery.md#复核与留档)
 
 ## Gallery
@@ -190,11 +192,15 @@ Open a source to adapt the template, or view its PNG output. The layered archite
 
 | Diagram | Template source | Standard PNG | Hand-drawn PNG |
 | --- | --- | --- | --- |
+| Work breakdown structure | [JSON](assets/templates/wbs.json) | [Preview](assets/templates/wbs.standard.png) | [Preview](assets/templates/wbs.hand.png) |
+| Weekly Gantt | [JSON](assets/templates/gantt-week.json) | [Preview](assets/templates/gantt-week.standard.png) | [Preview](assets/templates/gantt-week.hand.png) |
+| Daily Gantt | [JSON](assets/templates/gantt-date.json) | [Preview](assets/templates/gantt-date.standard.png) | [Preview](assets/templates/gantt-date.hand.png) |
 | Use cases | [JSON](assets/templates/use-case.json) | [Preview](assets/templates/use-case.standard.png) | [Preview](assets/templates/use-case.hand.png) |
 | System context | [JSON](assets/templates/system-context.json) | [Preview](assets/templates/system-context.standard.png) | [Preview](assets/templates/system-context.hand.png) |
 | Change impact | [JSON](assets/templates/change-impact.json) | [Preview](assets/templates/change-impact.standard.png) | [Preview](assets/templates/change-impact.hand.png) |
 | Business architecture | [JSON](assets/templates/architecture-business.json) | [Preview](assets/templates/architecture-business.standard.png) | [Preview](assets/templates/architecture-business.hand.png) |
 | Functional architecture | [JSON](assets/templates/architecture-functional.json) | [Preview](assets/templates/architecture-functional.standard.png) | [Preview](assets/templates/architecture-functional.hand.png) |
+| System function tree | [JSON](assets/templates/functional-tree.json) | [Preview](assets/templates/functional-tree.standard.png) | [Preview](assets/templates/functional-tree.hand.png) |
 | Application architecture | [JSON](assets/templates/architecture-application.json) | [Preview](assets/templates/architecture-application.standard.png) | [Preview](assets/templates/architecture-application.hand.png) |
 | Technical architecture | [JSON](assets/templates/architecture-tech.json) | [Preview](assets/templates/architecture-tech.standard.png) | [Preview](assets/templates/architecture-tech.hand.png) |
 | Data architecture | [JSON](assets/templates/architecture-data.json) | [Preview](assets/templates/architecture-data.standard.png) | [Preview](assets/templates/architecture-data.hand.png) |
@@ -203,6 +209,7 @@ Open a source to adapt the template, or view its PNG output. The layered archite
 | Branching workflow | [JSON](assets/templates/flow-layout.json) | [Preview](assets/templates/flow-layout.standard.png) | [Preview](assets/templates/flow-layout.hand.png) |
 | Sequential workflow | [JSON](assets/templates/flow-sequence.json) | [Preview](assets/templates/flow-sequence.standard.png) | [Preview](assets/templates/flow-sequence.hand.png) |
 | Swimlane | [JSON](assets/templates/swimlane.json) | [Preview](assets/templates/swimlane.standard.png) | [Preview](assets/templates/swimlane.hand.png) |
+| Release and rollback swimlane | [JSON](assets/templates/release-swimlane.json) | [Preview](assets/templates/release-swimlane.standard.png) | [Preview](assets/templates/release-swimlane.hand.png) |
 | Sequence | [Mermaid](assets/templates/sequence.mmd) | [Preview](assets/templates/sequence.standard.png) | [Preview](assets/templates/sequence.hand.png) |
 | Business interactions | [JSON](assets/templates/business-interaction.json) | [Preview](assets/templates/business-interaction.standard.png) | [Preview](assets/templates/business-interaction.hand.png) |
 | Service interactions | [JSON](assets/templates/service-interaction.json) | [Preview](assets/templates/service-interaction.standard.png) | [Preview](assets/templates/service-interaction.hand.png) |

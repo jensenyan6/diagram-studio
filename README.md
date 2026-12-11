@@ -2,7 +2,7 @@
 
 中文 · [English](README.en.md)
 
-面向软件研发全生命周期的文档绘图 Skill。从需求分析、架构设计到开发交付，用统一命令起稿、渲染和验收。支持标准 PNG、手绘 PNG、黑白线稿和可编辑的 Mermaid 源码。
+面向项目管理和软件研发全生命周期的文档绘图 Skill。从项目计划、需求分析和架构设计到发布回滚，用统一命令起稿、渲染和验收。支持标准 PNG、手绘 PNG、黑白线稿和可编辑的 Mermaid 源码。
 
 [![Check Diagram Studio](https://github.com/jensenyan6/diagram-studio/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/jensenyan6/diagram-studio/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -106,6 +106,8 @@ python3 scripts/route.py render assets/templates/sequence.mmd --format mermaid -
 python3 scripts/route.py scaffold architecture-tech -o my-architecture.json
 ```
 
+省略 `-o` 时，起稿用中文基名，PNG 沿用图源基名。需要英文文件名时，使用 `scaffold wbs --name order-fulfillment-wbs`。图名和说明写在图外。
+
 交付给文档前可使用 `deliver` 对照正文约束验收：
 
 ```sh
@@ -198,9 +200,12 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 
 | 类别 | 图种 | 回答的问题 |
 | --- | --- | --- |
+| 项目管理 | [WBS](assets/templates/wbs.standard.png) | 项目的交付物如何拆成可验收的工作包 |
+| 项目管理 | 甘特图（[按周](assets/templates/gantt-week.standard.png)／[按日期](assets/templates/gantt-date.standard.png)） | 任务何时开始与结束，里程碑在哪一天 |
 | 架构 | 系统上下文 | 系统边界、外部角色和上下游之间交换什么 |
 | 架构 | 业务架构 | 有哪些业务能力、如何分域 |
 | 架构 | 功能架构 | 各端有哪些功能域、每个功能域包含哪些能力 |
+| 架构 | [树形功能结构](assets/templates/functional-tree.standard.png) | 功能怎样逐级归入系统和功能域 |
 | 架构 | 应用架构 | 有哪些应用、彼此如何协作 |
 | 架构 | 技术架构 | 技术实现由哪些层和组件组成 |
 | 架构 | 数据架构 | 数据从哪来、怎样加工、去了哪里 |
@@ -209,6 +214,7 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 | 流程 | 分支流程 | 流程有判定、分支、汇合或多个回退 |
 | 流程 | 顺序流程 | 一条顺序流程或单条重试 |
 | 流程 | 泳道 | 多角色之间的步骤与交接 |
+| 流程 | [发布回滚泳道](assets/templates/release-swimlane.standard.png) | 谁负责放行、切回旧版和复验 |
 | 流程 | 状态机 | 状态转换 |
 | 交互 | 时序 | 消息的时间顺序与响应 |
 | 交互 | 业务交互 | 业务参与方之间交换哪些请求、结果或单据 |
