@@ -33,6 +33,8 @@ JSON
 
 WBS 与功能树的 `kind` 分别为 `wbs` 和 `functional-tree`，使用 `nodes` 核对必需节点，使用 `connections` 的 `from` / `to` 核对直接归属。甘特图用 `kind: gantt`，在 `tasks` 中约定 `id`、`start`、`end`，或在 `milestones` 中约定 `id`、`date`。发布回滚泳道用 `kind: release-swimlane`，支持流程的必经节点、回退和禁用连线规则，并按泳道核对责任归属。
 
+故事地图、思维导图、任务网络、迁移矩阵、预研路线和研究框架使用各自模板名作为 `kind`，支持 `nodes` 和 `connections`。故事与迁移卡片的关系从所属行、列指向卡片。任务网络核对前置到后续的方向，研究图核对阶段、实验或方法的对应关系。故障时间线用 `kind: incident-timeline`，至少提供 `events` 的事件 `id` 和原始带时区 `at`，也可约束相邻事件的次序。
+
 ## 正文中的禁止路径、回退与互斥
 
 涉及付款、变更或审批等关键流程时，逐条把正文的必经步骤与回退落点写进清单。

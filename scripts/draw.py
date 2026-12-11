@@ -17,6 +17,7 @@ import tempfile
 
 from release_info import ROOT, mermaid_path, metadata, rough_path
 from project_views import TYPES as PROJECT_TYPES, prepare_project
+from extended_project import KINDS as EXTENDED_TYPES, prepare_extended
 ASSETS = ROOT / "assets"
 RENDERERS = ASSETS / "renderers"
 VIEWS = {"functional": "business", "business": "business", "application": "application", "tech": "tech",
@@ -233,6 +234,8 @@ def validate_lifecycle_view(spec, groups, nodes, edges):
 
 
 def validate(spec):
+    if spec["type"] in EXTENDED_TYPES:
+        return prepare_extended(spec)[0]
     if spec["type"] in PROJECT_TYPES:
         return prepare_project(spec)
     if spec["type"] == "architecture-view":
@@ -356,7 +359,10 @@ def doctor():
 
 def render_view(spec, style, png, work, allow_repair=True, *, monochrome=False):
     normalized = validate(spec)
-    if spec["type"] in PROJECT_TYPES:
+    if spec["type"] in EXTENDED_TYPES:
+        spec = normalized
+        renderers = ("frame.js", "extended-project-view.js", "project-view.js")
+    elif spec["type"] in PROJECT_TYPES:
         spec = normalized
         renderers = ("frame.js", "project-view.js")
     else:
@@ -556,8 +562,8 @@ def main(argv=None, *, expected=None):
             png = work / "diagram.png"
             changes = []
             layout = {}
-            if spec and spec.get("type") in PROJECT_TYPES | {"architecture-view", "flow-view", "state-view"}:
-                if not args.no_repair and spec["type"] not in PROJECT_TYPES:
+            if spec and spec.get("type") in PROJECT_TYPES | EXTENDED_TYPES | {"architecture-view", "flow-view", "state-view"}:
+                if not args.no_repair and spec["type"] not in PROJECT_TYPES | EXTENDED_TYPES:
                     spec, changes = repair_endpoints(spec)
                 layout = render_view(spec, args.style, png, work, not args.no_repair,
                                      monochrome=args.monochrome)

@@ -32,6 +32,79 @@ import draw
 
 
 class DiagramDeliveryTests(unittest.TestCase):
+    def test_proposal_routing_separates_references_from_requests(self):
+        from intent import resolve
+
+        cases = {
+            "参考已有的故障时间线，另画迁移与下线图": ["migration-cutover"],
+            "参考现有研究框架图画用户故事地图": ["story-map"],
+            "更新已有的故障时间线": ["incident-timeline"],
+            "写一份上线方案，根据正文配图": [],
+            "开会用，帮我画一下哪些任务能并行、哪些必须等联调完成": ["dependency-network"],
+            "白板上讲清每一步谁执行，交给谁": ["swimlane"],
+            "分别验证三种搜索策略，用同一批查询比较": ["research-roadmap"],
+            "哪些任务可并行？用思维导图画出来": ["mind-map"],
+            "任务有哪些可以并行，谁负责，交给谁": [],
+            "不用泳道图，讨论谁执行、谁接手": [],
+        }
+        for request, expected in cases.items():
+            with self.subTest(request=request):
+                self.assertEqual(resolve(request)["templates"], expected)
+
+    def test_reference_style_is_not_a_deliverable(self):
+        from intent import is_multiple_request, resolve
+
+        for request in ("参考架构图的配色，画一张时序图", "画时序图，沿用业务架构图的风格"):
+            plan = resolve(request)
+            self.assertEqual(plan["templates"], ["sequence"])
+            self.assertFalse(is_multiple_request(request, plan))
+        request = "参考架构图配色，画业务交互图和时序图，接口通知仓库"
+        plan = resolve(request)
+        self.assertEqual(set(plan["templates"]), {"business-interaction", "sequence"})
+        self.assertTrue(is_multiple_request(request, plan))
+
+    def test_same_subject_routes_by_the_relationship_being_explained(self):
+        from intent import resolve
+
+        cases = [
+            ("上线复盘：10:12 告警，10:18 切回，10:28 恢复", ["incident-timeline"]),
+            ("上线前先镜像核对，再切换主写，最后关闭旧入口", ["migration-cutover"]),
+            ("上线时哪个可用区接管流量？", ["architecture-deploy"]),
+            ("解释服务调用先后，尤其是登录请求先发给谁", ["sequence"]),
+            ("展示服务调用涉及哪些系统", ["service-interaction"]),
+            ("将每个研究问题和验证方法逐项对应", ["research-framework"]),
+            ("用户旅程从邀请到报到，首版需要覆盖哪些活动", ["story-map"]),
+            ("部署在哪个可用区？请用思维导图归类", ["mind-map"]),
+            ("退款流程谁执行，失败交给谁", ["swimlane"]),
+            ("退款流程有哪些分支", ["flow-layout"]),
+            ("昨晚10:12告警，10:18切回，10:28恢复，帮我画出来", ["incident-timeline"]),
+            ("昨晚计划明天10:12告警，10:18切回", []),
+            ("昨晚10:12告警，10:18恢复，不画事件时间线", []),
+            ("复盘会上讨论上线", []),
+        ]
+        for request, expected in cases:
+            with self.subTest(request=request):
+                self.assertEqual(resolve(request)["templates"], expected)
+
+    def test_solution_view_requests_select_existing_renderers(self):
+        from intent import resolve
+
+        cases = {
+            "数据一致性与补偿图": "flow-layout",
+            "方案适用边界矩阵": "architecture-tech",
+            "方案适用边界图，用决策树": "flow-layout",
+            "运行时部署拓扑图": "architecture-deploy",
+            "数据模型演进图": "architecture-data",
+            "用 ER 图画数据模型演进图": "entity-relationship",
+            "不要退款补偿图，只画运行时部署拓扑图": "architecture-deploy",
+        }
+        for request, template in cases.items():
+            with self.subTest(request=request):
+                self.assertEqual(resolve(request)["templates"], [template])
+        plan = resolve("用 Mermaid 画数据一致性与补偿图，另用 PNG 画方案适用边界矩阵")
+        self.assertEqual([(item["template"], item["format"]) for item in plan["diagrams"]],
+                         [("flow-layout", "mermaid"), ("architecture-tech", "png")])
+
     def test_document_delivery_blocks_wrong_topology_and_sequence_branches(self):
         with tempfile.TemporaryDirectory() as cwd:
             root = Path(cwd)
@@ -262,8 +335,9 @@ class DiagramDeliveryTests(unittest.TestCase):
             for style in ("standard", "hand"):
                 with self.subTest(style=style):
                     spec = read_template("swimlane")
-                    for edge in spec["edges"]:
-                        edge["label"] = "提交交接记录"
+                    labels = ("提交原始凭证", "转交退货验收清单", "回传仓库验收结论", "发送退款到账通知")
+                    for edge, label in zip(spec["edges"], labels, strict=True):
+                        edge["label"] = label
                     cmd = ("--style", style, "render", source, "-o", out)
                     source.write_text(json.dumps(spec), encoding="utf-8")
                     result = run(ROUTER, cwd, *cmd)
@@ -514,8 +588,8 @@ class DiagramDeliveryTests(unittest.TestCase):
     def test_interaction_routes_by_requested_participants(self):
         cases = [
             ("画售后业务交互图", ["business-interaction"]),
-            ("画业务交互图，包含请求来源、服务、缓存和 MQ", ["service-interaction"]),
-            ("画含MQ的业务交互图", ["service-interaction"]),
+            ("画业务交互图，包含请求来源、服务、缓存和 MQ", ["business-interaction"]),
+            ("画含MQ的业务交互图", ["business-interaction"]),
             ("业务交互图，以及服务调用图，展示 MQ", ["business-interaction", "service-interaction"]),
             ("画业务交互架构图，展示订单与发运单的交接", ["business-interaction"]),
             ("用 Mermaid 绘制交互架构图，展示订单 API 和仓配消息队列", ["service-interaction"]),
@@ -860,14 +934,57 @@ class DiagramDeliveryTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("未知模板", result.stderr)
 
+    def test_mermaid_message_over_active_middle_participant_blocks_delivery(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            source, target = Path(cwd) / "input.mmd", Path(cwd) / "output.mmd"
+            body = ("sequenceDiagram\n    participant A\n    participant B\n    participant C\n"
+                    "    A->>+B: 开始核对\n    A->>C: 确认库存预占并登记发货任务\n"
+                    "    B-->>-A: 完成核对\n")
+            cmd = ("render", source, "--format", "Mermaid", "-o", target)
+            source.write_text(body.replace("A->>C", "B->>C"), encoding="utf-8")
+            valid = run(ROUTER, cwd, *cmd)
+            self.assertEqual(valid.returncode, 0, valid.stderr)
+            original = target.read_bytes()
+            source.write_text(body, encoding="utf-8")
+            rejected = run(ROUTER, cwd, *cmd)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("消息文字遮挡激活条", rejected.stderr)
+            self.assertEqual(target.read_bytes(), original)
+
+    def test_return_label_must_clear_its_route_before_publication(self):
+        try:
+            draw.find_browser()
+        except ValueError:
+            self.skipTest("未安装浏览器")
+        with tempfile.TemporaryDirectory() as cwd:
+            source, target = Path(cwd) / "return.json", Path(cwd) / "return.png"
+            data = read_template("flow-layout")
+            edge = next(edge for edge in data["edges"] if edge.get("style") == "return")
+            edge["label"] = "补齐凭证后重新核对"
+            cmd = ("render", source, "-o", target, "--no-repair")
+            source.write_text(json.dumps(data), encoding="utf-8")
+            valid = run(ROUTER, cwd, *cmd)
+            self.assertEqual(valid.returncode, 0, valid.stderr)
+            original = target.read_bytes()
+            edge["labelAt"][1] = edge["points"][-1][1] + 4
+            source.write_text(json.dumps(data), encoding="utf-8")
+            rejected = run(ROUTER, cwd, *cmd)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("压住连线", rejected.stderr)
+            self.assertEqual(target.read_bytes(), original)
+
     def test_invalid_return_and_unlabelled_decision_stop_before_render(self):
         source = read_template("flow-layout")
-        source["edges"][-1]["to"] = "missing"
+        next(edge for edge in source["edges"] if edge.get("style") == "return")["to"] = "missing"
         with self.assertRaisesRegex(ValueError, "真实节点"):
             draw.validate(source)
 
         source = read_template("flow-layout")
-        route = source["edges"][-1]["points"]
+        route = next(edge["points"] for edge in source["edges"] if edge.get("style") == "return")
         axis = 0 if route[-1][1] == route[-2][1] else 1
         route[-1][axis] += 12
         with self.assertRaisesRegex(ValueError, "未贴住"):

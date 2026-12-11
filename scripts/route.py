@@ -24,6 +24,9 @@ ALIASES = {
     "seq": "sequence", "layered": "layered-architecture", "state": "state-machine", "gantt": "gantt-week",
 }
 SOURCE_NAMES = {
+    "story-map": "用户故事地图", "incident-timeline": "故障事件时间线", "mind-map": "思维导图",
+    "dependency-network": "任务依赖网络", "migration-cutover": "迁移与下线",
+    "research-roadmap": "技术预研路线", "research-framework": "研究设计框架",
     "wbs": "工作分解结构", "gantt-week": "甘特图-按周", "gantt-date": "甘特图-按日期",
     "functional-tree": "系统功能结构", "release-swimlane": "发布回滚泳道",
     "architecture-functional": "功能架构", "architecture-business": "业务架构",

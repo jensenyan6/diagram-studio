@@ -1,0 +1,101 @@
+{
+  "type": "research-roadmap",
+  "question": {
+    "id": "q",
+    "label": "相关商品为什么搜不到，或排不到前面？"
+  },
+  "tracks": [
+    {
+      "issue": {
+        "id": "terms-issue",
+        "label": "专名被切散",
+        "note": "“降噪耳机”被拆成单字"
+      },
+      "goal": {
+        "id": "terms-goal",
+        "label": "保留业务词",
+        "note": "先核对查询如何被切分"
+      },
+      "experiment": {
+        "id": "terms-exp",
+        "label": "分词实验",
+        "items": [
+          "冻结召回与排序配置",
+          "对比通用词典与业务词典",
+          "按人工词边界核对切分"
+        ]
+      }
+    },
+    {
+      "issue": {
+        "id": "retrieve-issue",
+        "label": "相关商品未入围",
+        "note": "搜“通勤包”漏掉双肩包"
+      },
+      "goal": {
+        "id": "retrieve-goal",
+        "label": "找全相关候选",
+        "note": "核对前 50 个候选的覆盖"
+      },
+      "experiment": {
+        "id": "retrieve-exp",
+        "label": "召回实验",
+        "items": [
+          "固定分词与排序配置",
+          "比较关键词与混合召回",
+          "核对标注商品是否入围"
+        ]
+      }
+    },
+    {
+      "issue": {
+        "id": "rank-issue",
+        "label": "配件排在整机前",
+        "note": "搜“咖啡机”先看到滤纸"
+      },
+      "goal": {
+        "id": "rank-goal",
+        "label": "让整机排在前面",
+        "note": "按相关程度评价前十位"
+      },
+      "experiment": {
+        "id": "rank-exp",
+        "label": "排序实验",
+        "items": [
+          "固定同一组候选商品",
+          "比较原排序与意图加权",
+          "按分级标注核对名次"
+        ]
+      }
+    }
+  ],
+  "integration": {
+    "id": "combine",
+    "label": "组合候选方案，对照现网基线",
+    "items": [
+      "同一商品快照",
+      "同一留出查询集",
+      "同一套人工标注"
+    ]
+  },
+  "metrics": [
+    {
+      "id": "seg",
+      "label": "分词边界 F1",
+      "note": "检验业务词切分",
+      "criterion": "按专名查询单独比较"
+    },
+    {
+      "id": "recall",
+      "label": "Recall@50",
+      "note": "前 50 项覆盖的相关商品比例",
+      "criterion": "比较长尾查询的召回"
+    },
+    {
+      "id": "ndcg",
+      "label": "NDCG@10",
+      "note": "前十位的分级相关性",
+      "criterion": "检查整机查询是否退化"
+    }
+  ]
+}

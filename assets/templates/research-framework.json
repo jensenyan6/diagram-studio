@@ -1,0 +1,174 @@
+{
+  "type": "research-framework",
+  "phases": [
+    {
+      "id": "scope",
+      "label": "界定现象",
+      "note": "已交运，订单页未更新",
+      "content": {
+        "id": "scope-content",
+        "label": "研究背景与范围",
+        "prompt": "从仓库交接追到订单页",
+        "timeline": [
+          {
+            "id": "point-1",
+            "label": "仓库交接",
+            "time": "10:00"
+          },
+          {
+            "id": "point-2",
+            "label": "承运商首扫",
+            "time": "10:03"
+          },
+          {
+            "id": "point-3",
+            "label": "平台收到回传",
+            "time": "10:22"
+          },
+          {
+            "id": "point-4",
+            "label": "订单页更新",
+            "time": "10:28"
+          }
+        ]
+      },
+      "method": {
+        "id": "scope-method",
+        "label": "运单与事件对账",
+        "items": [
+          "按运单号关联四个节点",
+          "对齐时区，标记缺失时间"
+        ]
+      }
+    },
+    {
+      "id": "questions",
+      "label": "提出问题",
+      "note": "定位延迟，查找漏更原因",
+      "content": {
+        "id": "questions-content",
+        "label": "核心研究问题",
+        "prompt": "延迟和漏更发生在哪一段？",
+        "cards": [
+          {
+            "id": "questions-1",
+            "label": "A 首扫偏晚？",
+            "items": [
+              "交接后多久产生首扫？"
+            ]
+          },
+          {
+            "id": "questions-2",
+            "label": "B 回传延迟？",
+            "items": [
+              "承运商首扫后平台何时收到事件？"
+            ]
+          },
+          {
+            "id": "questions-3",
+            "label": "C 更新受阻？",
+            "items": [
+              "收到事件后是否正确更新订单？"
+            ]
+          }
+        ]
+      },
+      "method": {
+        "id": "questions-method",
+        "label": "分段统计",
+        "items": [
+          "分别计算各段耗时",
+          "按仓库、承运商分组"
+        ]
+      }
+    },
+    {
+      "id": "validation",
+      "label": "验证原因",
+      "note": "日志定位断点，回放验证假设",
+      "content": {
+        "id": "validation-content",
+        "label": "验证设计",
+        "prompt": "每次复现一种故障",
+        "cards": [
+          {
+            "id": "validation-1",
+            "label": "A 查交接与首扫",
+            "items": [
+              "比对交接单和首扫记录",
+              "模拟长时间未扫",
+              "观察能否触发提醒"
+            ]
+          },
+          {
+            "id": "validation-2",
+            "label": "B 查回传与接收",
+            "items": [
+              "对账发送与接收记录",
+              "模拟回传中断再恢复",
+              "观察重试后是否补齐"
+            ]
+          },
+          {
+            "id": "validation-3",
+            "label": "C 查订单状态更新",
+            "items": [
+              "追踪消费与状态变更",
+              "回放重复及乱序事件",
+              "检查旧事件是否被拦截"
+            ]
+          }
+        ],
+        "note": "用真实日志定位断点，检查回放能否复现对应现象。"
+      },
+      "method": {
+        "id": "validation-method",
+        "label": "日志追踪与故障回放",
+        "items": [
+          "核对同一事件的收发记录",
+          "分别模拟迟扫和回传中断",
+          "再注入重复及乱序事件"
+        ]
+      }
+    },
+    {
+      "id": "evaluation",
+      "label": "评价改动",
+      "note": "比较更新速度，核对状态正确性",
+      "content": {
+        "id": "evaluation-content",
+        "label": "预期成果与验收",
+        "prompt": "状态是否更新更快、更准？",
+        "cards": [
+          {
+            "id": "evaluation-1",
+            "label": "候选改进",
+            "items": [
+              "A 交接后超时未首扫提醒",
+              "B 回传失败后重试或补发",
+              "C 拦截旧事件覆盖新状态"
+            ]
+          },
+          {
+            "id": "evaluation-2",
+            "label": "验收指标",
+            "items": [
+              "更新耗时 P95 下降",
+              "次日仍未更新的运单占比下降",
+              "乱序回放中没有状态回退"
+            ]
+          }
+        ]
+      },
+      "method": {
+        "id": "evaluation-method",
+        "label": "同批运单配对回放",
+        "items": [
+          "用同一批记录测改动前后",
+          "比较耗时与次日漏更率",
+          "核对有无状态回退"
+        ]
+      }
+    }
+  ]
+}

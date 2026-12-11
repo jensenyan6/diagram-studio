@@ -272,7 +272,10 @@
     return body.length;
   }
 
-  const nodes = spec.type==="wbs" ? wbs() : spec.type==="functional-tree" ? functionTree() : gantt();
+  const extended = window.renderExtendedProject?.({
+    spec, mono, ink, outline, rule, palette, make, width, rect, block, line, text, labels,
+  });
+  const nodes = extended?.nodes ?? (spec.type==="wbs" ? wbs() : spec.type==="functional-tree" ? functionTree() : gantt());
   const warnings = [];
   const boxes = labels.map(({node,fit}) => {
     const box = node.getBBox();
@@ -286,9 +289,31 @@
       && Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1)
       warnings.push("文字重叠："+labels[i].node.textContent+" / "+labels[j].node.textContent);
   }
+  for (const edge of extended?.paths ?? []) {
+    if (getComputedStyle(edge).stroke === "none") {
+      warnings.push("连线不可见，请检查线条样式");
+      continue;
+    }
+    const route = edge.getBBox();
+    const stroke = Number(edge.getAttribute("stroke-width"))/2;
+    const candidates = boxes.flatMap((box,i) => box.x+box.width>route.x-stroke &&
+      box.x<route.x+route.width+stroke && box.y+box.height>route.y-stroke &&
+      box.y<route.y+route.height+stroke ? [{box,i}] : []);
+    if (!candidates.length) continue;
+    const length = edge.getTotalLength();
+    for (let distance=0;distance<=length;distance+=2) {
+      const p = edge.getPointAtLength(distance);
+      for (const {box,i} of candidates) {
+        if (p.x>box.x-stroke+1 && p.x<box.x+box.width+stroke-1 &&
+            p.y>box.y-stroke+1 && p.y<box.y+box.height+stroke-1)
+          warnings.push("连线遮挡文字："+labels[i].node.textContent);
+      }
+    }
+  }
   const canvas = fitDiagramFrame(svg,drawing,paper,mono);
   make("script",{id:"lint",type:"application/json"},document.body).textContent =
-    JSON.stringify({warnings,canvas,nodes,edges:spec.type==="gantt-view"?0:nodes-1});
+    JSON.stringify({warnings:[...new Set(warnings)],canvas,nodes,
+      edges:extended?.edges ?? (spec.type==="gantt-view"?0:nodes-1)});
 })().catch(error => {
   const message = document.createElement("pre");
   message.id = "render-error";

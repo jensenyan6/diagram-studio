@@ -195,6 +195,11 @@ Open a source to adapt the template, or view its PNG output. The layered archite
 | Work breakdown structure | [JSON](assets/templates/wbs.json) | [Preview](assets/templates/wbs.standard.png) | [Preview](assets/templates/wbs.hand.png) |
 | Weekly Gantt | [JSON](assets/templates/gantt-week.json) | [Preview](assets/templates/gantt-week.standard.png) | [Preview](assets/templates/gantt-week.hand.png) |
 | Daily Gantt | [JSON](assets/templates/gantt-date.json) | [Preview](assets/templates/gantt-date.standard.png) | [Preview](assets/templates/gantt-date.hand.png) |
+| Task dependency network | [JSON](assets/templates/dependency-network.json) | [Preview](assets/templates/dependency-network.standard.png) | [Preview](assets/templates/dependency-network.hand.png) |
+| User story map · Employee self-service onboarding | [JSON](assets/templates/story-map.json) | [Preview](assets/templates/story-map.standard.png) | [Preview](assets/templates/story-map.hand.png) |
+| Two-sided mind map · Building an enterprise knowledge base | [JSON](assets/templates/mind-map.json) | [Preview](assets/templates/mind-map.standard.png) | [Preview](assets/templates/mind-map.hand.png) |
+| Technical research roadmap · Improving on-site search relevance | [JSON](assets/templates/research-roadmap.json) | [Preview](assets/templates/research-roadmap.standard.png) | [Preview](assets/templates/research-roadmap.hand.png) |
+| Three-column research framework | [JSON](assets/templates/research-framework.json) | [Preview](assets/templates/research-framework.standard.png) | [Preview](assets/templates/research-framework.hand.png) |
 | Use cases | [JSON](assets/templates/use-case.json) | [Preview](assets/templates/use-case.standard.png) | [Preview](assets/templates/use-case.hand.png) |
 | System context | [JSON](assets/templates/system-context.json) | [Preview](assets/templates/system-context.standard.png) | [Preview](assets/templates/system-context.hand.png) |
 | Change impact | [JSON](assets/templates/change-impact.json) | [Preview](assets/templates/change-impact.standard.png) | [Preview](assets/templates/change-impact.hand.png) |
@@ -210,11 +215,13 @@ Open a source to adapt the template, or view its PNG output. The layered archite
 | Sequential workflow | [JSON](assets/templates/flow-sequence.json) | [Preview](assets/templates/flow-sequence.standard.png) | [Preview](assets/templates/flow-sequence.hand.png) |
 | Swimlane | [JSON](assets/templates/swimlane.json) | [Preview](assets/templates/swimlane.standard.png) | [Preview](assets/templates/swimlane.hand.png) |
 | Release and rollback swimlane | [JSON](assets/templates/release-swimlane.json) | [Preview](assets/templates/release-swimlane.standard.png) | [Preview](assets/templates/release-swimlane.hand.png) |
+| Migration and decommissioning | [JSON](assets/templates/migration-cutover.json) | [Preview](assets/templates/migration-cutover.standard.png) | [Preview](assets/templates/migration-cutover.hand.png) |
+| Incident timeline | [JSON](assets/templates/incident-timeline.json) | [Preview](assets/templates/incident-timeline.standard.png) | [Preview](assets/templates/incident-timeline.hand.png) |
 | Sequence | [Mermaid](assets/templates/sequence.mmd) | [Preview](assets/templates/sequence.standard.png) | [Preview](assets/templates/sequence.hand.png) |
 | Business interactions | [JSON](assets/templates/business-interaction.json) | [Preview](assets/templates/business-interaction.standard.png) | [Preview](assets/templates/business-interaction.hand.png) |
 | Service interactions | [JSON](assets/templates/service-interaction.json) | [Preview](assets/templates/service-interaction.standard.png) | [Preview](assets/templates/service-interaction.hand.png) |
 | Entity relationships | [Mermaid](assets/templates/entity-relationship.mmd) | [Preview](assets/templates/entity-relationship.standard.png) | — |
-| State machine | [Mermaid](assets/templates/state-machine.mmd) | [Preview](assets/templates/state-machine.standard.png) | — |
+| State machine | [JSON](assets/templates/state-machine.json) | [Preview](assets/templates/state-machine.standard.png) | [Preview](assets/templates/state-machine.hand.png) |
 
 ## Contributing and license
 

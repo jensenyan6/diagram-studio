@@ -1,0 +1,54 @@
+{
+  "type": "incident-timeline",
+  "events": [
+    {
+      "id": "canary",
+      "label": "开始 10% 灰度",
+      "at": "2027-03-24T10:00:00+08:00",
+      "phase": "observation",
+      "note": "订单履约新版本接流"
+    },
+    {
+      "id": "backlog",
+      "label": "承运商回传积压",
+      "at": "2027-03-24T10:03:00+08:00",
+      "phase": "impact",
+      "note": "事后从队列日志确认"
+    },
+    {
+      "id": "alert",
+      "label": "收到状态延迟告警",
+      "at": "2027-03-24T10:12:00+08:00",
+      "phase": "response",
+      "note": "状态更新 P95 超过 60 秒"
+    },
+    {
+      "id": "rollback",
+      "label": "停止放量，切回旧版",
+      "at": "2027-03-24T10:18:00+08:00",
+      "phase": "response",
+      "note": "保留待处理的回传事件"
+    },
+    {
+      "id": "fresh",
+      "label": "新回传恢复正常",
+      "at": "2027-03-24T10:22:00+08:00",
+      "phase": "recovery",
+      "note": "存量积压继续处理"
+    },
+    {
+      "id": "replay",
+      "label": "补放结束，积压归零",
+      "at": "2027-03-24T10:28:00+08:00",
+      "phase": "recovery",
+      "note": "按事件 ID 去重后补放"
+    },
+    {
+      "id": "verify",
+      "label": "旧版复验通过",
+      "at": "2027-03-24T10:35:00+08:00",
+      "phase": "recovery",
+      "note": "抽查订单状态无回退"
+    }
+  ]
+}
