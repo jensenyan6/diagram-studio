@@ -25,7 +25,8 @@ def preview_inputs():
 def renderer_hashes():
     assets = ROOT / "assets"
     files = [ROOT / "scripts/draw.py", ROOT / "scripts/release_info.py", ROOT / "scripts/mermaid_output.py",
-             assets / "frame.js", assets / "edge-layout.js", assets / "view.js", assets / "mermaid.min.js"]
+             ROOT / "scripts/project_views.py", assets / "frame.js", assets / "edge-layout.js",
+             assets / "project-view.js", assets / "view.js", assets / "mermaid.min.js"]
     for path in (assets / "renderers").rglob("*"):
         if path.suffix in (".py", ".js", ".html") and path.parent.name in ("scripts", "assets"):
             files.append(path)

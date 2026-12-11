@@ -1,6 +1,6 @@
 ---
 name: diagram-studio
-description: 绘制软件需求、架构与开发配图，涵盖用例、系统上下文、变更影响、架构、ER、交互、流程、泳道、时序与状态图。默认标准 PNG，按要求输出手绘 PNG 或 Mermaid（美人鱼图、默梅德、马瑞）。绘图、验收和文档插图使用统一入口。
+description: 绘制项目管理与软件研发全生命周期配图，包括 WBS、甘特图、用例、系统上下文、变更影响、架构、功能树、ER、交互、流程、发布回滚泳道、时序与状态图。默认标准 PNG，按要求输出手绘 PNG 或 Mermaid（美人鱼图、默梅德、马瑞）。统一起稿、出图和验收。
 compatibility: Python 3 and local Chrome, Chromium, or Edge. Node.js is optional for the hand-drawn webfont.
 metadata:
   version: "1.0.0"
@@ -20,11 +20,15 @@ PNG 和 Mermaid 都先从用户要求和已有材料确认图要回答的问题�
 
 画软件架构图时，按 [架构视图](references/architecture-rules.md#架构视图) 遵循用户指定的图种和画法，未指定时从描述中的目标、对象和关系选图。起稿前确认边界、职责和关键关系。适用范围从单个模块到 [大型系统和企业级项目](references/architecture-rules.md#大型系统和企业级项目)，PNG 和 Mermaid 使用同一组事实。改图时按 [改绘已有架构图](references/architecture-rules.md#改绘已有架构图) 明确保留项和要修正的问题。
 
+画 WBS、甘特、功能树或发布回滚泳道时，按 [项目计划与发布](references/project-diagrams.md) 区分交付物、日期、功能归属与角色交接。周版和日期版使用同一份排期事实。
+
 简单明确的需求直接画。遇到缺口或矛盾时先查已有材料，仅就无法确认且会改变边界、职责、关键路径或结果的信息提问。次要缺口可略去，需要采用假设时在交付中标清。
 
 ## 出图
 
-每个需求默认在其文档旁使用 `diagrams/`，其中只放 `png/` 和 `sources/`。同一张图的 PNG 和图源使用相同的文件名和不同的扩展名。用户指定目录时按指定路径交付，编辑已有配图时沿用其现有路径。
+每个需求默认在其文档旁使用 `diagrams/`，其中只放 `png/` 和 `sources/`。PNG 和图源默认使用同一个简短中文基名，例如 `订单履约上线-发布回滚泳道.png` 和 `订单履约上线-发布回滚泳道.json`。用户指定英文名、其他基名或输出路径时按指定值。编辑已有配图时沿用其现有路径。
+
+成图默认只呈现图本身。省去画布顶部的图名、类型角标、副标题以及底部的总结和整图说明。系统或项目根节点、泳道名称、日期刻度、分支条件及理解关系所需的短标签属于图本身。图名、图注和例子假设写在正文或回复里。
 
 明确要求 Mermaid（美人鱼图、默梅德、马瑞）时，从需求直接用 Mermaid 原生语法起稿。按 [Mermaid 原生绘图](references/mermaid.md) 审查源码结构、关系、标签和样式，再看实际渲染版式。已有 Mermaid 源码可直接校验，只有在明确要求转换既有 JSON 时才使用转换入口。聊天和 Markdown 交付 Mermaid 代码块，独立文件用 `.mmd`。
 
@@ -32,9 +36,9 @@ PNG 和 Mermaid 都先从用户要求和已有材料确认图要回答的问题�
 
 用 `python3 scripts/route.py` 运行下列子命令，也可指定脚本绝对路径。
 
-1. 图种明确时直接 `scaffold <模板> -o <图源>`。图种不明确、有别名或同时要求多图时，用 `--request "<原始要求>" resolve`。返回 `multiple: true` 时，按要求的张数和 `diagrams` 或 `templates` 拆成单图，逐张出图和验收。
+1. 图种明确时，在需求目录运行 `scaffold <模板>`，或用 `scaffold <模板> --name "<基名>"` 指定名称。`-o <图源>` 可指定完整路径。图种不明确、有别名或同时要求多图时，用 `--request "<原始要求>" resolve`。返回 `multiple: true` 时，按要求的张数和 `diagrams` 或 `templates` 拆成单图，逐张出图和验收。
 2. 只读取选中的模板。已有图源可直接修改。需要选图时读 [路由表](references/routing.md)，按研发阶段选图时读 [生命周期选图](references/lifecycle.md)。字段或样式有疑问时只读对应规范：[流程](references/flowchart-rules.md)、[架构与交互](references/architecture-rules.md)、[状态机](assets/renderers/standard/references/state-machine.md)、[ER](references/entity-relationship.md)、[字段与配色](references/semantic-colors.md)。流程与状态机 PNG 用 JSON，明确起点、终点、分支和真实回退目标。
-3. 将这张图的要求作为 `--request "<单图要求>"` 放在子命令前。单张 PNG 用 `render <图源> -o <成图>`。文档配图用 `deliver <图源> --contract - -o <成图>`，通过标准输入提供 [验收清单](references/document-delivery.md)，按图种核对正文明确的审批、回退、互斥和禁用连线。
+3. 将这张图的要求作为 `--request "<单图要求>"` 放在子命令前。单张 PNG 用 `render <图源>`，文档配图用 `deliver <图源> --contract -`，通过标准输入提供 [验收清单](references/document-delivery.md)。PNG 自动沿用图源基名，也可用 `-o <成图>` 指定路径。
 
 PNG 默认采用标准风格。模板配色供参考，架构图按分层和职责选色，流程图按路径和状态选色，优先遵循用户指定的配色。说「流程图不配色」等指令时，只对指定图种使用白底、深色文字和线条的黑白线稿 PNG，所有色块用白底，也可显式加 `--monochrome`。选手绘时在子命令前加 `--style hand`。Markdown 默认引用 PNG，图名放在正文。
 
