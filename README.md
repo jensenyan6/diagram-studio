@@ -2,27 +2,42 @@
 
 中文 · [English](README.en.md)
 
-面向项目管理和软件研发全生命周期的文档绘图 Skill。从项目计划、需求分析和架构设计到发布回滚，用统一命令起稿、渲染和验收。支持标准 PNG、手绘 PNG、黑白线稿和可编辑的 Mermaid 源码。
+为项目计划、技术调研和软件研发文档绘图。你可以点名要画的图，也可以给一句场景描述、几条会议要点或一段正文，让 Diagram Studio 根据你要讲清的问题选图。默认交付标准 PNG，可指定手绘 PNG、黑白线稿或可编辑的 Mermaid 源码。
 
 [![Check Diagram Studio](https://github.com/jensenyan6/diagram-studio/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/jensenyan6/diagram-studio/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[安装](#安装) · [快速开始](#快速开始) · [图形展示](#图形展示) · [图种与模板](#图种与模板)
+[如何选图](#如何选图) · [安装](#安装) · [快速开始](#快速开始) · [图形展示](#图形展示) · [图种与模板](#图种与模板)
 
 <a href="assets/templates/architecture-business.standard.png"><img src="assets/templates/architecture-business.standard.png" width="640" alt="标准风格的电商业务架构图，按业务域和能力分层"></a>
 
-## 适用场景
+## 如何选图
 
-按图要回答的问题选图种，根据文档版式选输出，再按交付约束验收。
+**知道要画什么时，直接说图种和约束。** 例如：“用 Mermaid 画退款查证时序图，保留成功、失败和未知三个分支。” Skill 按时序图组织参与者、消息和分支，用 Mermaid 原生语法起稿，实际渲染后交付。
 
-- **按研发阶段选图种**：用例、系统上下文、变更影响、架构、ER、交互、流程、泳道、时序和状态机各有模板和规则。
-- **选择交付格式**。标准 PNG 适合正式文档，手绘 PNG 适合讨论稿，黑白线稿适合单色文档。需要可编辑源码时，用 Mermaid 原生语法出图。
-- **逐张验收**。用 `deliver` 核对正文约束，并打开实际成图检查可读性和布局。已有交付凭据可用 `--verify` 复核。 [验收规则](references/quality-gates.md)
-- **本地渲染**。Mermaid 和 Rough.js 随包提供，PNG 和 Mermaid 预览均由本机浏览器生成。
+**只说要讲清什么，也能起稿。** 比如开会时说“帮我画一下哪些任务能并行、哪些必须等联调完成”，适合用任务依赖网络。写方案或做调研时，也可以只给相关段落。 例如：“给这段站内搜索预研方案配图，让评审看懂三个实验最后怎样比较。” Skill 从段落里提取实验对象、并行关系和共同评价口径，据此选择技术预研路线图。材料足够就直接画；只有缺失的信息会改变图种或关键关系时，才进一步确认。
+
+即使同属一份搜索方案，不同段落也可能需要不同的表达。
+
+| 正文要让读者弄清什么 | 适合的表达 |
+| --- | --- |
+| 分词、召回和排序怎样各自做实验，最后怎样用同一批查询比较？ | **技术预研路线图**，画出三条实验线及其汇合点。 |
+| 用户发起一次搜索后，哪些服务先后接收请求、返回候选和排序结果？ | **时序图**，沿同一次请求标出消息方向和先后顺序。 |
+| 两个候选引擎在许可、运维成本和延迟指标上各有什么取舍？ | **方案对比表**，逐项列条件和证据，便于横向比较。 |
+
+**按需读取，逐图验收。** 图种明确时直接使用对应模板和规则；需要辨别时才查选图索引。一个问题优先用一张图讲清，已有文字或表格足够时就保留原表达。出图后对照原始描述核对角色、关系和关键分支，再按实际观看尺寸检查字号、留白、连线与遮挡。画幅随内容调整。[选图规则](references/routing.md) · [验收规则](references/quality-gates.md)
 
 ## 安装
 
-安装需要 Node.js 和 `npx`。出图和验收需要 Python 3，以及本机的 Chrome、Chromium 或 Edge。Windows 可以用 `py -3` 运行下文的 Python 命令。
+`npx` 安装和更新需要 Node.js，也可以直接手动安装。按下面的表选择你需要的功能。
+
+| 本机环境 | 可以使用的功能 |
+| --- | --- |
+| 有 Python 3 和 Chrome、Chromium 或 Edge | 可用仓库自带的 PNG 渲染、出图自检和 Mermaid 渲染验收。缺少 Node.js 时，手动安装即可，手绘会使用系统字体。 |
+| 缺少 Python 3 | 客户端加载 Skill 后，仍可按场景选图、起稿和编写 Mermaid 源码。可在支持 Mermaid 的 Markdown 工具中预览。仓库的 PNG 渲染和自动验收依赖 Python 3。 |
+| Python 3 和 Node.js 都缺少 | 可手动安装 Skill，使用选图、起稿和 Mermaid 源码工作流。 |
+
+Windows 可以用 `py -3` 运行下文的 Python 命令。
 
 ### 安装到指定项目目录
 
@@ -32,6 +47,12 @@
 cd "/path/to/your/project" &&
   npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio
 ```
+
+### 手动安装
+
+1. 在 [GitHub 仓库](https://github.com/jensenyan6/diagram-studio) 选择 **Code → Download ZIP**，解压后将完整目录重命名为 `diagram-studio`。保留 `SKILL.md` 及同级的 `scripts/`、`assets/` 和 `references/`。
+2. 把目录放到目标项目的 Skills 目录。Codex 使用 `.agents/skills/diagram-studio/`，Claude Code 使用 `.claude/skills/diagram-studio/`。其他客户端和全局路径见下方安装表。确认 `SKILL.md` 直接位于 `diagram-studio/` 下。
+3. 在该项目里开启新会话，点名 `diagram-studio`，例如“用 diagram-studio 画一张订单退款的 Mermaid 流程图”。手动安装的版本可通过下载新版并替换原目录来更新。
 
 <details>
 <summary>全局安装、环境检查与版本管理</summary>
@@ -91,7 +112,7 @@ npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio
 
 ## 快速开始
 
-在仓库目录运行：
+安装后可直接在客户端提出上面的绘图请求。需要从本地模板起稿或复现渲染时，在仓库目录运行以下命令。
 
 ```sh
 python3 scripts/route.py render assets/templates/architecture-tech.json -o architecture.png
@@ -121,41 +142,66 @@ python3 scripts/route.py deliver my-architecture.json --contract contract.json -
 
 ## 图形展示
 
-### 架构视图
+### 需求与规划
 
-| 系统上下文 | 应用架构 |
+**员工自助入职 · 用户故事地图**
+
+<a href="assets/templates/story-map.standard.png"><img src="assets/templates/story-map.standard.png" width="740" alt="从接受邀请到首日开工，按版本切分的入职活动"></a>
+
+**订单履约上线 · 按周甘特图**
+
+<a href="assets/templates/gantt-week.standard.png"><img src="assets/templates/gantt-week.standard.png" width="710" alt="按周展示各项工作和上线里程碑"></a>
+
+### 技术预研
+
+**站内搜索相关性优化 · 技术预研路线图**
+
+<a href="assets/templates/research-roadmap.standard.png"><img src="assets/templates/research-roadmap.standard.png" width="650" alt="展示共享基线、并行实验和汇合评估"></a>
+
+### 架构与数据
+
+| 系统上下文 | 变更影响 |
 | --- | --- |
-| <img src="assets/templates/system-context.standard.png" width="360" alt="系统上下文"> | <img src="assets/templates/architecture-application.standard.png" width="360" alt="应用架构"> |
-| **电商功能架构** | **多可用区部署架构** |
-| <a href="assets/templates/architecture-functional.standard.png"><img src="assets/templates/architecture-functional.standard.png" width="360" alt="电商功能架构，展示顾客端和运营端的功能分组"></a> | <a href="assets/templates/architecture-deploy.standard.png"><img src="assets/templates/architecture-deploy.standard.png" width="360" alt="多可用区部署架构，展示接入区、应用子网和数据子网"></a> |
+| <a href="assets/templates/system-context.standard.png"><img src="assets/templates/system-context.standard.png" width="360" alt="系统上下文"></a> | <a href="assets/templates/change-impact.standard.png"><img src="assets/templates/change-impact.standard.png" width="360" alt="变更影响"></a> |
 
-### 流程与交互
 
-| 异步导入服务交互 | 泳道（手绘） |
+| 应用架构 | 多可用区部署架构 |
 | --- | --- |
-| <a href="assets/templates/service-interaction.standard.png"><img src="assets/templates/service-interaction.standard.png" width="360" alt="异步导入服务交互图，展示客户端、任务队列和后台处理"></a> | <img src="assets/templates/swimlane.hand.png" width="360" alt="泳道手绘"> |
+| <a href="assets/templates/architecture-application.standard.png"><img src="assets/templates/architecture-application.standard.png" width="380" alt="应用架构"></a> | <a href="assets/templates/architecture-deploy.standard.png"><img src="assets/templates/architecture-deploy.standard.png" width="340" alt="多可用区部署架构，展示接入区、应用子网和数据子网"></a> |
 
-### 标准与手绘
-
-同一份图源，标准风格适合正式文档，手绘风格适合草图、白板和讨论稿。
-
-| 图名 | 标准 | 手绘 |
-| --- | --- | --- |
-| **分层技术架构** | <a href="assets/templates/architecture-tech.standard.png"><img src="assets/templates/architecture-tech.standard.png" width="320" alt="分层技术架构图（标准）"></a> | <a href="assets/templates/architecture-tech.hand.png"><img src="assets/templates/architecture-tech.hand.png" width="320" alt="分层技术架构图（手绘）"></a> |
-| **售后申请分支流程** | <a href="assets/templates/flow-layout.standard.png"><img src="assets/templates/flow-layout.standard.png" width="320" alt="售后申请分支流程图（标准）"></a> | <a href="assets/templates/flow-layout.hand.png"><img src="assets/templates/flow-layout.hand.png" width="320" alt="售后申请分支流程图（手绘）"></a> |
-| **售后凭证核对时序** | <a href="assets/templates/sequence.standard.png"><img src="assets/templates/sequence.standard.png" width="320" alt="售后凭证核对时序图（标准）"></a> | <a href="assets/templates/sequence.hand.png"><img src="assets/templates/sequence.hand.png" width="320" alt="售后凭证核对时序图（手绘）"></a> |
-
-#### 订单履约系统交互
-
-库存预占成功后，订单中心向仓库下发出库单。承运商将签收与异常回传给运输管理系统，再经事件总线通知订单中心。实线标明直接交接，紫色虚线表示异步履约事件。[可编辑 JSON 图源](assets/examples/order-fulfillment-interaction.json)
-
-<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="680" alt="订单履约系统交互图，展示库存预占、仓配交接与履约状态回传"></a>
-
-### 数据与变更
-
-| ER | 变更影响 |
+| 电商功能架构 | 实体关系 |
 | --- | --- |
-| <img src="assets/templates/entity-relationship.standard.png" width="360" alt="ER"> | <img src="assets/templates/change-impact.standard.png" width="360" alt="变更影响"> |
+| <a href="assets/templates/architecture-functional.standard.png"><img src="assets/templates/architecture-functional.standard.png" width="330" alt="电商功能架构，展示顾客端和运营端的功能分组"></a> | <a href="assets/templates/entity-relationship.standard.png"><img src="assets/templates/entity-relationship.standard.png" width="345" alt="ER"></a> |
+
+### 流程与系统交互
+
+**订单履约系统交互**
+
+<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="700" alt="订单履约系统交互图，展示库存预占、仓配交接与履约状态回传"></a>
+
+实线标明订单、仓库与运输系统之间的直接交接，紫色虚线表示经事件总线发布的履约事件。[可编辑 JSON 图源](assets/examples/order-fulfillment-interaction.json)
+
+| 售后申请分支流程 | 售后凭证核对时序 |
+| --- | --- |
+| <a href="assets/templates/flow-layout.standard.png"><img src="assets/templates/flow-layout.standard.png" width="290" alt="售后申请流程的判定分支与回退路径"></a> | <a href="assets/templates/sequence.standard.png"><img src="assets/templates/sequence.standard.png" width="430" alt="客户、售后服务和订单系统的凭证核对消息"></a> |
+
+### 发布与运维
+
+**故障事件时间线**
+
+<a href="assets/templates/incident-timeline.standard.png"><img src="assets/templates/incident-timeline.standard.png" width="740" alt="按时间展示告警、止损和恢复"></a>
+
+**发布回滚泳道**
+
+<a href="assets/templates/release-swimlane.standard.png"><img src="assets/templates/release-swimlane.standard.png" width="620" alt="按角色展示上线放行、流量切回和复验"></a>
+
+### 手绘示例
+
+**企业知识库建设 · 左右展开思维导图**
+
+<a href="assets/templates/mind-map.hand.png"><img src="assets/templates/mind-map.hand.png" width="680" alt="以企业知识库建设为中心向左右展开的手绘思维导图"></a>
+
+[标准 PNG](assets/templates/mind-map.standard.png) · [可编辑 JSON](assets/templates/mind-map.json)
 
 ## Mermaid 源码与预览
 
@@ -202,6 +248,11 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 | --- | --- | --- |
 | 项目管理 | [WBS](assets/templates/wbs.standard.png) | 项目的交付物如何拆成可验收的工作包 |
 | 项目管理 | 甘特图（[按周](assets/templates/gantt-week.standard.png)／[按日期](assets/templates/gantt-date.standard.png)） | 任务何时开始与结束，里程碑在哪一天 |
+| 项目管理 | [任务依赖网络](assets/templates/dependency-network.standard.png) | 哪些任务能并行，哪些任务阻塞后续交付 |
+| 需求发现 | [用户故事地图 · 员工自助入职](assets/templates/story-map.standard.png) | 新员工如何从接受邀请走到首日开工，首版需要支持哪些步骤？ |
+| 需求发现 | [左右思维导图 · 企业知识库建设](assets/templates/mind-map.standard.png) | 企业知识库如何组织和维护内容，员工如何查找、访问和反馈？ |
+| 技术预研 | [技术预研路线图 · 站内搜索相关性优化](assets/templates/research-roadmap.standard.png) | 怎样分别验证分词、召回与排序，再用同一批查询比较搜索结果？ |
+| 技术预研 | [三栏研究设计框架](assets/templates/research-framework.standard.png) | 研究主线、内容和方法如何对应 |
 | 架构 | 系统上下文 | 系统边界、外部角色和上下游之间交换什么 |
 | 架构 | 业务架构 | 有哪些业务能力、如何分域 |
 | 架构 | 功能架构 | 各端有哪些功能域、每个功能域包含哪些能力 |
@@ -215,6 +266,8 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 | 流程 | 顺序流程 | 一条顺序流程或单条重试 |
 | 流程 | 泳道 | 多角色之间的步骤与交接 |
 | 流程 | [发布回滚泳道](assets/templates/release-swimlane.standard.png) | 谁负责放行、切回旧版和复验 |
+| 发布与运维 | [迁移与下线](assets/templates/migration-cutover.standard.png) | 谁接收流量，何时切换、回退与下线 |
+| 发布与运维 | [故障事件时间线](assets/templates/incident-timeline.standard.png) | 故障何时发生、发现、止损和恢复 |
 | 流程 | 状态机 | 状态转换 |
 | 交互 | 时序 | 消息的时间顺序与响应 |
 | 交互 | 业务交互 | 业务参与方之间交换哪些请求、结果或单据 |
@@ -229,26 +282,29 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 
 点击源码从模板起稿，或打开对应 PNG 查看输出风格。分层架构提供可复制的 Mermaid 骨架，实际场景见上方示例。
 
-| 图种 | 起稿源码 | 标准 PNG | 手绘 PNG |
-| --- | --- | --- | --- |
-| 用例／场景 | [JSON](assets/templates/use-case.json) | [PNG](assets/templates/use-case.standard.png) | [PNG](assets/templates/use-case.hand.png) |
-| 系统上下文 | [JSON](assets/templates/system-context.json) | [PNG](assets/templates/system-context.standard.png) | [PNG](assets/templates/system-context.hand.png) |
-| 变更影响 | [JSON](assets/templates/change-impact.json) | [PNG](assets/templates/change-impact.standard.png) | [PNG](assets/templates/change-impact.hand.png) |
-| 业务架构 | [JSON](assets/templates/architecture-business.json) | [PNG](assets/templates/architecture-business.standard.png) | [PNG](assets/templates/architecture-business.hand.png) |
-| 功能架构 | [JSON](assets/templates/architecture-functional.json) | [PNG](assets/templates/architecture-functional.standard.png) | [PNG](assets/templates/architecture-functional.hand.png) |
-| 应用架构 | [JSON](assets/templates/architecture-application.json) | [PNG](assets/templates/architecture-application.standard.png) | [PNG](assets/templates/architecture-application.hand.png) |
-| 技术架构 | [JSON](assets/templates/architecture-tech.json) | [PNG](assets/templates/architecture-tech.standard.png) | [PNG](assets/templates/architecture-tech.hand.png) |
-| 数据库关系 | [MMD](assets/templates/entity-relationship.mmd) | [PNG](assets/templates/entity-relationship.standard.png) | — |
-| 数据架构 | [JSON](assets/templates/architecture-data.json) | [PNG](assets/templates/architecture-data.standard.png) | [PNG](assets/templates/architecture-data.hand.png) |
-| 部署架构 | [JSON](assets/templates/architecture-deploy.json) | [PNG](assets/templates/architecture-deploy.standard.png) | [PNG](assets/templates/architecture-deploy.hand.png) |
-| 业务交互 | [JSON](assets/templates/business-interaction.json) | [PNG](assets/templates/business-interaction.standard.png) | [PNG](assets/templates/business-interaction.hand.png) |
-| 服务交互 | [JSON](assets/templates/service-interaction.json) | [PNG](assets/templates/service-interaction.standard.png) | [PNG](assets/templates/service-interaction.hand.png) |
-| 分支流程 | [JSON](assets/templates/flow-layout.json) | [PNG](assets/templates/flow-layout.standard.png) | [PNG](assets/templates/flow-layout.hand.png) |
-| 顺序流程 | [JSON](assets/templates/flow-sequence.json) | [PNG](assets/templates/flow-sequence.standard.png) | [PNG](assets/templates/flow-sequence.hand.png) |
-| 泳道 | [JSON](assets/templates/swimlane.json) | [PNG](assets/templates/swimlane.standard.png) | [PNG](assets/templates/swimlane.hand.png) |
-| 时序 | [MMD](assets/templates/sequence.mmd) | [PNG](assets/templates/sequence.standard.png) | [PNG](assets/templates/sequence.hand.png) |
-| 状态机 | [MMD](assets/templates/state-machine.mmd) | [PNG](assets/templates/state-machine.standard.png) | — |
-| 分层架构 | [Mermaid 骨架](assets/templates/layered-architecture.mmd) | — | — |
+| 图种 | 起稿源码 | 标准 PNG |
+| --- | --- | --- |
+| 用户故事地图 · 员工自助入职 | [JSON](assets/templates/story-map.json) | [PNG](assets/templates/story-map.standard.png) |
+| 左右思维导图 · 企业知识库建设 | [JSON](assets/templates/mind-map.json) | [PNG](assets/templates/mind-map.standard.png) |
+| 技术预研路线图 · 站内搜索相关性优化 | [JSON](assets/templates/research-roadmap.json) | [PNG](assets/templates/research-roadmap.standard.png) |
+| 用例／场景 | [JSON](assets/templates/use-case.json) | [PNG](assets/templates/use-case.standard.png) |
+| 系统上下文 | [JSON](assets/templates/system-context.json) | [PNG](assets/templates/system-context.standard.png) |
+| 变更影响 | [JSON](assets/templates/change-impact.json) | [PNG](assets/templates/change-impact.standard.png) |
+| 业务架构 | [JSON](assets/templates/architecture-business.json) | [PNG](assets/templates/architecture-business.standard.png) |
+| 功能架构 | [JSON](assets/templates/architecture-functional.json) | [PNG](assets/templates/architecture-functional.standard.png) |
+| 应用架构 | [JSON](assets/templates/architecture-application.json) | [PNG](assets/templates/architecture-application.standard.png) |
+| 技术架构 | [JSON](assets/templates/architecture-tech.json) | [PNG](assets/templates/architecture-tech.standard.png) |
+| 数据库关系 | [MMD](assets/templates/entity-relationship.mmd) | [PNG](assets/templates/entity-relationship.standard.png) |
+| 数据架构 | [JSON](assets/templates/architecture-data.json) | [PNG](assets/templates/architecture-data.standard.png) |
+| 部署架构 | [JSON](assets/templates/architecture-deploy.json) | [PNG](assets/templates/architecture-deploy.standard.png) |
+| 业务交互 | [JSON](assets/templates/business-interaction.json) | [PNG](assets/templates/business-interaction.standard.png) |
+| 服务交互 | [JSON](assets/templates/service-interaction.json) | [PNG](assets/templates/service-interaction.standard.png) |
+| 分支流程 | [JSON](assets/templates/flow-layout.json) | [PNG](assets/templates/flow-layout.standard.png) |
+| 顺序流程 | [JSON](assets/templates/flow-sequence.json) | [PNG](assets/templates/flow-sequence.standard.png) |
+| 泳道 | [JSON](assets/templates/swimlane.json) | [PNG](assets/templates/swimlane.standard.png) |
+| 时序 | [MMD](assets/templates/sequence.mmd) | [PNG](assets/templates/sequence.standard.png) |
+| 状态机 | [JSON](assets/templates/state-machine.json) | [PNG](assets/templates/state-machine.standard.png) |
+| 分层架构 | [Mermaid 骨架](assets/templates/layered-architecture.mmd) | — |
 
 ## 环境与兼容性
 

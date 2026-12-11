@@ -1,0 +1,101 @@
+{
+  "type": "story-map",
+  "columns": [
+    {
+      "id": "invite",
+      "label": "接受邀请"
+    },
+    {
+      "id": "profile",
+      "label": "提交资料"
+    },
+    {
+      "id": "arrival",
+      "label": "准备报到"
+    },
+    {
+      "id": "start",
+      "label": "首日开工"
+    }
+  ],
+  "rows": [
+    {
+      "id": "first",
+      "label": "首版",
+      "note": "独立完成报到",
+      "cells": {
+        "invite": [
+          {
+            "id": "first-invite-0",
+            "label": "确认入职日期"
+          },
+          {
+            "id": "first-invite-1",
+            "label": "邀请过期时申请重发"
+          }
+        ],
+        "profile": [
+          {
+            "id": "first-profile-0",
+            "label": "提交必填资料"
+          },
+          {
+            "id": "first-profile-1",
+            "label": "按退回原因补交"
+          }
+        ],
+        "arrival": [
+          {
+            "id": "first-arrival-0",
+            "label": "查看报到地点与联系人"
+          },
+          {
+            "id": "first-arrival-1",
+            "label": "确认报到时间"
+          }
+        ],
+        "start": [
+          {
+            "id": "first-start-0",
+            "label": "扫码签到"
+          },
+          {
+            "id": "first-start-1",
+            "label": "激活工作账号"
+          }
+        ]
+      }
+    },
+    {
+      "id": "later",
+      "label": "后续版本",
+      "note": "减少重复操作",
+      "cells": {
+        "invite": [
+          {
+            "id": "later-invite-0",
+            "label": "添加日历提醒"
+          }
+        ],
+        "profile": [
+          {
+            "id": "later-profile-0",
+            "label": "识别证件并核对预填项"
+          }
+        ],
+        "arrival": [
+          {
+            "id": "later-arrival-0",
+            "label": "预约设备领取时段"
+          }
+        ],
+        "start": [
+          {
+            "id": "later-start-0",
+            "label": "自选团队导览时段"
+          }
+        ]
+      }
+    }
+  ]
+}

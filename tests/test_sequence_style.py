@@ -45,6 +45,7 @@ new MutationObserver(() => {
   if (document.documentElement.dataset.ready !== "1") return;
   for (const label of document.querySelectorAll("text.messageText")) {
     const box = label.getBBox();
+    label.dataset.testLeft = box.x;
     label.dataset.testBottom = box.y + box.height;
   }
   for (const arrow of document.querySelectorAll("path[class^='messageLine']")) {
@@ -152,5 +153,12 @@ sequenceDiagram
         self.assertGreaterEqual(len(shifted), 2)
         self.assertTrue(all(a["x"] == shifted[0]["x"] for a in shifted))
         self.assertEqual(len(labels) - len(shifted), 2)
+        bars = [a for tag, a in tags if tag == "rect" and a.get("class") == "activation0"
+                and "display: none" not in a.get("style", "")
+                and float(a["x"]) <= rail <= float(a["x"]) + float(a["width"])]
+        self.assertTrue(bars)
+        bar_right = max(float(a["x"]) + float(a["width"]) for a in bars)
+        for label in shifted:
+            self.assertGreater(float(label["data-test-left"]), bar_right)
         gap = float(loop["data-test-top"]) - max(float(a["data-test-bottom"]) for a in shifted)
         self.assert_message_label_gap(gap)

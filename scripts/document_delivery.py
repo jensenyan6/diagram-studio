@@ -10,10 +10,11 @@ from draw import (LIFECYCLE_VIEWS, check_finalize, check_sidecars, delivery_path
                   metadata, proof_path, read_json, sha, verify_png)
 from mermaid_output import convert, require_kind
 from project_views import KINDS as PROJECT_KINDS, calendar_spec, diagram_kind, tree_items
+from extended_project import KINDS as EXTENDED_KINDS, prepare_extended
 
 ARCHITECTURES = {"functional", "business", "application", "tech", "data", "deploy", "business-interaction", "service-interaction"}
 ARCHITECTURES |= LIFECYCLE_VIEWS
-KINDS = sorted(ARCHITECTURES | PROJECT_KINDS | {"flow", "sequence", "swimlane", "state", "entity-relationship",
+KINDS = sorted(ARCHITECTURES | PROJECT_KINDS | EXTENDED_KINDS | {"flow", "sequence", "swimlane", "state", "entity-relationship",
                                               "release-swimlane"})
 
 
@@ -144,7 +145,7 @@ def flow_contract(spec, contract, nodes, edges):
 
 def graph_rules(source, contract, kind):
     spec = read_json(source)
-    if kind in PROJECT_KINDS:
+    if kind in PROJECT_KINDS | EXTENDED_KINDS:
         project_rules(spec, contract, kind)
         return
     expected = {"flow": "flow-view", "swimlane": "swimlane", "release-swimlane": "flow-view"}.get(kind, "architecture-view")
@@ -199,6 +200,17 @@ def graph_rules(source, contract, kind):
 def project_rules(spec, contract, kind):
     if diagram_kind(spec["type"]) != kind:
         raise ValueError(f"源码图种不符，交付要求为 {kind}")
+    if kind in EXTENDED_KINDS:
+        _, nodes, edges = prepare_extended(spec)
+        if not set(items(contract, "nodes", required=kind != "incident-timeline")) <= nodes.keys():
+            raise ValueError("缺少约定节点")
+        if kind == "incident-timeline":
+            for event in items(contract, "events", required=True):
+                original = nodes.get(event["id"])
+                if original is None or original["at"] != event["at"]:
+                    raise ValueError(f"事件时间与约定不符：{event['id']}")
+        check_connections(edges, items(contract, "connections"))
+        return
     if kind == "gantt":
         calendar = calendar_spec(spec)
         tasks = [task for group in calendar["groups"] for task in group["tasks"]]
@@ -235,6 +247,8 @@ def contract_state(source, spec_path, only, reference_root):
         "wbs": {"nodes", "connections"},
         "functional-tree": {"nodes", "connections"},
         "gantt": {"tasks", "milestones"},
+        **{name: {"nodes", "connections"} for name in EXTENDED_KINDS},
+        "incident-timeline": {"nodes", "connections", "events"},
     }.get(kind, graph_fields)
     unknown = contract.keys() - {"kind", "references"} - rule_fields
     if unknown:

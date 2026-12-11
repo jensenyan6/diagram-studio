@@ -1,6 +1,6 @@
 # 图种与风格路由
 
-先确定这张图要回答的问题，再选模板。一个请求涉及多个视角时，各自画图。
+先确定这张图要回答的问题，再选模板。补图须有独立的阅读目的。选定后按需读对应的[时序](../assets/renderers/standard/references/sequence.md)、[架构](architecture-rules.md)、[项目计划与发布](project-diagrams.md)、[需求发现](discovery-diagrams.md)、[交付与运维](dependency-incidents.md)、[研究设计](research-diagrams.md)或[技术方案](solution-views.md)规则。
 
 | 要回答的问题 | 模板名或专用入口 |
 |---|---|
@@ -18,10 +18,21 @@
 | 技术实现由哪些层和组件组成 | `architecture-tech` |
 | 数据从哪来、怎样加工、去了哪里 | `architecture-data` |
 | 应用与存储部署在哪些网络或可用区 | `architecture-deploy` |
+| 两端事实不一致时凭什么查证，怎样补偿并确认收敛 | `flow-layout`，按[一致性与补偿](solution-views.md#一致性与补偿)起稿 |
+| 两个独立约束的组合适用哪种方案 | 方案适用边界矩阵用 `architecture-tech` 的分组和节点；有先后依赖的条件用 `flow-layout` 决策树。见[方案适用边界](solution-views.md#方案适用边界) |
+| 实例在哪运行，发生指定故障后新流量到哪里 | `architecture-deploy`，见[运行时部署拓扑](solution-views.md#运行时部署拓扑) |
+| 变更前后字段、关系或唯一约束的归属怎样变化 | 字段映射用 `architecture-data`；重点是键与关系基数时用 `entity-relationship`。见[数据模型演进](solution-views.md#数据模型演进) |
 | 流程有判定、分支、汇合或多个回退 | `flow-layout` |
 | 一条顺序流程或单条重试 | `flow-sequence` |
 | 多角色之间的步骤与交接 | `swimlane`（两种 PNG 风格共用 JSON） |
 | 谁批准灰度和全量，何时回滚，回滚后谁复验 | `release-swimlane` |
+| 用户要完成哪些活动，哪一版能走完主链 | `story-map` |
+| 围绕主题左右展开分支，用于讨论与归类 | `mind-map` |
+| 哪些工作可并行，哪个前置任务阻塞交付 | `dependency-network` |
+| 新旧系统何时切换、回退，何时下线旧入口 | `migration-cutover` |
+| 事故何时发生、发现、止损和恢复 | `incident-timeline` |
+| 技术难点怎样分成并行实验，如何集成并比较结果 | `research-roadmap` |
+| 研究主线、内容和方法如何逐项对应 | `research-framework` |
 | 消息的时间顺序与响应 | `sequence`（两种 PNG 风格共用 Mermaid 源码） |
 | 状态转换 | `state-machine`（结构化 JSON，支持标准/手绘 PNG 或导出 Mermaid） |
 | 按项目周看并行工作和里程碑 | `gantt-week` |

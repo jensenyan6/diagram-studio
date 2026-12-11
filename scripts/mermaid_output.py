@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+from extended_project import KINDS as EXTENDED_KINDS
 
 
 def plain_label(value):
@@ -147,7 +148,7 @@ def convert(source, only):
             return state_graph(data)
         if data["type"] in ("architecture-view", "flow-view", "swimlane", "interaction"):
             return graph(data)
-        raise ValueError("该旧 JSON 图种请先写成对应的 Mermaid 源码")
+        raise ValueError("此 JSON 图种请使用原生 Mermaid 源码起稿")
     if suffix == ".md":
         blocks = re.findall(r"^\s*```mermaid[ \t]*\n(.*?)^\s*```[ \t]*$", raw, re.M | re.S)
         if only is None and len(blocks) != 1:
@@ -165,7 +166,7 @@ ARCHITECTURE_KINDS = {"functional", "business", "application", "tech", "data", "
 FLOWCHART_KINDS = ARCHITECTURE_KINDS | {
     "flow", "swimlane", "use-case", "system-context", "change-impact", "business-interaction", "service-interaction",
     "wbs", "functional-tree", "release-swimlane",
-}
+} | (EXTENDED_KINDS - {"incident-timeline", "mind-map"})
 
 
 def require_kind(expected, actual):
@@ -193,12 +194,13 @@ def mermaid_kind(body):
                     raise ValueError("Mermaid 源码只能声明一个 diagram-studio 图种")
                 declaration = template_kind(match[1])
             continue
-        header = re.match(r"^(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram|gantt)(?=\s|;|$)", line)
+        header = re.match(r"^(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|timeline|mindmap)(?=\s|;|$)", line)
         break
     else:
         header = None
     kinds = {"graph": "flow", "flowchart": "flow", "sequenceDiagram": "sequence",
-             "stateDiagram": "state", "stateDiagram-v2": "state", "erDiagram": "entity-relationship", "gantt": "gantt"}
+             "stateDiagram": "state", "stateDiagram-v2": "state", "erDiagram": "entity-relationship", "gantt": "gantt",
+             "timeline": "incident-timeline", "mindmap": "mind-map"}
     kind = kinds.get(header[1] if header else "", "未知 Mermaid 图种")
     if declaration is not None:
         if kind != "flow" or declaration not in FLOWCHART_KINDS:
@@ -275,10 +277,17 @@ def publish(source, out, only=None, *, expected_kind=None, preview=None):
     const bounds = svg.getBBox();
     if (![view.width, view.height, bounds.width, bounds.height].every(value => Number.isFinite(value) && value > 0))
       throw new Error("Mermaid SVG 缺少可见图形或尺寸无效");
+    await document.fonts.ready;
     const frame = svg.getBoundingClientRect();
+    const activationBars = Array.from(svg.querySelectorAll("rect[class^='activation']"),
+      bar => bar.getBoundingClientRect()).filter(box => box.width && box.height);
     for (const label of svg.querySelectorAll("text, foreignObject")) {{
       if (label.closest("defs") || getComputedStyle(label).visibility !== "visible") continue;
       const box = label.getBoundingClientRect();
+      if (label.matches("text.messageText") && activationBars.some(bar =>
+          Math.min(box.right, bar.right) - Math.max(box.left, bar.left) > 1 &&
+          Math.min(box.bottom, bar.bottom) - Math.max(box.top, bar.top) > 1))
+        throw new Error(`Mermaid 消息文字遮挡激活条：${{label.textContent.trim().slice(0, 60)}}`);
       if (box.width > 0 && box.height > 0 &&
           (box.left < frame.left - 2 || box.top < frame.top - 2 ||
            box.right > frame.right + 2 || box.bottom > frame.bottom + 2))

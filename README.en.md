@@ -20,7 +20,15 @@ Diagram Studio is an Agent Skill for project management and the software develop
 
 ## Install
 
-Installation requires Node.js and `npx`. Rendering and validation require Python 3 and a local installation of Chrome, Chromium, or Edge. On Windows, use `py -3` for the Python commands below.
+Installing and updating with `npx` requires Node.js. You can also install the skill manually.
+
+| Local environment | Available features |
+| --- | --- |
+| Python 3 and Chrome, Chromium, or Edge are available | Use the built-in PNG renderer, output checks, and Mermaid render validation. Without Node.js, install manually and use the system font fallback for hand-drawn diagrams. |
+| Python 3 is unavailable | Once the agent loads the skill, it can still select a diagram type, draft the diagram, and write Mermaid source. Preview that source in a Markdown tool that supports Mermaid. The built-in PNG renderer and automated validation require Python 3. |
+| Neither Python 3 nor Node.js is available | Install manually to select diagram types, plan diagrams, and write Mermaid source. |
+
+On Windows, use `py -3` for the Python commands below.
 
 ### Install in a specific project directory
 
@@ -30,6 +38,12 @@ Enter the target directory before installing. If prompted for the installation s
 cd "/path/to/your/project" &&
   npx skills add https://github.com/jensenyan6/diagram-studio --skill diagram-studio
 ```
+
+### Install manually
+
+1. In the [GitHub repository](https://github.com/jensenyan6/diagram-studio), select **Code → Download ZIP**. Extract the archive and rename the complete directory to `diagram-studio`. Keep `SKILL.md` alongside `scripts/`, `assets/`, and `references/`.
+2. Place the directory in the project's skill directory. Use `.agents/skills/diagram-studio/` for Codex or `.claude/skills/diagram-studio/` for Claude Code. See the installation table below for other agents and global paths. Check that `SKILL.md` sits directly inside `diagram-studio/`.
+3. Start a new session in that project and ask for the skill by name, for example, “Use diagram-studio to draw a Mermaid flowchart for an order refund.” To update a manual installation, download the new version and replace the installed directory.
 
 <details>
 <summary>Global installation, environment checks, and version pinning</summary>
@@ -114,41 +128,66 @@ By default, successful rendering publishes the image and keeps its source. Use `
 
 The PNG examples use Chinese labels. The Mermaid example below uses English labels.
 
-### Architecture views
+### Requirements and planning
 
-| System context | Application architecture |
+**Employee onboarding · User story map**
+
+<a href="assets/templates/story-map.standard.png"><img src="assets/templates/story-map.standard.png" width="740" alt="Onboarding activities grouped by release from invitation to day one"></a>
+
+**Order fulfillment launch · Weekly Gantt**
+
+<a href="assets/templates/gantt-week.standard.png"><img src="assets/templates/gantt-week.standard.png" width="710" alt="Weekly schedule with workstreams and launch milestones"></a>
+
+### Technical research
+
+**On-site search relevance · Technical research roadmap**
+
+<a href="assets/templates/research-roadmap.standard.png"><img src="assets/templates/research-roadmap.standard.png" width="650" alt="Parallel search experiments with a shared baseline and evaluation"></a>
+
+### Architecture and data
+
+| System context | Change impact |
 | --- | --- |
-| <img src="assets/templates/system-context.standard.png" width="360" alt="System context"> | <img src="assets/templates/architecture-application.standard.png" width="360" alt="Application architecture"> |
-| **E-commerce functional architecture** | **Multi-zone deployment architecture** |
-| <a href="assets/templates/architecture-functional.standard.png"><img src="assets/templates/architecture-functional.standard.png" width="360" alt="E-commerce functional architecture showing customer and operator capabilities"></a> | <a href="assets/templates/architecture-deploy.standard.png"><img src="assets/templates/architecture-deploy.standard.png" width="360" alt="Multi-zone deployment showing ingress, application subnets, and data subnets"></a> |
+| <a href="assets/templates/system-context.standard.png"><img src="assets/templates/system-context.standard.png" width="360" alt="System context"></a> | <a href="assets/templates/change-impact.standard.png"><img src="assets/templates/change-impact.standard.png" width="360" alt="Change impact"></a> |
 
-### Workflows and interactions
 
-| Asynchronous import service interactions | Hand-drawn swimlane |
+| Application architecture | Multi-zone deployment |
 | --- | --- |
-| <a href="assets/templates/service-interaction.standard.png"><img src="assets/templates/service-interaction.standard.png" width="360" alt="Asynchronous import service interactions showing the client, task queue, and background worker"></a> | <img src="assets/templates/swimlane.hand.png" width="360" alt="Hand-drawn swimlane"> |
+| <a href="assets/templates/architecture-application.standard.png"><img src="assets/templates/architecture-application.standard.png" width="380" alt="Application architecture"></a> | <a href="assets/templates/architecture-deploy.standard.png"><img src="assets/templates/architecture-deploy.standard.png" width="340" alt="Multi-zone deployment showing ingress, application subnets, and data subnets"></a> |
 
-### Standard and hand-drawn styles
-
-Both styles use the same source. Use the standard style for formal documentation and the hand-drawn style for sketches, whiteboards, and discussion drafts.
-
-| Diagram | Standard PNG | Hand-drawn PNG |
-| --- | --- | --- |
-| **Layered technical architecture** | <a href="assets/templates/architecture-tech.standard.png"><img src="assets/templates/architecture-tech.standard.png" width="320" alt="Layered technical architecture in the standard style"></a> | <a href="assets/templates/architecture-tech.hand.png"><img src="assets/templates/architecture-tech.hand.png" width="320" alt="Layered technical architecture in the hand-drawn style"></a> |
-| **After-sales request workflow** | <a href="assets/templates/flow-layout.standard.png"><img src="assets/templates/flow-layout.standard.png" width="320" alt="Branching after-sales request workflow in the standard style"></a> | <a href="assets/templates/flow-layout.hand.png"><img src="assets/templates/flow-layout.hand.png" width="320" alt="Branching after-sales request workflow in the hand-drawn style"></a> |
-| **After-sales verification sequence** | <a href="assets/templates/sequence.standard.png"><img src="assets/templates/sequence.standard.png" width="320" alt="After-sales verification sequence in the standard style"></a> | <a href="assets/templates/sequence.hand.png"><img src="assets/templates/sequence.hand.png" width="320" alt="After-sales verification sequence in the hand-drawn style"></a> |
-
-#### Order fulfillment system interactions
-
-Once inventory is reserved, the order management system sends a dispatch order to the warehouse. The carrier reports deliveries and exceptions to the transport management system, which publishes updates to the order management system through an event bus. Solid arrows show direct exchanges. Dashed purple arrows show asynchronous fulfillment events. [Editable JSON source](assets/examples/order-fulfillment-interaction.json)
-
-<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="680" alt="Order fulfillment system interaction diagram showing inventory reservation, warehouse and transport handoffs, and fulfillment status updates"></a>
-
-### Data and change impact
-
-| Entity relationships | Change impact |
+| E-commerce functional architecture | Entity relationships |
 | --- | --- |
-| <img src="assets/templates/entity-relationship.standard.png" width="360" alt="Entity relationships"> | <img src="assets/templates/change-impact.standard.png" width="360" alt="Change impact"> |
+| <a href="assets/templates/architecture-functional.standard.png"><img src="assets/templates/architecture-functional.standard.png" width="330" alt="E-commerce functional architecture showing customer and operator capabilities"></a> | <a href="assets/templates/entity-relationship.standard.png"><img src="assets/templates/entity-relationship.standard.png" width="345" alt="Entity relationships"></a> |
+
+### Workflows and system interactions
+
+**Order fulfillment system interactions**
+
+<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="700" alt="Order fulfillment system interaction diagram showing inventory reservation, warehouse and transport handoffs, and fulfillment status updates"></a>
+
+Solid arrows show direct handoffs between the order, warehouse and transport systems. Dashed purple arrows show fulfillment events published through the event bus. [Editable JSON](assets/examples/order-fulfillment-interaction.json)
+
+| Branching after-sales workflow | After-sales verification sequence |
+| --- | --- |
+| <a href="assets/templates/flow-layout.standard.png"><img src="assets/templates/flow-layout.standard.png" width="290" alt="After-sales workflow showing decision branches and a return path"></a> | <a href="assets/templates/sequence.standard.png"><img src="assets/templates/sequence.standard.png" width="430" alt="After-sales verification messages between the customer, support and the order system"></a> |
+
+### Release and operations
+
+**Incident timeline**
+
+<a href="assets/templates/incident-timeline.standard.png"><img src="assets/templates/incident-timeline.standard.png" width="740" alt="Alert, mitigation and recovery in chronological order"></a>
+
+**Release and rollback swimlane**
+
+<a href="assets/templates/release-swimlane.standard.png"><img src="assets/templates/release-swimlane.standard.png" width="620" alt="Release decision, traffic rollback and verification by owner"></a>
+
+### Hand-drawn example
+
+**Building an enterprise knowledge base · Two-sided mind map**
+
+<a href="assets/templates/mind-map.hand.png"><img src="assets/templates/mind-map.hand.png" width="680" alt="Hand-drawn mind map with topic branches on both sides of the knowledge base"></a>
+
+[Standard PNG](assets/templates/mind-map.standard.png) · [Editable JSON](assets/templates/mind-map.json)
 
 ## Mermaid source and preview
 
@@ -190,31 +229,38 @@ Regression tests render the bundled Mermaid templates and examples from both REA
 
 Open a source to adapt the template, or view its PNG output. The layered architecture entry provides a Mermaid scaffold. See the example above for a complete diagram.
 
-| Diagram | Template source | Standard PNG | Hand-drawn PNG |
-| --- | --- | --- | --- |
-| Work breakdown structure | [JSON](assets/templates/wbs.json) | [Preview](assets/templates/wbs.standard.png) | [Preview](assets/templates/wbs.hand.png) |
-| Weekly Gantt | [JSON](assets/templates/gantt-week.json) | [Preview](assets/templates/gantt-week.standard.png) | [Preview](assets/templates/gantt-week.hand.png) |
-| Daily Gantt | [JSON](assets/templates/gantt-date.json) | [Preview](assets/templates/gantt-date.standard.png) | [Preview](assets/templates/gantt-date.hand.png) |
-| Use cases | [JSON](assets/templates/use-case.json) | [Preview](assets/templates/use-case.standard.png) | [Preview](assets/templates/use-case.hand.png) |
-| System context | [JSON](assets/templates/system-context.json) | [Preview](assets/templates/system-context.standard.png) | [Preview](assets/templates/system-context.hand.png) |
-| Change impact | [JSON](assets/templates/change-impact.json) | [Preview](assets/templates/change-impact.standard.png) | [Preview](assets/templates/change-impact.hand.png) |
-| Business architecture | [JSON](assets/templates/architecture-business.json) | [Preview](assets/templates/architecture-business.standard.png) | [Preview](assets/templates/architecture-business.hand.png) |
-| Functional architecture | [JSON](assets/templates/architecture-functional.json) | [Preview](assets/templates/architecture-functional.standard.png) | [Preview](assets/templates/architecture-functional.hand.png) |
-| System function tree | [JSON](assets/templates/functional-tree.json) | [Preview](assets/templates/functional-tree.standard.png) | [Preview](assets/templates/functional-tree.hand.png) |
-| Application architecture | [JSON](assets/templates/architecture-application.json) | [Preview](assets/templates/architecture-application.standard.png) | [Preview](assets/templates/architecture-application.hand.png) |
-| Technical architecture | [JSON](assets/templates/architecture-tech.json) | [Preview](assets/templates/architecture-tech.standard.png) | [Preview](assets/templates/architecture-tech.hand.png) |
-| Data architecture | [JSON](assets/templates/architecture-data.json) | [Preview](assets/templates/architecture-data.standard.png) | [Preview](assets/templates/architecture-data.hand.png) |
-| Deployment architecture | [JSON](assets/templates/architecture-deploy.json) | [Preview](assets/templates/architecture-deploy.standard.png) | [Preview](assets/templates/architecture-deploy.hand.png) |
-| Layered architecture | [Mermaid scaffold](assets/templates/layered-architecture.mmd) | — | — |
-| Branching workflow | [JSON](assets/templates/flow-layout.json) | [Preview](assets/templates/flow-layout.standard.png) | [Preview](assets/templates/flow-layout.hand.png) |
-| Sequential workflow | [JSON](assets/templates/flow-sequence.json) | [Preview](assets/templates/flow-sequence.standard.png) | [Preview](assets/templates/flow-sequence.hand.png) |
-| Swimlane | [JSON](assets/templates/swimlane.json) | [Preview](assets/templates/swimlane.standard.png) | [Preview](assets/templates/swimlane.hand.png) |
-| Release and rollback swimlane | [JSON](assets/templates/release-swimlane.json) | [Preview](assets/templates/release-swimlane.standard.png) | [Preview](assets/templates/release-swimlane.hand.png) |
-| Sequence | [Mermaid](assets/templates/sequence.mmd) | [Preview](assets/templates/sequence.standard.png) | [Preview](assets/templates/sequence.hand.png) |
-| Business interactions | [JSON](assets/templates/business-interaction.json) | [Preview](assets/templates/business-interaction.standard.png) | [Preview](assets/templates/business-interaction.hand.png) |
-| Service interactions | [JSON](assets/templates/service-interaction.json) | [Preview](assets/templates/service-interaction.standard.png) | [Preview](assets/templates/service-interaction.hand.png) |
-| Entity relationships | [Mermaid](assets/templates/entity-relationship.mmd) | [Preview](assets/templates/entity-relationship.standard.png) | — |
-| State machine | [Mermaid](assets/templates/state-machine.mmd) | [Preview](assets/templates/state-machine.standard.png) | — |
+| Diagram | Template source | Standard PNG |
+| --- | --- | --- |
+| Work breakdown structure | [JSON](assets/templates/wbs.json) | [Preview](assets/templates/wbs.standard.png) |
+| Weekly Gantt | [JSON](assets/templates/gantt-week.json) | [Preview](assets/templates/gantt-week.standard.png) |
+| Daily Gantt | [JSON](assets/templates/gantt-date.json) | [Preview](assets/templates/gantt-date.standard.png) |
+| Task dependency network | [JSON](assets/templates/dependency-network.json) | [Preview](assets/templates/dependency-network.standard.png) |
+| User story map · Employee self-service onboarding | [JSON](assets/templates/story-map.json) | [Preview](assets/templates/story-map.standard.png) |
+| Two-sided mind map · Building an enterprise knowledge base | [JSON](assets/templates/mind-map.json) | [Preview](assets/templates/mind-map.standard.png) |
+| Technical research roadmap · Improving on-site search relevance | [JSON](assets/templates/research-roadmap.json) | [Preview](assets/templates/research-roadmap.standard.png) |
+| Three-column research framework | [JSON](assets/templates/research-framework.json) | [Preview](assets/templates/research-framework.standard.png) |
+| Use cases | [JSON](assets/templates/use-case.json) | [Preview](assets/templates/use-case.standard.png) |
+| System context | [JSON](assets/templates/system-context.json) | [Preview](assets/templates/system-context.standard.png) |
+| Change impact | [JSON](assets/templates/change-impact.json) | [Preview](assets/templates/change-impact.standard.png) |
+| Business architecture | [JSON](assets/templates/architecture-business.json) | [Preview](assets/templates/architecture-business.standard.png) |
+| Functional architecture | [JSON](assets/templates/architecture-functional.json) | [Preview](assets/templates/architecture-functional.standard.png) |
+| System function tree | [JSON](assets/templates/functional-tree.json) | [Preview](assets/templates/functional-tree.standard.png) |
+| Application architecture | [JSON](assets/templates/architecture-application.json) | [Preview](assets/templates/architecture-application.standard.png) |
+| Technical architecture | [JSON](assets/templates/architecture-tech.json) | [Preview](assets/templates/architecture-tech.standard.png) |
+| Data architecture | [JSON](assets/templates/architecture-data.json) | [Preview](assets/templates/architecture-data.standard.png) |
+| Deployment architecture | [JSON](assets/templates/architecture-deploy.json) | [Preview](assets/templates/architecture-deploy.standard.png) |
+| Layered architecture | [Mermaid scaffold](assets/templates/layered-architecture.mmd) | — |
+| Branching workflow | [JSON](assets/templates/flow-layout.json) | [Preview](assets/templates/flow-layout.standard.png) |
+| Sequential workflow | [JSON](assets/templates/flow-sequence.json) | [Preview](assets/templates/flow-sequence.standard.png) |
+| Swimlane | [JSON](assets/templates/swimlane.json) | [Preview](assets/templates/swimlane.standard.png) |
+| Release and rollback swimlane | [JSON](assets/templates/release-swimlane.json) | [Preview](assets/templates/release-swimlane.standard.png) |
+| Migration and decommissioning | [JSON](assets/templates/migration-cutover.json) | [Preview](assets/templates/migration-cutover.standard.png) |
+| Incident timeline | [JSON](assets/templates/incident-timeline.json) | [Preview](assets/templates/incident-timeline.standard.png) |
+| Sequence | [Mermaid](assets/templates/sequence.mmd) | [Preview](assets/templates/sequence.standard.png) |
+| Business interactions | [JSON](assets/templates/business-interaction.json) | [Preview](assets/templates/business-interaction.standard.png) |
+| Service interactions | [JSON](assets/templates/service-interaction.json) | [Preview](assets/templates/service-interaction.standard.png) |
+| Entity relationships | [Mermaid](assets/templates/entity-relationship.mmd) | [Preview](assets/templates/entity-relationship.standard.png) |
+| State machine | [JSON](assets/templates/state-machine.json) | [Preview](assets/templates/state-machine.standard.png) |
 
 ## Contributing and license
 

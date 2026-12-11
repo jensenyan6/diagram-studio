@@ -1,0 +1,123 @@
+{
+  "type": "mind-map",
+  "root": {
+    "id": "kb",
+    "label": "企业知识库建设",
+    "children": [
+      {
+        "id": "sources",
+        "label": "内容来源",
+        "side": "left",
+        "children": [
+          {
+            "id": "sources-0",
+            "label": "团队文档"
+          },
+          {
+            "id": "sources-1",
+            "label": "项目复盘"
+          },
+          {
+            "id": "sources-2",
+            "label": "常见工单"
+          }
+        ]
+      },
+      {
+        "id": "structure",
+        "label": "知识组织",
+        "side": "left",
+        "children": [
+          {
+            "id": "structure-0",
+            "label": "主题目录"
+          },
+          {
+            "id": "structure-1",
+            "label": "术语与别名"
+          },
+          {
+            "id": "structure-2",
+            "label": "文档标签"
+          }
+        ]
+      },
+      {
+        "id": "quality",
+        "label": "内容维护",
+        "side": "left",
+        "children": [
+          {
+            "id": "quality-0",
+            "label": "内容负责人"
+          },
+          {
+            "id": "quality-1",
+            "label": "到期复审"
+          },
+          {
+            "id": "quality-2",
+            "label": "过期归档"
+          }
+        ]
+      },
+      {
+        "id": "find",
+        "label": "搜索发现",
+        "side": "right",
+        "children": [
+          {
+            "id": "find-0",
+            "label": "全文检索"
+          },
+          {
+            "id": "find-1",
+            "label": "筛选导航"
+          },
+          {
+            "id": "find-2",
+            "label": "关联推荐"
+          }
+        ]
+      },
+      {
+        "id": "access",
+        "label": "访问权限",
+        "side": "right",
+        "children": [
+          {
+            "id": "access-0",
+            "label": "团队可见范围"
+          },
+          {
+            "id": "access-1",
+            "label": "敏感文档授权"
+          },
+          {
+            "id": "access-2",
+            "label": "离职权限回收"
+          }
+        ]
+      },
+      {
+        "id": "use",
+        "label": "使用反馈",
+        "side": "right",
+        "children": [
+          {
+            "id": "use-0",
+            "label": "无结果查询"
+          },
+          {
+            "id": "use-1",
+            "label": "内容纠错"
+          },
+          {
+            "id": "use-2",
+            "label": "有用性评价"
+          }
+        ]
+      }
+    ]
+  }
+}

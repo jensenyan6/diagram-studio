@@ -1,0 +1,128 @@
+{
+  "type": "migration-cutover",
+  "columns": [
+    {
+      "id": "mirror",
+      "label": "镜像对账"
+    },
+    {
+      "id": "canary",
+      "label": "10% 灰度切换"
+    },
+    {
+      "id": "full",
+      "label": "全量切换与观察"
+    },
+    {
+      "id": "retire",
+      "label": "旧通道下线"
+    }
+  ],
+  "rows": [
+    {
+      "id": "traffic",
+      "label": "流量与写入",
+      "note": "谁处理回传",
+      "cells": {
+        "mirror": [
+          {
+            "id": "traffic-mirror-1",
+            "label": "旧通道接收并更新订单",
+            "note": "新通道镜像收包，只做对账"
+          }
+        ],
+        "canary": [
+          {
+            "id": "traffic-canary-1",
+            "label": "按运单号切 10% 到新通道",
+            "note": "其余运单仍走旧通道"
+          }
+        ],
+        "full": [
+          {
+            "id": "traffic-full-1",
+            "label": "新通道接收全量事件",
+            "note": "旧通道保留接流能力"
+          }
+        ],
+        "retire": [
+          {
+            "id": "traffic-retire-1",
+            "label": "关闭旧入口",
+            "note": "归档日志和消费位点"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gate",
+      "label": "验收条件",
+      "note": "达标才推进",
+      "cells": {
+        "mirror": [
+          {
+            "id": "gate-mirror-1",
+            "label": "同一运单的新旧事件一致",
+            "note": "核对轨迹和签收是否遗漏"
+          }
+        ],
+        "canary": [
+          {
+            "id": "gate-canary-1",
+            "label": "观测 30 分钟，状态无回退",
+            "note": "P95 ≤ 60 秒、失败率 ≤ 1%"
+          }
+        ],
+        "full": [
+          {
+            "id": "gate-full-1",
+            "label": "连续 24 小时无超时积压",
+            "note": "旧通道待转事件已对账"
+          }
+        ],
+        "retire": [
+          {
+            "id": "gate-retire-1",
+            "label": "下线前核验无调用方依赖",
+            "note": "下线后验证归档可检索"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rollback",
+      "label": "不达标时",
+      "note": "回退或处置",
+      "cells": {
+        "mirror": [
+          {
+            "id": "rollback-mirror-1",
+            "label": "停止新通道的镜像收包",
+            "note": "旧通道继续服务"
+          }
+        ],
+        "canary": [
+          {
+            "id": "rollback-canary-1",
+            "label": "灰度运单切回旧通道",
+            "note": "按事件 ID 去重补放"
+          }
+        ],
+        "full": [
+          {
+            "id": "rollback-full-1",
+            "label": "切回旧通道",
+            "note": "按位点恢复后复验状态"
+          }
+        ],
+        "retire": [
+          {
+            "id": "rollback-retire-1",
+            "label": "保留待处理事件",
+            "note": "修复新通道后去重补放"
+          }
+        ]
+      }
+    }
+  ]
+}
