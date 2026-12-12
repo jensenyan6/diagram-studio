@@ -1,5 +1,6 @@
 .DS_Store
 .idea/
+.openidea/
 *.iml
 __pycache__/
 *.py[cod]
