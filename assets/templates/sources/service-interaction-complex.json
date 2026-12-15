@@ -1,0 +1,549 @@
+{
+  "type": "architecture-view",
+  "view": "service-interaction",
+  "perspective": "tech",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "pay",
+      "label": "支付服务",
+      "note": "收款与原路退款",
+      "x": 46,
+      "y": 320,
+      "w": 260,
+      "h": 120,
+      "tone": "blue",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "shape": "box"
+    },
+    {
+      "id": "stock",
+      "label": "库存服务",
+      "note": "预占、扣减与回补",
+      "x": 1306,
+      "y": 45,
+      "w": 260,
+      "h": 120,
+      "tone": "sage",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "shape": "box"
+    },
+    {
+      "id": "order",
+      "label": "订单服务",
+      "note": "交易状态与履约协调",
+      "x": 474,
+      "y": 320,
+      "w": 260,
+      "h": 120,
+      "tone": "blue",
+      "strong": true,
+      "filled": true,
+      "keepPosition": true,
+      "shape": "box"
+    },
+    {
+      "id": "after",
+      "label": "售后服务",
+      "note": "退货审核与退款跟踪",
+      "x": 46,
+      "y": 600,
+      "w": 260,
+      "h": 120,
+      "tone": "sand",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "shape": "box"
+    },
+    {
+      "id": "ship",
+      "label": "履约服务",
+      "note": "出库发货与退货验收",
+      "x": 1306,
+      "y": 320,
+      "w": 260,
+      "h": 120,
+      "tone": "indigo",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "shape": "box"
+    },
+    {
+      "id": "cache",
+      "label": "Redis",
+      "note": "订单状态缓存",
+      "x": 46,
+      "y": 45,
+      "w": 260,
+      "h": 120,
+      "tone": "sage",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "shape": "store"
+    },
+    {
+      "id": "cmd",
+      "label": "出库指令队列",
+      "note": "RabbitMQ",
+      "x": 890,
+      "y": 320,
+      "w": 260,
+      "h": 120,
+      "tone": "plum",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "shape": "queue"
+    },
+    {
+      "id": "evt",
+      "label": "履约事件交换机",
+      "note": "RabbitMQ",
+      "x": 890,
+      "y": 600,
+      "w": 260,
+      "h": 120,
+      "tone": "plum",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "shape": "queue"
+    }
+  ],
+  "edges": [
+    {
+      "from": "order",
+      "to": "cache",
+      "points": [
+        [
+          532,
+          320
+        ],
+        [
+          532,
+          105
+        ],
+        [
+          306,
+          105
+        ]
+      ],
+      "label": "更新订单缓存",
+      "labelAt": [
+        419,
+        82
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "sage"
+    },
+    {
+      "from": "order",
+      "to": "stock",
+      "points": [
+        [
+          604,
+          320
+        ],
+        [
+          604,
+          75
+        ],
+        [
+          1306,
+          75
+        ]
+      ],
+      "label": "下单预占库存",
+      "labelAt": [
+        955,
+        52
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "blue"
+    },
+    {
+      "from": "order",
+      "to": "stock",
+      "points": [
+        [
+          676,
+          320
+        ],
+        [
+          676,
+          135
+        ],
+        [
+          1306,
+          135
+        ]
+      ],
+      "label": "取消时释放预占",
+      "labelAt": [
+        991,
+        166
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "rust"
+    },
+    {
+      "from": "ship",
+      "to": "stock",
+      "points": [
+        [
+          1380,
+          320
+        ],
+        [
+          1380,
+          165
+        ]
+      ],
+      "label": "出库扣减",
+      "labelAt": [
+        1316,
+        240
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "sage"
+    },
+    {
+      "from": "ship",
+      "to": "stock",
+      "points": [
+        [
+          1492,
+          320
+        ],
+        [
+          1492,
+          165
+        ]
+      ],
+      "label": "退货回补",
+      "labelAt": [
+        1550,
+        240
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "sage"
+    },
+    {
+      "from": "order",
+      "to": "pay",
+      "points": [
+        [
+          474,
+          350
+        ],
+        [
+          306,
+          350
+        ]
+      ],
+      "label": "发起支付",
+      "labelAt": [
+        390,
+        327
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "blue"
+    },
+    {
+      "from": "pay",
+      "to": "order",
+      "points": [
+        [
+          306,
+          410
+        ],
+        [
+          474,
+          410
+        ]
+      ],
+      "label": "通知支付结果",
+      "labelAt": [
+        390,
+        437
+      ],
+      "style": "async",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "order",
+      "to": "cmd",
+      "points": [
+        [
+          734,
+          380
+        ],
+        [
+          890,
+          380
+        ]
+      ],
+      "label": "付款后投递",
+      "labelAt": [
+        812,
+        356
+      ],
+      "style": "async",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "cmd",
+      "to": "ship",
+      "points": [
+        [
+          1150,
+          380
+        ],
+        [
+          1306,
+          380
+        ]
+      ],
+      "label": "消费出库指令",
+      "labelAt": [
+        1228,
+        356
+      ],
+      "style": "async",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "after",
+      "to": "pay",
+      "points": [
+        [
+          123,
+          600
+        ],
+        [
+          123,
+          440
+        ]
+      ],
+      "label": "申请退款",
+      "labelAt": [
+        65,
+        521
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "blue"
+    },
+    {
+      "from": "pay",
+      "to": "after",
+      "points": [
+        [
+          230,
+          440
+        ],
+        [
+          230,
+          600
+        ]
+      ],
+      "label": "通知退款结果",
+      "labelAt": [
+        311,
+        521
+      ],
+      "style": "async",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "after",
+      "to": "order",
+      "points": [
+        [
+          306,
+          628
+        ],
+        [
+          540,
+          628
+        ],
+        [
+          540,
+          440
+        ]
+      ],
+      "label": "核对可退金额",
+      "labelAt": [
+        423,
+        604
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "blue"
+    },
+    {
+      "from": "ship",
+      "to": "evt",
+      "points": [
+        [
+          1380,
+          440
+        ],
+        [
+          1380,
+          660
+        ],
+        [
+          1150,
+          660
+        ]
+      ],
+      "label": "发布履约事件",
+      "labelAt": [
+        1265,
+        635
+      ],
+      "style": "async",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "evt",
+      "to": "order",
+      "points": [
+        [
+          1020,
+          600
+        ],
+        [
+          1020,
+          520
+        ],
+        [
+          668,
+          520
+        ],
+        [
+          668,
+          440
+        ]
+      ],
+      "label": "发货结果",
+      "labelAt": [
+        844,
+        495
+      ],
+      "style": "async",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "evt",
+      "to": "after",
+      "points": [
+        [
+          890,
+          660
+        ],
+        [
+          306,
+          660
+        ]
+      ],
+      "label": "退货验收结果",
+      "labelAt": [
+        598,
+        686
+      ],
+      "style": "async",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "after",
+      "to": "ship",
+      "points": [
+        [
+          176,
+          720
+        ],
+        [
+          176,
+          795
+        ],
+        [
+          1492,
+          795
+        ],
+        [
+          1492,
+          440
+        ]
+      ],
+      "label": "创建退货单",
+      "labelAt": [
+        834,
+        770
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "blue"
+    }
+  ],
+  "visual": {
+    "minWidth": 1612,
+    "minHeight": 850,
+    "titleSize": 29.0,
+    "noteSize": 20.0,
+    "edgeSize": 21.0,
+    "lineWidth": 2.6,
+    "borderWidth": 2.0,
+    "nodeColors": {
+      "blue": [
+        "#EAF2FF",
+        "#759CD0",
+        "#204F88"
+      ],
+      "sage": [
+        "#E5F6F0",
+        "#60A794",
+        "#125F53"
+      ],
+      "sand": [
+        "#FFF3E7",
+        "#DDA477",
+        "#874619"
+      ],
+      "indigo": [
+        "#E9F5FA",
+        "#6DACC6",
+        "#185875"
+      ],
+      "plum": [
+        "#F3EFFB",
+        "#AB94CF",
+        "#5B3B86"
+      ]
+    },
+    "componentSize": 25,
+    "emphasis": "#194875",
+    "noteColor": "#163753"
+  }
+}

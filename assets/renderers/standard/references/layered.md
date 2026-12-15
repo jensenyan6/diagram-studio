@@ -54,7 +54,7 @@
 
 **不写步骤编号、不画步骤流**。带箭头情态下层间才画流向箭头，标签写技术方式（`HTTP / REST · 外部系统对接`），不写业务动作名；静态组成图不画任何层间箭头。分层图回答"由什么组成"，流程图回答"先做什么"——混在一起两边都不清楚。
 
-`assets/templates/layered-architecture.mmd` 就是可直接复制的骨架；生成器默认浅底填色，
+`assets/templates/sources/layered-architecture.mmd` 就是可直接复制的骨架；生成器默认浅底填色，
 spec 写 `"fills": false` 才切线稿版。不再单独维护示例 PNG——简单分层图由骨架 + 生成器覆盖。
 旧项目里的 `.mmd` 重新跑一次 `mk_layered.py`，就会按当前默认的浅底样式重生成，并清掉未使用的 `classDef`。
 
@@ -142,7 +142,7 @@ python3 scripts/render.py spec.mmd --check
      ✓ 无孤立节点
 ```
 
-上例就是 [assets/templates/layered-architecture.mmd](../../../templates/layered-architecture.mmd) 渲染出来的实际数字；骨架本身可直接复制，或用 `mk_layered.py` 从 spec 生成同结构源码：
+上例就是 [assets/templates/sources/layered-architecture.mmd](../../../templates/sources/layered-architecture.mmd) 渲染出来的实际数字；骨架本身可直接复制，或用 `mk_layered.py` 从 spec 生成同结构源码：
 
 ```bash
 python3 scripts/mk_layered.py spec.json -o /tmp/ex.mmd

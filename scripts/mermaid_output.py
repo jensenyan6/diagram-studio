@@ -13,7 +13,67 @@ def plain_label(value):
     return html.escape(str(value), quote=True).replace("|", "&#124;").replace("\n", "<br/>")
 
 
+# Use the same named roles for native diagrams. Colours are selected only
+# from this palette, never interpolated from user-supplied CSS.
+TONES = {
+    "blue": ("#ECF4FF", "#7DA4D2", "#285580"),
+    "plum": ("#F3EFFB", "#AB94CF", "#74519B"),
+    "sage": ("#E6F6F0", "#6AAF9E", "#136B5C"),
+    "sand": ("#FFF5DF", "#D7A661", "#915819"),
+    "rust": ("#FFF0EA", "#D68068", "#AC4832"),
+    "gray": ("#EDF2F7", "#8799AD", "#364E67"),
+    "indigo": ("#EDF0FC", "#8998C4", "#414F86"),
+}
+
+
+# Shared deployment colours for native, sketch and Mermaid output.
+DEPLOY_NODES = {
+    "blue": ("#EAF3FF", "#729ED5", "#14549E"),
+    "sage": ("#E9F7F2", "#64A990", "#076B60"),
+    "gray": ("#F6F9FC", "#829EB8", "#183C64"),
+}
+DEPLOY_LINES = {"gray": "#425F7E", "blue": "#14549E", "sage": "#076B60", "plum": "#654798"}
+
+
+def deployment_colors(item):
+    tone = item.get("tone")
+    if item.get("style") == "boundary":
+        if tone == "blue":
+            if item.get("filled") is False:
+                return "#FFFFFF", "#7697BE", "#183C64"
+            return "#F0F6FF", "#6D96C5", "#14549E"
+        if tone == "gray":
+            return "#F6F9FC", "#7794AF", "#183C64"
+    if item.get("style") == "panel":
+        return {"blue": ("#EAF3FF", "#C5DAF2", "#14549E"),
+                "sage": ("#E9F7F2", "#BBDECF", "#076B60")}.get(tone)
+    if "style" in item or tone not in DEPLOY_NODES:
+        return None
+    fill, stroke, ink = DEPLOY_NODES[tone]
+    if item.get("strong"):
+        emphasis = "#205799" if tone == "blue" else ink
+        return emphasis, emphasis, "#FFFFFF"
+    return fill if item.get("filled") else "#FFFFFF", stroke, ink
+
+
+def node_style(node, cobalt=False, deploy=False):
+    kind = node.get("kind")
+    tone = node.get("tone") or {"mw":"plum", "ok":"sage", "err":"rust", "dec":"sand"}.get(kind,"blue")
+    fill, stroke, ink = TONES.get(tone, TONES["blue"])
+    if cobalt and tone == "blue":
+        ink = "#2053BE"
+    if node.get("strong") or node.get("shape") in ("start", "end"):
+        fill, stroke, ink = ink, ink, "#FFFFFF"
+    elif node.get("filled") is False:
+        fill = "#FFFFFF"
+    if deploy:
+        fill, stroke, ink = deployment_colors(node) or (fill, stroke, ink)
+    return f"fill:{fill},stroke:{stroke},color:{ink}"
+
+
 def graph(data):
+    from logical_layout import arrange
+    data = arrange(data)
     nodes = data["nodes"]
     if not nodes:
         raise ValueError("Mermaid 图至少需要一个节点")
@@ -39,6 +99,14 @@ def graph(data):
     edges = data.get("edges", [])
     if any(edge["from"] not in ids or edge["to"] not in ids for edge in edges):
         raise ValueError("Mermaid 转换要求连线引用真实节点")
+    from semantics import check_graph, choice, SHAPES
+    if data["type"] in {"architecture-view", "flow-view"}:
+        for node in nodes:
+            choice(f"{node['id']}.shape", node.get("shape", "box"), SHAPES, "判断请用 decision")
+    check_graph(data)
+    if data.get("view") == "use-case" and any(e.get("style") in ("include","extend","generalization") for e in edges):
+        from draw import validate
+        validate(data)
     if data["type"] == "flow-view":
         from draw import validate_flow
         decisions = {node["id"]: [] for node in nodes if node.get("shape") == "decision"}
@@ -54,7 +122,8 @@ def graph(data):
 
     def owner(obj):
         if data["type"] == "swimlane":
-            return obj.get("lane")
+            lane = obj.get("lane")
+            return next((g["id"] for g in groups if lane in (g["id"], g["label"])), lane)
         if not all(key in obj for key in ("x", "y", "w", "h")):
             return None
         candidates = [g for g in groups if g is not obj and g.get("label") and contains(g, obj)
@@ -94,14 +163,24 @@ def graph(data):
         lines.append(f"%% diagram-studio: {template}")
     lines.append("flowchart " + ("TB" if view in {"swimlane", "release-swimlane", "tech"} else "LR"))
     lines.extend(render_group(None, "    "))
+    if view == "deploy":
+        for i, group in enumerate(groups, 1):
+            if group.get("label") and items[group["id"]] and deployment_colors(group):
+                lines.append(f"    style G{i} {node_style(group, deploy=True)}")
+    for node in nodes:
+        lines.append(f'    style {ids[node["id"]]} {node_style(node, data.get("accent") == "cobalt", view == "deploy")}')
     for index, edge in enumerate(edges):
         style = edge.get("style", "normal")
-        dashed = style in ("async", "return") or edge.get("dashed")
+        dashed = style in ("async", "return", "include", "extend") or edge.get("dashed")
         arrow = "---" if style == "association" else "-.->" if dashed else "-->"
         label = f'|"{plain_label(edge["label"])}"|' if edge.get("label") else ""
+        if style == "generalization" and not label:
+            label = '|"泛化"|'
         lines.append(f'    {ids[edge["from"]]} {arrow}{label} {ids[edge["to"]]}')
-        if style in ("negative", "return"):
-            lines.append(f"    linkStyle {index} stroke:#9a4e44,stroke-width:2px")
+        tone = edge.get("tone") or {"negative":"rust", "return":"rust", "async":"plum"}.get(style)
+        if tone in TONES:
+            ink = DEPLOY_LINES.get(tone, TONES[tone][2]) if view == "deploy" else TONES[tone][2]
+            lines.append(f"    linkStyle {index} stroke:{ink},stroke-width:2px")
     return "\n".join(lines) + "\n"
 
 
@@ -117,12 +196,17 @@ def state_graph(data):
     if any(edge["from"] not in by_id or edge["to"] not in by_id for edge in edges):
         raise ValueError("Mermaid 转换要求连线引用真实节点")
     validate_flow(data, set(by_id), edges, {}, require_endpoints=True)
+    from semantics import check_graph
+    check_graph(data)
     lines = ["stateDiagram-v2"]
     for node in nodes:
         if node.get("shape") in ("initial", "final"):
             continue
         title = plain_label(node.get("label") or node["id"])
         lines.append(f'    state "{title}" as {node["id"]}')
+        role = f"tone{len(lines)}"
+        lines.append(f'    classDef {role} {node_style(node)}')
+        lines.append(f'    class {node["id"]} {role}')
     for edge in edges:
         src = "[*]" if by_id[edge["from"]].get("shape") in ("initial", "final") else edge["from"]
         dst = "[*]" if by_id[edge["to"]].get("shape") in ("initial", "final") else edge["to"]
@@ -205,6 +289,18 @@ def mermaid_kind(body):
     if declaration is not None:
         if kind != "flow" or declaration not in FLOWCHART_KINDS:
             raise ValueError(f"图种与要求不符：Mermaid 声明 {declaration} 与语法 {kind} 不一致")
+        syntax = re.sub(r'(?m)%%[^\n]*|"[^"\n]*"', '', body)
+        groups = len(re.findall(r"(?m)(?:^|;)\s*subgraph\s+", syntax))
+        if declaration in {"business-interaction", "service-interaction"}:
+            if not re.search(r"(?:-->|==>|-\.->|--[^;\n]+-->)", syntax):
+                raise ValueError("交互图声明需要实际有向消息")
+            relations = re.sub(r'(?m)^\s*%%.*$|"[^"\n]+"', 'X', body)
+            if not re.search(r'(?:-->|==>|-\.->)\s*\|[^|\n]*\S[^|\n]*\||(?:--|==|-\.)\s*[^>\s=-][^\n;]*?(?:-->|==>|\.->)', relations):
+                raise ValueError("交互图需要为有向消息补充实际交接内容")
+        if declaration in {"swimlane", "release-swimlane"} and groups < 2:
+            raise ValueError("泳道图至少需要两条 subgraph 责任泳道")
+        if declaration in ARCHITECTURE_KINDS and not groups and not re.search(r"\w\s*[\[({]", syntax):
+            raise ValueError("架构图声明缺少结构，请用 subgraph 表达归属或显式定义模块")
         return declaration
     return kind
 
@@ -225,7 +321,13 @@ def check_source_kind(source, only, expected, body=None):
             }.get(kind, kind)
             require_kind(expected, actual)
             return
-    require_kind(expected, mermaid_kind(body if body is not None else convert(source, only)))
+    content = body if body is not None else convert(source, only)
+    actual = mermaid_kind(content)
+    require_kind(expected, actual)
+    if expected in {"gantt-week", "gantt-date"}:
+        unit = "week" if expected == "gantt-week" else "day"
+        if not re.search(rf"(?m)^[ \t]*tickInterval\s+1{unit}s?\s*$", content):
+            raise ValueError(f"期望 {expected}，请明确设置 tickInterval 1{unit}")
 
 
 def publish(source, out, only=None, *, expected_kind=None, preview=None):
@@ -241,6 +343,7 @@ def publish(source, out, only=None, *, expected_kind=None, preview=None):
         if preview.suffix.lower() != ".svg" or preview in (source.resolve(), out.resolve()):
             raise ValueError("Mermaid 预览须使用独立的 .svg 路径")
     result = sys.stdin.read().strip() + "\n" if stdin else convert(source, only)
+    mermaid_kind(result)
     check_source_kind(source, only, expected_kind, result)
     if expected_kind == "entity-relationship" or re.search(r"^\s*erDiagram\s*$", result, re.M):
         from entity_relationship import check_er

@@ -4,7 +4,7 @@ import unicodedata
 
 MERMAID_ALIASES = ("美人鱼图", "默梅德", "马瑞", "马么瑞", "马咩瑞")
 MERMAID = r"(?<![a-z])mermaid(?![a-z])|" + "|".join(map(re.escape, MERMAID_ALIASES))
-MONOCHROME = r"不(?:要)?(?:配色|上色|着色|填色)|无配色|黑白(?:线稿)?|灰度(?:线稿|风格|配色|图像|图)|(?:用|使用|输出)灰度(?=\s*(?:[，,。；;]|$))|单色线稿"
+MONOCHROME = r"不(?:要|需要)?(?:配色|上色|着色|填色)|无配色|黑白(?:线稿)?|灰度(?:线稿|风格|配色|图像|图)|(?:用|使用|输出)灰度(?=\s*(?:[，,。；;]|$))|单色线稿"
 HAND = r"手绘|白板(?:风|图)?|草图(?:风|版|式)?"
 PNG = r"(?<![a-z])png(?![a-z])"
 MERMAID_TO_IMAGE = (
@@ -13,7 +13,7 @@ MERMAID_TO_IMAGE = (
 )
 STANDARD = r"标准(?:线稿|版|的?图|(?=(?:功能|业务|应用|技术|数据|部署)?(?:架构|流程|泳道|时序)))"
 NEGATED = re.compile(
-    r"(?:不要|不使用|不用|不需要|无需|不是|不画|不出|别|拒绝|取消|禁止)"
+    r"(?:不要|不使用|不用|不需要|无需|不是|不画|不出|(?<!分)别|拒绝|取消|禁止)"
     r"(?:\s*(?:绘制|画|生成|输出|使用|用|采用|转成|做成|出|任何|成|的|为))*[\s「『“‘`]*$"
 )
 CLAUSE = re.compile(r"[，,。；;！？\n]+")
@@ -21,9 +21,19 @@ REQUESTS = re.compile(r"[，,。；;！？\n]+|以及|另外|(?:另|再)(?=(?:�
 REFERENCE = re.compile(r"(?:现有|已有|原有|旧的|原来的|已经有|参考|保留|沿用)")
 KEEP = re.compile(r"保留|沿用|保持|不动|不改|参考")
 SHARED = re.compile(r"都(?:要|用|画|出)?|一律|统一|全部|均(?:用|以)?")
-GANTT = r"甘特(?:图)?|\bgantt\b"
-GANTT_DATE = r"按(?:日(?:期|历)?|天)|日粒度|日版|日期版"
-GANTT_WEEK = r"按周|周粒度|周版"
+GANTT = r"甘特(?:图)?|(?<![a-z])gantt(?: chart)?(?![a-z])"
+GANTT_DATE = r"按(?:日(?:期|历)?|天)|日粒度|日版|日期版|(?<=按周)[和与、/]日期|daily"
+GANTT_WEEK = r"按周|周粒度|周版|weekly"
+ENGLISH = {
+    "sequence": "sequence diagram", "state-machine": "state machine(?: diagram)?|state diagram",
+    "flow-layout": "flowchart|flow chart", "swimlane": "swimlane(?: diagram)?",
+    "system-context": "system context diagram", "architecture-deploy": "deployment diagram",
+    "architecture-business": "business architecture", "architecture-functional": "functional architecture",
+    "architecture-application": "application architecture", "architecture-tech": "technical architecture",
+    "architecture-data": "data architecture", "use-case": "use case diagram",
+    "service-interaction": "(?:system|service) interaction diagram", "business-interaction": "business interaction diagram",
+    "functional-tree": "functional tree", "change-impact": "change impact diagram",
+}
 TYPES = (
     ("story-map", r"用户故事地图|故事地图|story\s*map"),
     ("incident-timeline", r"(?:故障|事故|事件|复盘)(?:事件)?(?:时间线|时间轴)|incident[ -]*timeline"),
@@ -49,10 +59,13 @@ TYPES = (
     ("architecture-deploy", r"(?:运行时)?部署(?:架构|拓扑|图)(?:图)?|运行时拓扑图"),
     ("swimlane", r"泳道(?:图)?|跨角色(?:流程|交接)"),
     ("sequence", r"时序(?:图)?|顺序图|调用时序"),
-    ("state-machine", r"状态机(?:图)?|状态转换图"),
+    ("state-machine", r"状态机(?:图)?|状态转换图|状态图"),
     ("flow-layout", r"(?:数据一致性[与和]|一致性[与和]?|退款|数据)?补偿图|方案(?:选型|适用边界)决策树"),
     ("flow-sequence", r"(?:顺序|线性|单线)流程(?:图)?"),
 )
+
+TYPES = tuple((key, pattern + (rf"|(?<![a-z])(?:{ENGLISH[key]})(?![a-z])" if key in ENGLISH else ""))
+              for key, pattern in TYPES)
 
 # Remove only the named reference; a request to draw another diagram can follow
 # in the same clause. Keep unqualified names and explicit redraws routable.
@@ -66,6 +79,26 @@ STYLE_REFERENCE = re.compile(
     + REFERENCE_TYPE + r"(?:的)?(?:配色|色调|样式|风格|布局|颜色)",
     re.I,
 )
+
+
+# Match full names before stripping modifiers so no generic suffix survives.
+NON_TARGET = re.compile(
+    r"(?:不要|不用|无需|不需要|(?<!分)别|不要再|不|禁止)\s*(?:绘制|生成|画|出|做|使用)?\s*" + REFERENCE_TYPE
+    + r"(?:\s*(?:和|与|、|以及)\s*" + REFERENCE_TYPE + r")*"
+    + "|" + REFERENCE_TYPE + r"\s*(?:仅供参考|只供参考|不用画|不需要(?=\s*[,。;!?]|\s*$)|(?:不(?:要|用|必|需要)?|别|无需)(?:再)?(?:改动|修改|改|动|调整)(?!为|成)|保持不变)"
+    + "|" + REFERENCE_TYPE + r"\s*(?:改成|改为|换成|改画成|转换成|转换为|转成|转为|画成)\s*"
+    + r"(?=(?:(?:一张|一个|手绘|标准|mermaid|png)\s*)*" + REFERENCE_TYPE + ")"
+)
+NO_DRAW = re.compile(r"不画图|(?:不要|不用|无需|不需要|暂不|先别|(?<!分)别)(?:再)?(?:绘图|画图|出图|配图)|仅讨论|只讨论|只用文字|只要文字")
+
+
+def target_text(request):
+    text = STYLE_REFERENCE.sub("", unicodedata.normalize("NFKC", request).casefold())
+    text = NAMED_REFERENCE.sub("", text)
+    text = re.sub(r"(" + REFERENCE_TYPE + r")\s*(?:替换|取代)(?:原来的?|原有的?|之前的?|已有的?|旧的?)?\s*" + REFERENCE_TYPE, r"\1", text)
+    text = NON_TARGET.sub("", text)
+    text = re.sub(r"业务流程(?=[和与、](?:一张)?" + REFERENCE_TYPE + ")", "业务流程图", text)
+    return text
 
 
 def requested(text, pattern, *, ignore_references=False):
@@ -85,6 +118,31 @@ def requested(text, pattern, *, ignore_references=False):
 # Paired cues describe the relationship the reader wants to see. Ambiguous
 # requests stay open for the skill to interpret with the conversation.
 SCENE_CUES = (
+    ("business-interaction", r"部门|岗位|供应商|商家", r"协作关系|交接哪些单据|交换哪些单据|业务往来"),
+    ("service-interaction", r"服务|系统", r"发布.*订阅|生产者.*消费者|同步调用.*异步"),
+    ("release-swimlane", r"灰度|发布", r"谁.*回滚|回滚.*谁|谁.*放行.*谁.*验收"),
+    ("functional-tree", r"模块|菜单", r"功能点.*树|逐级拆到功能点"),
+    ("mind-map", r"中心主题|中心词", r"左右展开|发散.*分支"),
+    ("use-case", r"参与者|角色", r"能做哪些操作|各自能做什么"),
+    ("system-context", r"系统|平台", r"边界在哪里|外部参与者|边界内外"),
+    ("architecture-business", r"业务域", r"业务能力|能力归属"),
+    ("architecture-functional", r"功能", r"子功能|功能层次"),
+    ("service-interaction", r"系统之间|系统间|跨系统", r"怎样调用|交换数据|谁调用谁"),
+    ("sequence", r"参与者|调用方", r"先后顺序|调用顺序"),
+    ("swimlane", r"角色|部门", r"各自负责|分别承担|责任交接"),
+    ("state-machine", r"状态", r"流转|什么条件下.*变化|触发.*迁移"),
+    ("entity-relationship", r"数据表|实体之间", r"基数|实体关系|主外键"),
+    ("architecture-data", r"数据模型|字段归属", r"升级前后|迁移前后"),
+    ("architecture-deploy", r"部署|实例", r"故障后.*接管|故障切换"),
+    ("flow-layout", r"驳回|退回|退补", r"重新提交|再次提交|再提交|补齐后重提"),
+    ("flow-layout", r"不一致|未知结果", r"补偿|查证.*重试"),
+    ("architecture-tech", r"技术方案|备选方案", r"哪些场景适合|适用范围"),
+    ("wbs", r"项目|工作包", r"交付哪些工作成果|按交付物分解"),
+    ("gantt-week", r"项目|工作包", r"何时开始.*何时完成|开始日期.*结束日期"),
+    ("dependency-network", r"任务", r"依赖其他任务|依赖哪些任务"),
+    ("incident-timeline", r"故障", r"发现.*处置.*恢复"),
+    ("research-roadmap", r"技术调研|技术预研", r"验证哪些假设|验证哪些猜想"),
+
     ("incident-timeline", r"复盘|事故回顾|事后还原", r"时间点|先后经过|几点|\d{1,2}:\d{2}"),
     ("migration-cutover", r"切流|切换主写|双写|镜像核对", r"关停旧|关闭旧|下线旧|旧(?:库|服务|入口|通道)下线"),
     ("sequence", r"请求|消息|服务调用", r"调用先后|调用顺序|先发给谁|谁先请求|谁先响应"),
@@ -120,9 +178,9 @@ def templates_for(text, infer=False):
     if not set(templates) & {"flow-sequence", "flow-layout", "swimlane", "release-swimlane"} and requested(text, r"流程图"):
         templates.append("flow-layout")
     if infer and not templates:
-        matches = [name for name, subject, relation in SCENE_CUES
+        matches = list(dict.fromkeys(name for name, subject, relation in SCENE_CUES
                    if requested(text, subject) and requested(text, relation)
-                   and not re.search(dict(TYPES)[name], text, re.I)]
+                   and not re.search(dict(TYPES).get(name, GANTT), text, re.I)))
         # Actual clocked incident events also identify a timeline without a chart name.
         if ("incident-timeline" not in matches and requested(text, r"昨晚|昨天|今早|刚才|事发时")
                 and not re.search(dict(TYPES)["incident-timeline"], text, re.I)
@@ -158,7 +216,18 @@ def output_for(text, style=None, output_format=None):
     return "png", style or next(iter(styles), "standard")
 
 
+VARIANTS = {
+    "service-interaction-complex": "service-interaction",
+    "business-interaction-hub": "business-interaction",
+    "business-interaction-returns": "business-interaction",
+    "business-interaction-settlement": "business-interaction",
+    "business-interaction-fulfillment": "business-interaction",
+    "incident-timeline-order": "incident-timeline",
+}
+
+
 def template_kind(template, request=""):
+    template = VARIANTS.get(template, template)
     if template == "architecture-application" and request and not requested(request, dict(TYPES)[template]):
         return "architecture"
     if template.startswith("architecture-"):
@@ -171,7 +240,7 @@ def template_kind(template, request=""):
 def is_multiple_request(request, plan):
     if "diagrams" in plan or len(plan["templates"]) > 1:
         return True
-    text = STYLE_REFERENCE.sub("", unicodedata.normalize("NFKC", request).casefold())
+    text = target_text(request)
     count = r"(?:[2-9]|[1-9]\d+|[两二三四五六七八九十多]+)"
     drawing = r"[张幅]\s*[^，,。；;！!？?\n和与]{0,16}?图(?!片|像)"
     if requested(text, count + r"\s*" + drawing, ignore_references=True):
@@ -184,8 +253,37 @@ def is_multiple_request(request, plan):
                for match in re.finditer(another, text))
 
 
-def resolve(request="", style=None, output_format=None, *, monochrome=False):
-    text = STYLE_REFERENCE.sub("", unicodedata.normalize("NFKC", request).casefold())
+def resolve(request="", style=None, output_format=None, *, monochrome=False, border=None):
+    plan = _resolve(request, style, output_format, monochrome=monochrome)
+    names = plan["templates"]
+    overrides = {}
+    if border is None:
+        for part in REQUESTS.split(target_text(request)):
+            if re.search(r"(?:不要|不加|无|取消|移除|去掉|不需要|去除).{0,6}(?:外框|边框)|without (?:a )?border", part, re.I):
+                enabled = False
+            elif re.search(r"(?:有|带|加|显示|保留|需要|绘制|使用)上?(?:个|一圈|一个)?(?:图片|画布|整图|最外层|装饰性?)*(?:外框|边框)|with (?:a )?border", part, re.I):
+                enabled = True
+            else:
+                continue
+            targets = set(templates_for(part)).intersection(names) if len(names)>1 else set()
+            if targets and not SHARED.search(part):
+                overrides.update(dict.fromkeys(targets, enabled))
+            else:
+                border = enabled
+    if overrides and not plan.get("diagrams") and len({overrides.get(n, bool(border)) for n in names})>1:
+        base = {k:v for k,v in plan.items() if k!="templates"}
+        plan = {"templates":names, "format":None, "style":None,
+                "diagrams":[dict(base, template=n) for n in names]}
+    for item in plan.get("diagrams") or [plan]:
+        if item.get("format") == "png" and overrides.get(item.get("template") or next(iter(names), None), border):
+            item["border"] = True
+    return plan
+
+
+def _resolve(request="", style=None, output_format=None, *, monochrome=False):
+    text = target_text(request)
+    if NO_DRAW.search(text) or (not text.strip(" 请,。;!?") and NON_TARGET.search(request.casefold())):
+        return {"format": None, "style": None, "templates": [], "skip": True}
     service_terms = r"(?<![a-z0-9])(?:mq|api|rabbitmq|kafka)(?![a-z0-9])|接口|回调|消息队列|消息总线|中间件|网关|服务调用"
     technical_interaction = requested(text, service_terms, ignore_references=True)
     parts = [(part, templates_for(part)) for part in REQUESTS.split(text) if part.strip()]
@@ -211,6 +309,8 @@ def resolve(request="", style=None, output_format=None, *, monochrome=False):
     if len(diagram_parts) <= 1:
         fmt, skin = output_for(text, style, output_format)
         names = diagram_parts[0][1] if diagram_parts else templates_for(text, infer=True)
+        if not diagram_parts:
+            names = [name for name in names if not (name in dict(TYPES) and re.search(dict(TYPES)[name], request, re.I))]
         if (set(names) == {"entity-relationship", "architecture-data"}
                 and requested(text, r"(?:用|以|按)\s*(?:er\s*图|实体关系图)\s*(?:来|绘制|画|表示|展示)*\s*(?:数据模型|权限模型)演进图")
                 and not requested(text, r"数据架构图")):

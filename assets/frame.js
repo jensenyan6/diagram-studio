@@ -124,16 +124,18 @@ function protectSequenceText(svg, paper, notePaper) {
   }
 }
 
-const diagramFrame = {inset:24, outside:18, radius:12, stroke:"#78899a"};
+// A viewport decoration is independent of domain boundaries and lane grids.
+const showBorder = (document.currentScript?.dataset.border ?? document.body?.dataset.border) === "true";
+const diagramFrame = {inset:24, outside:showBorder?18:0, radius:12, stroke:"#78899a"};
 
-function fitDiagramFrame(svg, content, paper, lineArt = false) {
+function fitDiagramFrame(svg, content, paper, lineArt = false, visual = {}) {
   const ns = "http://www.w3.org/2000/svg";
   const {inset,outside,radius,stroke} = diagramFrame;
   const bounds = content.getBBox();
   const width = bounds.width + 2 * (inset + outside);
   const height = bounds.height + 2 * (inset + outside);
-  const viewportW = Math.ceil(width);
-  const viewportH = Math.ceil(height);
+  const viewportW = Math.ceil(Math.max(width,(visual.minWidth||0)+2*outside));
+  const viewportH = Math.ceil(Math.max(height,(visual.minHeight||0)+2*outside));
   const left = outside + (viewportW - width) / 2;
   const top = outside + (viewportH - height) / 2;
   const box = (attrs) => {
@@ -145,7 +147,7 @@ function fitDiagramFrame(svg, content, paper, lineArt = false) {
   box({ x: 0, y: 0, width: viewportW, height: viewportH, fill: paper });
   const frame = box({
     x: left, y: top, width: bounds.width + 2 * inset, height: bounds.height + 2 * inset,
-    rx: radius, fill: "none", stroke: lineArt ? "#424242" : stroke, "stroke-width": 1.5,
+    rx: radius, fill: "none", stroke: !showBorder ? "none" : lineArt ? "#424242" : stroke, "stroke-width": 1.5,
   });
   svg.setAttribute("width", viewportW);
   svg.setAttribute("height", viewportH);
@@ -216,7 +218,7 @@ function fitLegacyFrame(container) {
   const fullH=Math.ceil(height+2*(inset+outside));
   const ringX=(fullW-width)/2-inset, ringY=(fullH-height)/2-inset;
   const old=container.getBoundingClientRect();
-  const paper=legacyLineArt?"#fff":getComputedStyle(container).backgroundColor;
+  const paper="#fff";
   if (legacyLineArt) paintLegacyLineArt(container);
   const outline=document.createElement("div");
   Object.assign(outline.style,{
@@ -224,7 +226,7 @@ function fitLegacyFrame(container) {
     boxSizing:"border-box", width:`${width+inset*2}px`, height:`${height+inset*2}px`,
     border:`1.5px solid ${legacyLineArt?"#424242":stroke}`, borderRadius:`${radius}px`, background:paper,
   });
-  container.before(outline);
+  if (showBorder) container.before(outline);
   Object.assign(container.style,{
     position:"absolute", left:`${old.left+ringX+inset-left}px`, top:`${old.top+ringY+inset-top}px`,
     boxSizing:"border-box", margin:"0", width:`${old.width}px`, height:`${old.height}px`,

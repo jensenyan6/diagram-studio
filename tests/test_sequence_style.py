@@ -62,7 +62,7 @@ new MutationObserver(() => {
         return parser.tags
 
     def test_png_renderer_aligns_arrow_tips_and_protects_labels(self):
-        source = (ROOT / "assets/templates/sequence.mmd").read_text(encoding="utf-8")
+        source = (ROOT / "assets/templates/sources/sequence.mmd").read_text(encoding="utf-8")
         tags = self.sequence_tags(source)
         lines = {attrs.get("id"): attrs for tag, attrs in tags if tag == "line" and "id" in attrs}
         lifeline = lines["actor0"]

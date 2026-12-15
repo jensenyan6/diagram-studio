@@ -16,7 +16,7 @@ from route import default_png, default_source, scaffold
 
 
 def template(name):
-    return json.loads((ROOT / "assets/templates" / (name + ".json")).read_text(encoding="utf-8"))
+    return json.loads((ROOT / "assets/templates/sources" / (name + ".json")).read_text(encoding="utf-8"))
 
 
 class ProjectDiagramTests(unittest.TestCase):
@@ -53,7 +53,7 @@ class ProjectDiagramTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "前置工作包结束后"):
             calendar_spec(daily)
         with self.assertRaisesRegex(ValueError, "期望 gantt-date"):
-            check_source_kind(ROOT / "assets/templates/gantt-week.json", None, "gantt-date")
+            check_source_kind(ROOT / "assets/templates/sources/gantt-week.json", None, "gantt-date")
         self.assertEqual(mermaid_kind("gantt\n dateFormat YYYY-MM-DD"), "gantt")
 
     def test_wbs_leaf_requires_deliverable_and_tree_contract_checks_parent(self):

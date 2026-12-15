@@ -39,6 +39,8 @@ def tree_items(spec):
             raise ValueError(f"树节点 ID 重复：{key}")
         nodes[key] = node
         text_field(node, "label")
+        if not work and node.get("orientation", spec.get("orientation", "auto")) not in ("auto", "vertical", "horizontal"):
+            raise ValueError(f"{key}.orientation 需要 auto | vertical | horizontal")
         children = objects(node.get("children", []), "children")
         if parent:
             edges.append({"from": parent, "to": key})
@@ -97,13 +99,15 @@ def calendar_spec(spec):
             after = task.get("after", [])
             if not isinstance(after, list) or any(not isinstance(key, str) or key not in dates for key in after):
                 raise ValueError(f"{task['id']} 的前置工作包不存在或 after 无效")
+            if len(set(after)) != len(after):
+                raise ValueError(f"{task['id']} 重复声明前置任务")
             if any(dates[key][1] >= dates[task["id"]][0] for key in after):
                 raise ValueError(f"{task['id']} 须在前置工作包结束后开始")
     milestone_ids = set()
     for milestone in objects(calendar.get("milestones", []), "milestones"):
         key = text_field(milestone, "id")
         text_field(milestone, "label")
-        if key in milestone_ids:
+        if key in milestone_ids or key in dates:
             raise ValueError(f"甘特里程碑 ID 重复：{key}")
         milestone_ids.add(key)
         day = calendar_date(milestone.get("date"))

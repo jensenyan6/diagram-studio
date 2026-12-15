@@ -1,0 +1,216 @@
+{
+  "type": "architecture-view",
+  "view": "business-interaction",
+  "title": "售后协作",
+  "perspective": "business",
+  "groups": [
+    {
+      "id": "team0",
+      "label": "商家售后团队",
+      "x": 311,
+      "y": 28,
+      "w": 760,
+      "h": 392,
+      "style": "boundary",
+      "tone": "blue"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "customer",
+      "label": "客户",
+      "note": "",
+      "x": 47,
+      "y": 73,
+      "w": 76,
+      "h": 172,
+      "tone": "gray",
+      "shape": "actor",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "service",
+      "label": "客服",
+      "note": "审核退货申请",
+      "x": 373,
+      "y": 109,
+      "w": 220,
+      "h": 100,
+      "tone": "blue",
+      "shape": "box",
+      "strong": true,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "warehouse",
+      "label": "仓库",
+      "note": "核对商品与数量",
+      "x": 805,
+      "y": 109,
+      "w": 220,
+      "h": 100,
+      "tone": "sand",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "finance",
+      "label": "财务",
+      "note": "执行原路退款",
+      "x": 373,
+      "y": 295,
+      "w": 220,
+      "h": 100,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          123,
+          159
+        ],
+        [
+          373,
+          159
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "提交退货申请",
+      "labelAt": [
+        246,
+        144
+      ],
+      "from": "customer",
+      "to": "service",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          593,
+          135
+        ],
+        [
+          805,
+          135
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "通知验收退货",
+      "labelAt": [
+        699,
+        119
+      ],
+      "from": "service",
+      "to": "warehouse",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          805,
+          183
+        ],
+        [
+          593,
+          183
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "反馈验收结果",
+      "labelAt": [
+        699,
+        209
+      ],
+      "from": "warehouse",
+      "to": "service",
+      "tone": "plum"
+    },
+    {
+      "points": [
+        [
+          483,
+          209
+        ],
+        [
+          483,
+          295
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "验收通过后申请退款",
+      "labelAt": [
+        582,
+        257
+      ],
+      "from": "service",
+      "to": "finance",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          373,
+          345
+        ],
+        [
+          85,
+          345
+        ],
+        [
+          85,
+          245
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "原路退回款项",
+      "labelAt": [
+        228,
+        330
+      ],
+      "from": "finance",
+      "to": "customer",
+      "tone": "sage"
+    }
+  ],
+  "visual": {
+    "minWidth": 1100,
+    "minHeight": 448,
+    "titleSize": 21.0,
+    "noteSize": 16.0,
+    "edgeSize": 17.0,
+    "lineWidth": 2.2,
+    "borderWidth": 1.6,
+    "groupSize": 20.0,
+    "nodeColors": {
+      "sand": [
+        "#FFF5DF",
+        "#D7A661",
+        "#915819"
+      ],
+      "sage": [
+        "#E6F6F0",
+        "#6AAF9E",
+        "#136B5C"
+      ]
+    },
+    "noteColor": "#193854",
+    "panelColor": "#F9FBFE"
+  }
+}

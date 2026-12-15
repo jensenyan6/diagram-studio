@@ -1,0 +1,157 @@
+{
+  "type": "architecture-view",
+  "view": "use-case",
+  "perspective": "business",
+  "scope": "refund-scope",
+  "groups": [
+    {
+      "id": "refund-scope",
+      "label": "售后服务范围",
+      "x": 292,
+      "y": 26,
+      "w": 364,
+      "h": 380,
+      "tone": "blue",
+      "style": "boundary",
+      "strong": true,
+      "centered": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "customer",
+      "label": "客户",
+      "x": 28,
+      "y": 146,
+      "w": 164,
+      "h": 78,
+      "tone": "gray",
+      "note": "发起售后",
+      "filled": true
+    },
+    {
+      "id": "operator",
+      "label": "客服",
+      "x": 28,
+      "y": 298,
+      "w": 164,
+      "h": 78,
+      "tone": "gray",
+      "note": "审核申请",
+      "filled": true
+    },
+    {
+      "id": "submit",
+      "label": "提交退款申请",
+      "x": 342,
+      "y": 95,
+      "w": 264,
+      "h": 76,
+      "tone": "blue",
+      "shape": "ellipse",
+      "filled": true
+    },
+    {
+      "id": "track",
+      "label": "查询退款进度",
+      "x": 342,
+      "y": 197,
+      "w": 264,
+      "h": 76,
+      "tone": "blue",
+      "shape": "ellipse",
+      "filled": true
+    },
+    {
+      "id": "review",
+      "label": "审核退款申请",
+      "x": 342,
+      "y": 299,
+      "w": 264,
+      "h": 76,
+      "tone": "blue",
+      "shape": "ellipse",
+      "filled": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "customer",
+      "to": "submit",
+      "points": [
+        [
+          192,
+          170
+        ],
+        [
+          240,
+          170
+        ],
+        [
+          240,
+          133
+        ],
+        [
+          342,
+          133
+        ]
+      ],
+      "style": "association"
+    },
+    {
+      "from": "customer",
+      "to": "track",
+      "points": [
+        [
+          192,
+          200
+        ],
+        [
+          240,
+          200
+        ],
+        [
+          240,
+          235
+        ],
+        [
+          342,
+          235
+        ]
+      ],
+      "style": "association"
+    },
+    {
+      "from": "operator",
+      "to": "review",
+      "points": [
+        [
+          192,
+          337
+        ],
+        [
+          342,
+          337
+        ]
+      ],
+      "style": "association"
+    }
+  ],
+  "visual": {
+    "minWidth": 682,
+    "minHeight": 432,
+    "titleSize": 20.0,
+    "noteSize": 16.0,
+    "edgeSize": 17,
+    "lineWidth": 2,
+    "borderWidth": 1.6,
+    "groupSize": 21.0,
+    "nodeColors": {
+      "gray": [
+        "#F1F4F8",
+        "#91A6B9",
+        "#193753"
+      ]
+    }
+  }
+}

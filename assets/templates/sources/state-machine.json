@@ -1,0 +1,431 @@
+{
+  "type": "state-view",
+  "title": "订单状态机",
+  "perspective": "business",
+  "entrypoints": [
+    "start"
+  ],
+  "terminals": [
+    "end_ok",
+    "end_abort"
+  ],
+  "groups": [],
+  "nodes": [
+    {
+      "id": "start",
+      "x": 72,
+      "y": 49,
+      "w": 28,
+      "h": 32,
+      "label": "开始",
+      "note": "",
+      "tone": "gray",
+      "shape": "initial",
+      "keepPosition": true
+    },
+    {
+      "id": "unpaid",
+      "x": 140,
+      "y": 28,
+      "w": 186,
+      "h": 74,
+      "label": "待付款(1) UNPAID",
+      "note": "超时未付自动关闭",
+      "tone": "sand",
+      "shape": "box",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "to_ship",
+      "x": 396,
+      "y": 28,
+      "w": 186,
+      "h": 74,
+      "label": "待发货(2) TO_SHIP",
+      "note": "已支付待履约出库",
+      "tone": "blue",
+      "shape": "box",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "shipped",
+      "x": 652,
+      "y": 28,
+      "w": 186,
+      "h": 74,
+      "label": "待收货(3) SHIPPED",
+      "note": "物流干线配送中",
+      "tone": "blue",
+      "shape": "box",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "done",
+      "x": 908,
+      "y": 28,
+      "w": 186,
+      "h": 74,
+      "label": "已完成(4) DONE",
+      "note": "确认收货并结算",
+      "tone": "sage",
+      "shape": "box",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "end_ok",
+      "x": 1150,
+      "y": 49,
+      "w": 28,
+      "h": 32,
+      "label": "",
+      "note": "",
+      "tone": "gray",
+      "shape": "final",
+      "keepPosition": true
+    },
+    {
+      "id": "closed",
+      "x": 140,
+      "y": 203,
+      "w": 186,
+      "h": 74,
+      "label": "已关闭(5) CLOSED",
+      "note": "用户取消或超时关闭",
+      "tone": "gray",
+      "shape": "box",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "refunding",
+      "x": 652,
+      "y": 203,
+      "w": 186,
+      "h": 74,
+      "label": "退款中(6) REFUNDING",
+      "note": "售后审核与退款处理",
+      "tone": "plum",
+      "shape": "box",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "refunded",
+      "x": 652,
+      "y": 357,
+      "w": 186,
+      "h": 74,
+      "label": "已退款(7) REFUNDED",
+      "note": "原路退回资金",
+      "tone": "sage",
+      "shape": "box",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "end_abort",
+      "x": 219,
+      "y": 378,
+      "w": 28,
+      "h": 32,
+      "label": "",
+      "note": "",
+      "tone": "gray",
+      "shape": "final",
+      "keepPosition": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "unpaid",
+      "style": "normal",
+      "points": [
+        [
+          100,
+          65
+        ],
+        [
+          140,
+          65
+        ]
+      ],
+      "tone": "gray"
+    },
+    {
+      "from": "unpaid",
+      "to": "to_ship",
+      "style": "normal",
+      "points": [
+        [
+          326,
+          65
+        ],
+        [
+          396,
+          65
+        ]
+      ],
+      "label": "1. 支付",
+      "labelAt": [
+        361,
+        49
+      ],
+      "anchor": "middle",
+      "tone": "blue"
+    },
+    {
+      "from": "to_ship",
+      "to": "shipped",
+      "style": "normal",
+      "points": [
+        [
+          582,
+          65
+        ],
+        [
+          652,
+          65
+        ]
+      ],
+      "label": "2. 发货",
+      "labelAt": [
+        617,
+        49
+      ],
+      "anchor": "middle",
+      "tone": "blue"
+    },
+    {
+      "from": "shipped",
+      "to": "done",
+      "style": "normal",
+      "points": [
+        [
+          838,
+          65
+        ],
+        [
+          908,
+          65
+        ]
+      ],
+      "label": "3. 签收",
+      "labelAt": [
+        873,
+        49
+      ],
+      "anchor": "middle",
+      "tone": "sage"
+    },
+    {
+      "from": "done",
+      "to": "end_ok",
+      "style": "normal",
+      "points": [
+        [
+          1094,
+          65
+        ],
+        [
+          1150,
+          65
+        ]
+      ],
+      "tone": "sage"
+    },
+    {
+      "from": "unpaid",
+      "to": "closed",
+      "style": "negative",
+      "points": [
+        [
+          233,
+          102
+        ],
+        [
+          233,
+          203
+        ]
+      ],
+      "label": "1. 取消/超时",
+      "labelAt": [
+        245,
+        152
+      ],
+      "anchor": "start",
+      "tone": "gray"
+    },
+    {
+      "from": "closed",
+      "to": "end_abort",
+      "style": "normal",
+      "points": [
+        [
+          233,
+          277
+        ],
+        [
+          233,
+          378
+        ]
+      ],
+      "tone": "gray"
+    },
+    {
+      "from": "to_ship",
+      "to": "refunding",
+      "style": "negative",
+      "points": [
+        [
+          489,
+          102
+        ],
+        [
+          489,
+          240
+        ],
+        [
+          652,
+          240
+        ]
+      ],
+      "label": "4. 申请退款",
+      "labelAt": [
+        570,
+        223
+      ],
+      "anchor": "middle",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "shipped",
+      "to": "refunding",
+      "style": "negative",
+      "points": [
+        [
+          745,
+          102
+        ],
+        [
+          745,
+          203
+        ]
+      ],
+      "label": "4. 退货退款",
+      "labelAt": [
+        757,
+        152
+      ],
+      "anchor": "start",
+      "tone": "plum"
+    },
+    {
+      "from": "done",
+      "to": "refunding",
+      "style": "negative",
+      "points": [
+        [
+          1001,
+          102
+        ],
+        [
+          1001,
+          240
+        ],
+        [
+          838,
+          240
+        ]
+      ],
+      "label": "4. 售后退款",
+      "labelAt": [
+        920,
+        223
+      ],
+      "anchor": "middle",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "refunding",
+      "to": "refunded",
+      "style": "normal",
+      "points": [
+        [
+          745,
+          277
+        ],
+        [
+          745,
+          357
+        ]
+      ],
+      "label": "5. 退款到账",
+      "labelAt": [
+        757,
+        317
+      ],
+      "anchor": "start",
+      "tone": "sage"
+    },
+    {
+      "from": "refunded",
+      "to": "end_abort",
+      "style": "normal",
+      "points": [
+        [
+          652,
+          394
+        ],
+        [
+          247,
+          394
+        ]
+      ],
+      "tone": "gray"
+    }
+  ],
+  "visual": {
+    "minWidth": 1220,
+    "minHeight": 466,
+    "titleSize": 16.0,
+    "noteSize": 14.0,
+    "edgeSize": 15.5,
+    "lineWidth": 2.1,
+    "borderWidth": 1.65,
+    "nodeColors": {
+      "sand": [
+        "#FFF3D6",
+        "#CF952F",
+        "#77500C"
+      ],
+      "blue": [
+        "#EAF2FD",
+        "#638FC8",
+        "#19477E"
+      ],
+      "sage": [
+        "#E3F5EE",
+        "#4E9D87",
+        "#125F50"
+      ],
+      "gray": [
+        "#F1F4F8",
+        "#8798AC",
+        "#3B5168"
+      ],
+      "plum": [
+        "#F2EDFC",
+        "#997CC9",
+        "#58418D"
+      ]
+    },
+    "noteColor": "#394E67"
+  }
+}

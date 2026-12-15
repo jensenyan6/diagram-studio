@@ -1,0 +1,622 @@
+{
+  "type": "flow-view",
+  "view": "release-swimlane",
+  "perspective": "application",
+  "groups": [
+    {
+      "id": "release",
+      "label": "发布负责人",
+      "x": 26,
+      "y": 25,
+      "w": 317,
+      "h": 1018,
+      "style": "header",
+      "tone": "blue",
+      "strong": true,
+      "centered": true
+    },
+    {
+      "id": "ops",
+      "label": "研发与发布值班",
+      "x": 343,
+      "y": 25,
+      "w": 333,
+      "h": 1018,
+      "style": "header",
+      "tone": "blue",
+      "strong": true,
+      "centered": true
+    },
+    {
+      "id": "qa",
+      "label": "验收负责人",
+      "x": 676,
+      "y": 25,
+      "w": 428,
+      "h": 1018,
+      "style": "header",
+      "tone": "blue",
+      "strong": true,
+      "centered": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "approve-canary",
+      "label": "批准灰度",
+      "note": "",
+      "x": 74,
+      "y": 118,
+      "w": 220,
+      "h": 78,
+      "tone": "plum",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "release"
+    },
+    {
+      "id": "deploy-canary",
+      "label": "切入 10% 运单",
+      "note": "保留旧通道",
+      "x": 394,
+      "y": 118,
+      "w": 232,
+      "h": 78,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "ops"
+    },
+    {
+      "id": "verify-canary",
+      "label": "灰度验证",
+      "note": "查回传延迟与失败率",
+      "x": 728,
+      "y": 118,
+      "w": 220,
+      "h": 78,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "qa"
+    },
+    {
+      "id": "canary-gate",
+      "label": "灰度达标？",
+      "note": "",
+      "x": 733,
+      "y": 233,
+      "w": 210,
+      "h": 82,
+      "tone": "sand",
+      "shape": "decision",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "qa"
+    },
+    {
+      "id": "approve-full",
+      "label": "批准全量",
+      "note": "",
+      "x": 74,
+      "y": 354,
+      "w": 220,
+      "h": 78,
+      "tone": "plum",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "release"
+    },
+    {
+      "id": "deploy-full",
+      "label": "切入全量运单",
+      "note": "保留旧通道",
+      "x": 394,
+      "y": 354,
+      "w": 232,
+      "h": 78,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "ops"
+    },
+    {
+      "id": "verify-full",
+      "label": "全量验证",
+      "note": "查回传延迟与失败率",
+      "x": 728,
+      "y": 354,
+      "w": 220,
+      "h": 78,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "qa"
+    },
+    {
+      "id": "full-gate",
+      "label": "全量达标？",
+      "note": "",
+      "x": 733,
+      "y": 469,
+      "w": 210,
+      "h": 82,
+      "tone": "sand",
+      "shape": "decision",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "qa"
+    },
+    {
+      "id": "finish",
+      "label": "确认上线",
+      "note": "记录放行时间",
+      "x": 74,
+      "y": 590,
+      "w": 220,
+      "h": 78,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "release"
+    },
+    {
+      "id": "rollback",
+      "label": "切回旧通道",
+      "note": "保留积压的回传事件",
+      "x": 380,
+      "y": 695,
+      "w": 260,
+      "h": 78,
+      "tone": "rust",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "ops"
+    },
+    {
+      "id": "replay",
+      "label": "补放物流回传事件",
+      "note": "按事件 ID 去重",
+      "x": 380,
+      "y": 811,
+      "w": 260,
+      "h": 78,
+      "tone": "rust",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "ops"
+    },
+    {
+      "id": "recovery-gate",
+      "label": "回传恢复正常？",
+      "note": "",
+      "x": 722,
+      "y": 805,
+      "w": 232,
+      "h": 90,
+      "tone": "sand",
+      "shape": "decision",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "qa"
+    },
+    {
+      "id": "closed",
+      "label": "确认恢复并结案",
+      "note": "记录影响及补放结果",
+      "x": 62,
+      "y": 948,
+      "w": 244,
+      "h": 78,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "release"
+    },
+    {
+      "id": "escalate",
+      "label": "报告未恢复差异",
+      "note": "保留旧通道，移交值班",
+      "x": 708,
+      "y": 948,
+      "w": 260,
+      "h": 78,
+      "tone": "rust",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true,
+      "lane": "qa"
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          294,
+          157
+        ],
+        [
+          394,
+          157
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "approve-canary",
+      "to": "deploy-canary",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          626,
+          157
+        ],
+        [
+          728,
+          157
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "deploy-canary",
+      "to": "verify-canary",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          838,
+          196
+        ],
+        [
+          838,
+          233
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "verify-canary",
+      "to": "canary-gate",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          733,
+          274
+        ],
+        [
+          184,
+          274
+        ],
+        [
+          184,
+          354
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "达标",
+      "labelAt": [
+        599,
+        258
+      ],
+      "from": "canary-gate",
+      "to": "approve-full",
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          943,
+          274
+        ],
+        [
+          1060,
+          274
+        ],
+        [
+          1060,
+          510
+        ],
+        [
+          1060,
+          645
+        ],
+        [
+          510,
+          645
+        ],
+        [
+          510,
+          695
+        ]
+      ],
+      "style": "return",
+      "keepBends": true,
+      "label": "未达标",
+      "labelAt": [
+        1000,
+        258
+      ],
+      "bundle": "rollback",
+      "from": "canary-gate",
+      "to": "rollback",
+      "tone": "rust"
+    },
+    {
+      "points": [
+        [
+          294,
+          393
+        ],
+        [
+          394,
+          393
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "approve-full",
+      "to": "deploy-full",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          626,
+          393
+        ],
+        [
+          728,
+          393
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "deploy-full",
+      "to": "verify-full",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          838,
+          432
+        ],
+        [
+          838,
+          469
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "verify-full",
+      "to": "full-gate",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          733,
+          510
+        ],
+        [
+          184,
+          510
+        ],
+        [
+          184,
+          590
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "达标",
+      "labelAt": [
+        599,
+        494
+      ],
+      "from": "full-gate",
+      "to": "finish",
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          943,
+          510
+        ],
+        [
+          1060,
+          510
+        ],
+        [
+          1060,
+          645
+        ],
+        [
+          510,
+          645
+        ],
+        [
+          510,
+          695
+        ]
+      ],
+      "style": "return",
+      "keepBends": true,
+      "label": "未达标",
+      "labelAt": [
+        1000,
+        494
+      ],
+      "bundle": "rollback",
+      "from": "full-gate",
+      "to": "rollback",
+      "tone": "rust"
+    },
+    {
+      "points": [
+        [
+          510,
+          773
+        ],
+        [
+          510,
+          811
+        ]
+      ],
+      "style": "negative",
+      "keepBends": true,
+      "from": "rollback",
+      "to": "replay",
+      "tone": "rust"
+    },
+    {
+      "points": [
+        [
+          640,
+          850
+        ],
+        [
+          722,
+          850
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "replay",
+      "to": "recovery-gate",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          838,
+          895
+        ],
+        [
+          838,
+          921
+        ],
+        [
+          184,
+          921
+        ],
+        [
+          184,
+          948
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "通过",
+      "labelAt": [
+        355,
+        909
+      ],
+      "from": "recovery-gate",
+      "to": "closed",
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          954,
+          850
+        ],
+        [
+          1060,
+          850
+        ],
+        [
+          1060,
+          987
+        ],
+        [
+          968,
+          987
+        ]
+      ],
+      "style": "negative",
+      "keepBends": true,
+      "label": "仍有差异",
+      "labelAt": [
+        1010,
+        833
+      ],
+      "from": "recovery-gate",
+      "to": "escalate",
+      "tone": "rust"
+    }
+  ],
+  "entrypoints": [
+    "approve-canary"
+  ],
+  "terminals": [
+    "finish",
+    "closed",
+    "escalate"
+  ],
+  "visual": {
+    "minWidth": 1130,
+    "minHeight": 1070,
+    "titleSize": 21.0,
+    "noteSize": 16.0,
+    "edgeSize": 17.0,
+    "lineWidth": 2.2,
+    "borderWidth": 1.6,
+    "groupSize": 21.0,
+    "nodeColors": {
+      "plum": [
+        "#F3EFFB",
+        "#AB94CF",
+        "#74519B"
+      ],
+      "blue": [
+        "#ECF4FF",
+        "#7DA4D2",
+        "#285580"
+      ],
+      "sage": [
+        "#E6F6F0",
+        "#6AAF9E",
+        "#136B5C"
+      ],
+      "rust": [
+        "#FFF0EA",
+        "#D68068",
+        "#AC4832"
+      ]
+    },
+    "headerHeight": 56,
+    "noteColor": "#193854",
+    "decisionSize": 18
+  }
+}

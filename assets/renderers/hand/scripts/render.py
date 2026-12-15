@@ -464,8 +464,9 @@ def build_html(spec, out_html):
     spec_json = spec_json.replace("</", "<\\/")
     text = template.read_text(encoding="utf-8")
     frame_js = (PACKAGE / "assets/frame.js").as_uri()
+    border = "true" if os.environ.get("DIAGRAM_STUDIO_BORDER") == "1" else "false"
     line_art = "true" if os.environ.get("DIAGRAM_STUDIO_LINE_ART") == "1" else "false"
-    text = text.replace("</head>", f'<script src="{frame_js}" data-line-art="{line_art}"></script></head>')
+    text = text.replace("</head>", f'<script src="{frame_js}" data-line-art="{line_art}" data-border="{border}"></script></head>')
     edge_js = (PACKAGE / "assets/edge-layout.js").as_uri()
     if spec.get("type") in ("interaction", "swimlane"):
         text = text.replace("</head>", f'<script src="{edge_js}"></script></head>')

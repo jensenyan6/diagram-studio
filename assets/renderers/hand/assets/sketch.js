@@ -197,7 +197,7 @@ function box(x, y, w, h, opts = {}) {
       let cursor = cy - total / 2;
       for (const line of lines) {
         textEl(cx, cursor + labelSize, line, {
-          size: labelSize, weight: "bold", anchor: "middle", font: labelFont,
+          size: labelSize, weight: "bold", anchor: "middle", font: labelFont, color:opts.textColor,
         });
         cursor += lh;
       }
@@ -225,7 +225,7 @@ function box(x, y, w, h, opts = {}) {
             + "——缩短 sub，或拆图");
         }
         textEl(cx, cy - 5, opts.label, {
-          size: labelSize, weight: "bold", anchor: "middle", font: labelFont,
+          size: labelSize, weight: "bold", anchor: "middle", font: labelFont, color:opts.textColor,
         });
         textEl(cx, cy + 19, opts.sub, {
           size: subSize, anchor: "middle", opacity: 0.78, font: subFont,

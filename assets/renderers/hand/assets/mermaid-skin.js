@@ -80,7 +80,9 @@
 
     const pre = document.createElement("pre");
     pre.className = "mermaid";
-    pre.textContent = prepareSource(spec.source, FONT);
+    // Quotes in a CSS font stack break Mermaid's init directive parser.
+    const fontStack = FONT.replaceAll("'", "");
+    pre.textContent = prepareSource(spec.source, fontStack);
     host.appendChild(pre);
 
     mermaid.initialize({

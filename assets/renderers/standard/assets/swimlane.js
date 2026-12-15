@@ -15,7 +15,7 @@
   const FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
 
   const C = {
-    core: "#244D81", svc: "#7295C4", entry: "#8799AD", store: "#6F9F91",
+    core: "#21486F", svc: "#7295C4", entry: "#8799AD", store: "#6F9F91",
     mw: "#A28ABB", dec: "#B49150", err: "#963F36", ok: "#1F5B4E",
     link: "#526982", group: "#9CAEBE", ink: "#22344C", muted: "#475971",
     paper: "#FAFBFE",
@@ -127,6 +127,10 @@
 
   const frame = spec.frame !== "none";
   const M = spec.margin || 56;
+  const visual=spec.visual||{};
+  const titleInk={mw:"#57418B",svc:"#19477E"};
+  const accents={mw:"#997CC9",svc:"#638FC8"};
+  const surfaces={mw:"#F2EDFC",svc:"#EAF2FD"};
   const lanes = (spec.lanes || []).map((l) =>
     (typeof l === "string" ? { id: l, title: l } : { ...l }));
   const nodes = (spec.nodes || []).map((n, i) => ({ ...n, idx: i }));
@@ -139,11 +143,17 @@
 
   const TITLE_FONT = { size: 14, weight: "bold" };
   const SUB_FONT = { size: 12 };
-  const LANE_PAD = 24;
+
   const GROUP_GAP = 12;
-  const MIN_LANE = 168;
+  // Short unlabeled handoffs can spend more space horizontally.
+  const compact = lanes.length <= 4 && edges.every(e => !e.label)
+    && nodes.every(n => !n.sub && n.shape !== "decision");
+  const LANE_PAD = compact ? 46 : 24;
+  if (compact) TITLE_FONT.size = 20;
+  TITLE_FONT.size=visual.titleSize??TITLE_FONT.size;
+  const MIN_LANE = compact ? 280 : 168;
   const MAX_LANE = 420;
-  const ROW_GAP = 56;
+  const ROW_GAP = compact ? 42 : 56;
 
   nodes.forEach((n) => {
     n.li = laneIdx(n.lane);
@@ -215,10 +225,10 @@
       const maxTextW = isDec ? avail * 0.56 : avail;
       const n1 = wrapText(n.title, maxTextW, TITLE_FONT).length;
       const n2 = n.sub ? wrapText(n.sub, maxTextW, SUB_FONT).length : 0;
-      const textH = n1 * 14 * TEXT_LH + (n2 ? BLOCK_GAP + n2 * 12 * SUB_LH : 0);
+      const textH = n1 * TITLE_FONT.size * TEXT_LH + (n2 ? BLOCK_GAP + n2 * 12 * SUB_LH : 0);
       n.h = isDec
         ? Math.max(88, Math.ceil(textH * 2 + 30))
-        : Math.max(n.sub ? 62 : 54, Math.ceil(textH + 20));
+        : Math.max(compact ? 56 : n.sub ? 62 : 54, Math.ceil(textH + 20));
     });
   });
 
@@ -227,16 +237,16 @@
   const rowH = Array.from({ length: rowCount }, () => 0);
   nodes.forEach((n) => { rowH[n.rank] = Math.max(rowH[n.rank], n.h); });
 
-  const HEADER_H = 52;
+  const HEADER_H = visual.headerHeight??52;
   const TOP = frame ? 140 : M;
-  const rowsTop = TOP + HEADER_H + 24;
+  const rowsTop = TOP + HEADER_H + (compact ? 30 : 24);
   const rowY = [];
   let acc = rowsTop;
   for (let r = 0; r < rowCount; r++) {
     rowY[r] = acc;
     acc += rowH[r] + ROW_GAP;
   }
-  const rowsBottom = acc - ROW_GAP + 24;
+  const rowsBottom = acc - ROW_GAP + (compact ? 30 : 24);
 
   const phases = spec.phases || [];
   const PHASE_W = phases.length ? (spec.phaseWidth || 96) : 0;
@@ -276,8 +286,9 @@
     if (l !== lanes[0]) {
       line(l.x, TOP, l.x, rowsBottom, { stroke: C.group, width: 1 });
     }
+    rect(l.x, TOP, l.w, HEADER_H, {fill:visual.emphasis??"#21486F",stroke:C.group,width:1});
     textEl(l.x + l.w / 2, TOP + HEADER_H / 2 + 5, l.title, {
-      size: 14, weight: "bold", anchor: "middle",
+      size: visual.groupSize??(compact?21:15), weight: 600, anchor: "middle", color:"#FFFFFF",
     });
   });
 
@@ -299,14 +310,7 @@
   back.forEach((e, bi) => {
     const a = byId[e.from];
     const b = byId[e.to];
-    const laneLeft = lanes[a.li].x + 8;
-    const corridor = Math.max(laneLeft, Math.min(a.x, b.x) - 18 - (bi % 3) * 10);
-    const sy = a.y + a.h / 2;
-    const ty = b.y + b.h / 2;
-    const pts = [
-      { x: a.x, y: sy }, { x: corridor, y: sy },
-      { x: corridor, y: ty }, { x: b.x, y: ty },
-    ];
+    const pts = swimlaneReturn(a,b,nodes,lanes,routes);
     polyline(pts, { stroke: C.err, width: 2.4, dash: [6, 4] });
     arrowHead(pts[pts.length - 2], pts[pts.length - 1], { stroke: C.err, width: 2.4 });
     recordArrow(pts, `回退 ${e.from}→${e.to}`);
@@ -331,17 +335,19 @@
         { x: bcx, y: mid }, { x: bcx, y: b.y },
       ];
     }
-    polyline(pts, { stroke: C.link, width: 1.8 });
-    arrowHead(pts[pts.length - 2], pts[pts.length - 1], { stroke: C.link, width: 1.8 });
+    polyline(pts, { stroke: C.link, width: visual.lineWidth??1.8 });
+    arrowHead(pts[pts.length - 2], pts[pts.length - 1], { stroke: C.link, width: visual.lineWidth??1.8 });
     recordArrow(pts, `连线 ${e.from}→${e.to}`);
     routes.push({pts: pts.map(({x, y}) => [x, y]), e, color: C.muted});
   });
 
   /* 8. 节点 */
   nodes.forEach((n, i) => {
-    const color = C[n.kind] || C.svc;
+    const color = spec.fills === true && ["start","end"].includes(n.shape)
+      ? (n.kind === "err" ? C.err : n.kind === "ok" ? visual.success??C.ok : visual.emphasis??C.core)
+      : accents[n.kind] || C[n.kind] || C.svc;
     const width = STROKE[n.kind] || STROKE.svc;
-    const fill = spec.fills === false ? "none" : fills[n.kind] || fills.svc;
+    const fill = spec.fills === false ? "none" : surfaces[n.kind] || fills[n.kind] || fills.svc;
     const where = `节点「${n.title}」`;
     if (n.shape === "decision") {
       el("polygon", {
@@ -355,14 +361,14 @@
       drawTextBlock(n, n.w * 0.56);
     } else if (n.shape === "start" || n.shape === "end") {
       rect(n.x, n.y, n.w, n.h, {
-        rx: Math.min(n.h / 2, 28), stroke: color, fill, width,
+        rx: Math.min(n.h / 2, 28), stroke: color, fill: spec.fills === true ? color : fill, width,
       });
       recordNode(n.x, n.y, n.w, n.h, where);
       textEl(n.x + n.w / 2, n.y + n.h / 2 + 5, n.title, {
-        size: 14, weight: "bold", anchor: "middle",
+        size: visual.titleSize??(compact?20:15), weight: 600, anchor: "middle", color: spec.fills === true ? "#FFFFFF" : C.ink,
       });
     } else {
-      rect(n.x, n.y, n.w, n.h, { stroke: color, fill, width });
+      rect(n.x, n.y, n.w, n.h, { rx: 5, stroke: color, fill, width });
       recordNode(n.x, n.y, n.w, n.h, where);
       drawTextBlock(n, n.w - 2 * BOX_PAD);
     }
@@ -371,13 +377,13 @@
   function drawTextBlock(n, maxTextW) {
     const lines = wrapText(n.title, maxTextW, TITLE_FONT);
     const subLines = n.sub ? wrapText(n.sub, maxTextW, SUB_FONT) : [];
-    const lh = 14 * TEXT_LH;
+    const lh = TITLE_FONT.size * TEXT_LH;
     const slh = 12 * SUB_LH;
     const total = lines.length * lh + (subLines.length ? BLOCK_GAP + subLines.length * slh : 0);
     let cy = n.y + n.h / 2 - total / 2;
     const cx = n.x + n.w / 2;
     lines.forEach((ln) => {
-      textEl(cx, cy + 14, ln, { size: 14, weight: "bold", anchor: "middle" });
+      textEl(cx, cy + TITLE_FONT.size, ln, { size: TITLE_FONT.size, weight: 600, anchor: "middle", color:titleInk[n.kind]||C.ink });
       cy += lh;
     });
     if (subLines.length) {

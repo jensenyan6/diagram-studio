@@ -81,3 +81,66 @@ function placeEdgeLabels(entries, nodes, makeLabel, warn, width, height) {
     }
   }
 }
+
+// Split only the drawing paths. The contract and label owners keep the original edges.
+function compatibleRoutes(edges) {
+  return ["style","condition","protocol","topic","event","transaction","securityBoundary",
+    "causality","messageType","outcome","direction","relation"].every(key=>
+    edges.every(e=>e[key]===edges[0][key]));
+}
+
+function sharedRoutes(edges, drawings, byId) {
+  const groups=new Map(), result=[];
+  edges.forEach((edge,i)=>{
+    if (!edge.bundle) return;
+    if (!groups.has(edge.bundle)) groups.set(edge.bundle,[]);
+    groups.get(edge.bundle).push(i);
+  });
+  for (const [bundle,ids] of groups) {
+    const members=ids.map(i=>edges[i]);
+    const same=key=>new Set(members.map(e=>e[key])).size===1;
+    const join=same("to"), style=members[0].style;
+    if (ids.length<2 || (!join && !same("from")) || style==="association"
+        || !compatibleRoutes(members)
+        || (style==="async" && !same("label"))
+        || (!join && byId.get(members[0].from).shape==="decision")
+        || new Set(members.map(e=>join?e.from:e.to)).size!==ids.length) continue;
+    const paths=members.map(e=>join?[...e.points].reverse():e.points);
+    let k=0;
+    while(paths.every(path=>path.length>k+2 && path[k+1].every((v,j)=>v===paths[0][k+1][j]))) k++;
+    if (!k) continue;
+    const trunk=paths[0].slice(0,k+1);
+    ids.forEach((id,i)=>{
+      const branch=paths[i].slice(k);
+      drawings[id]={points:join?branch.reverse():branch,style,arrow:!join};
+    });
+    result.push({bundle,join:trunk.at(-1),edges:ids.map(id=>id+1),style});
+    drawings.push({points:join?trunk.reverse():trunk,style,arrow:join});
+  }
+  return result;
+}
+
+// Route a return through an unoccupied lane gutter, entering the target
+// from the same side as that gutter. Check both end segments as well.
+function swimlaneReturn(a,b,nodes,lanes,prior) {
+  const sy=a.y+a.h/2, ty=b.y+b.h/2;
+  const gutters=lanes.flatMap(l=>[l.x+9,l.x+l.w-9]);
+  const candidates=[Math.min(a.x,b.x)-18,Math.max(a.x+a.w,b.x+b.w)+18,...gutters];
+  const valid=[];
+  for (const x of candidates) {
+    const ax=x<a.x?a.x:a.x+a.w, bx=x<b.x?b.x:b.x+b.w;
+    if (Math.abs(x-ax)<12 || Math.abs(x-bx)<14 || sy===ty) continue;
+    const pts=[[ax,sy],[x,sy],[x,ty],[bx,ty]];
+    const segs=edgeSegments(pts);
+    if (segs.some((s,i)=>nodes.some(n=>{
+      if (i===0 && n===a || i===2 && n===b)
+        return s.x1<n.x+n.w && s.x2>n.x;
+      return segmentGap(s,n)<5;
+    }))) continue;
+    if (prior.some(route=>edgeSegments(route.pts).some(s=>!s.h && Math.abs(s.x1-x)<6 &&
+        s.y2>Math.min(sy,ty) && s.y1<Math.max(sy,ty)))) continue;
+    valid.push({pts,length:Math.abs(ax-x)+Math.abs(bx-x)});
+  }
+  if (!valid.length) throw new Error("[NO_RETURN_ROUTE] "+a.id+" → "+b.id+" 请拉开泳道或预留回退通道");
+  return valid.sort((a,b)=>a.length-b.length)[0].pts.map(([x,y])=>({x,y}));
+}

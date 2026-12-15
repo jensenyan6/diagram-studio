@@ -94,6 +94,8 @@ def event_time(value):
 
 
 def timeline(spec):
+    if spec.get("spacing", "time") not in ("time", "order"):
+        raise ValueError("spacing 请使用 time（按时间）或 order（按顺序）")
     events = required_items(spec, "events")
     nodes = node_index(events)
     times = [event_time(event.get("at")) for event in events]

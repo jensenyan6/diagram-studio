@@ -1,0 +1,331 @@
+{
+  "type": "architecture-view",
+  "view": "deploy",
+  "title": "电商部署架构",
+  "perspective": "deploy",
+  "groups": [
+    {
+      "id": "g0",
+      "x": 392,
+      "y": 24,
+      "w": 630,
+      "h": 116,
+      "label": "公网接入区",
+      "tone": "blue",
+      "style": "boundary",
+      "strong": false,
+      "labelSide": "right"
+    },
+    {
+      "id": "g1",
+      "x": 24,
+      "y": 183,
+      "w": 1072,
+      "h": 531,
+      "label": "私有网络",
+      "tone": "gray",
+      "style": "boundary",
+      "strong": false
+    },
+    {
+      "id": "g2",
+      "x": 50,
+      "y": 260,
+      "w": 458,
+      "h": 428,
+      "label": "可用区 A",
+      "tone": "blue",
+      "style": "boundary",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "g3",
+      "x": 612,
+      "y": 260,
+      "w": 458,
+      "h": 428,
+      "label": "可用区 B",
+      "tone": "blue",
+      "style": "boundary",
+      "strong": false,
+      "filled": false
+    },
+    {
+      "id": "g4",
+      "x": 68,
+      "y": 316,
+      "w": 422,
+      "h": 125,
+      "label": "应用子网",
+      "tone": "blue",
+      "style": "panel",
+      "strong": false
+    },
+    {
+      "id": "g5",
+      "x": 68,
+      "y": 523,
+      "w": 422,
+      "h": 145,
+      "label": "数据子网",
+      "tone": "sage",
+      "style": "panel",
+      "strong": false
+    },
+    {
+      "id": "g6",
+      "x": 630,
+      "y": 316,
+      "w": 422,
+      "h": 125,
+      "label": "应用子网",
+      "tone": "blue",
+      "style": "panel",
+      "strong": false
+    },
+    {
+      "id": "g7",
+      "x": 630,
+      "y": 523,
+      "w": 422,
+      "h": 145,
+      "label": "数据子网",
+      "tone": "sage",
+      "style": "panel",
+      "strong": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "x": 98,
+      "y": 52,
+      "w": 158,
+      "h": 60,
+      "label": "公网访问",
+      "tone": "gray",
+      "shape": "pill",
+      "keepPosition": true,
+      "strong": false
+    },
+    {
+      "id": "n1",
+      "x": 440,
+      "y": 42,
+      "w": 240,
+      "h": 80,
+      "label": "负载均衡",
+      "tone": "blue",
+      "note": "HTTPS 入口",
+      "keepPosition": true,
+      "strong": true
+    },
+    {
+      "id": "n2",
+      "x": 128,
+      "y": 363,
+      "w": 302,
+      "h": 57,
+      "label": "应用服务副本 A",
+      "tone": "blue",
+      "keepPosition": true,
+      "strong": false
+    },
+    {
+      "id": "n3",
+      "x": 128,
+      "y": 565,
+      "w": 302,
+      "h": 85,
+      "label": "PostgreSQL 主节点",
+      "tone": "sage",
+      "shape": "store",
+      "keepPosition": true,
+      "strong": false
+    },
+    {
+      "id": "n4",
+      "x": 690,
+      "y": 363,
+      "w": 302,
+      "h": 57,
+      "label": "应用服务副本 B",
+      "tone": "blue",
+      "keepPosition": true,
+      "strong": false
+    },
+    {
+      "id": "n5",
+      "x": 690,
+      "y": 565,
+      "w": 302,
+      "h": 85,
+      "label": "PostgreSQL 备节点",
+      "tone": "sage",
+      "shape": "store",
+      "keepPosition": true,
+      "strong": false
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          256,
+          82
+        ],
+        [
+          440,
+          82
+        ]
+      ],
+      "label": "HTTPS",
+      "labelAt": [
+        348,
+        68
+      ],
+      "style": "normal",
+      "from": "n0",
+      "to": "n1",
+      "keepBends": true,
+      "tone": "gray"
+    },
+    {
+      "points": [
+        [
+          512,
+          122
+        ],
+        [
+          512,
+          217
+        ],
+        [
+          279,
+          217
+        ],
+        [
+          279,
+          363
+        ]
+      ],
+      "style": "normal",
+      "from": "n1",
+      "to": "n2",
+      "keepBends": true,
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          608,
+          122
+        ],
+        [
+          608,
+          217
+        ],
+        [
+          841,
+          217
+        ],
+        [
+          841,
+          363
+        ]
+      ],
+      "style": "normal",
+      "from": "n1",
+      "to": "n4",
+      "keepBends": true,
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          232,
+          420
+        ],
+        [
+          232,
+          565
+        ]
+      ],
+      "label": "读写",
+      "labelAt": [
+        196,
+        485
+      ],
+      "style": "normal",
+      "from": "n2",
+      "to": "n3",
+      "keepBends": true,
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          841,
+          420
+        ],
+        [
+          841,
+          483
+        ],
+        [
+          342,
+          483
+        ],
+        [
+          342,
+          565
+        ]
+      ],
+      "label": "读写",
+      "labelAt": [
+        710,
+        470
+      ],
+      "style": "normal",
+      "from": "n4",
+      "to": "n3",
+      "keepBends": true,
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          430,
+          607.5
+        ],
+        [
+          690,
+          607.5
+        ]
+      ],
+      "label": "主备复制",
+      "labelAt": [
+        560,
+        595
+      ],
+      "style": "async",
+      "from": "n3",
+      "to": "n5",
+      "keepBends": true,
+      "tone": "plum"
+    }
+  ],
+  "guides": [],
+  "visual": {
+    "minWidth": 1120,
+    "minHeight": 738,
+    "titleSize": 20.0,
+    "noteSize": 17.0,
+    "edgeSize": 17.0,
+    "lineWidth": 2.15,
+    "borderWidth": 1.5,
+    "groupSize": 17.0,
+    "componentSize": 19
+  }
+}

@@ -1,0 +1,244 @@
+{
+  "type": "architecture-view",
+  "view": "service-interaction",
+  "perspective": "tech",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "app",
+      "label": "客户端",
+      "x": 48,
+      "y": 151,
+      "w": 204,
+      "h": 120,
+      "tone": "gray",
+      "shape": "pill",
+      "note": "发起衣物导入",
+      "filled": false
+    },
+    {
+      "id": "api",
+      "label": "导入服务",
+      "x": 348,
+      "y": 151,
+      "w": 204,
+      "h": 120,
+      "tone": "blue",
+      "strong": true,
+      "note": "校验并创建任务",
+      "filled": false
+    },
+    {
+      "id": "mq",
+      "label": "消息队列",
+      "x": 648,
+      "y": 151,
+      "w": 204,
+      "h": 120,
+      "tone": "plum",
+      "shape": "queue",
+      "note": "投递导入事件",
+      "filled": true
+    },
+    {
+      "id": "worker",
+      "label": "导入 Worker",
+      "x": 948,
+      "y": 151,
+      "w": 204,
+      "h": 120,
+      "tone": "blue",
+      "note": "识别衣物和属性",
+      "filled": false
+    },
+    {
+      "id": "cache",
+      "label": "任务缓存",
+      "x": 358,
+      "y": 389,
+      "w": 184,
+      "h": 124,
+      "tone": "sage",
+      "shape": "store",
+      "note": "查询任务进度",
+      "filled": false
+    },
+    {
+      "id": "storage",
+      "label": "对象存储",
+      "x": 954,
+      "y": 389,
+      "w": 192,
+      "h": 124,
+      "tone": "sage",
+      "shape": "store",
+      "note": "保存处理结果",
+      "filled": false,
+      "storageKind": "object"
+    }
+  ],
+  "edges": [
+    {
+      "from": "app",
+      "to": "api",
+      "label": "提交衣物",
+      "points": [
+        [
+          252,
+          211
+        ],
+        [
+          348,
+          211
+        ]
+      ],
+      "labelAt": [
+        300,
+        198
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "gray"
+    },
+    {
+      "from": "api",
+      "to": "mq",
+      "label": "发布任务",
+      "points": [
+        [
+          552,
+          211
+        ],
+        [
+          648,
+          211
+        ]
+      ],
+      "labelAt": [
+        600,
+        198
+      ],
+      "style": "async",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "mq",
+      "to": "worker",
+      "label": "投递任务",
+      "points": [
+        [
+          852,
+          211
+        ],
+        [
+          948,
+          211
+        ]
+      ],
+      "labelAt": [
+        900,
+        198
+      ],
+      "style": "async",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "from": "worker",
+      "to": "api",
+      "label": "回调识别结果",
+      "points": [
+        [
+          1050,
+          151
+        ],
+        [
+          1050,
+          102
+        ],
+        [
+          450,
+          102
+        ],
+        [
+          450,
+          151
+        ]
+      ],
+      "labelAt": [
+        750,
+        88
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "blue"
+    },
+    {
+      "from": "api",
+      "to": "cache",
+      "label": "更新进度",
+      "points": [
+        [
+          450,
+          271
+        ],
+        [
+          450,
+          389
+        ]
+      ],
+      "labelAt": [
+        504,
+        337
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "sage"
+    },
+    {
+      "from": "worker",
+      "to": "storage",
+      "label": "保存结果",
+      "points": [
+        [
+          1050,
+          271
+        ],
+        [
+          1050,
+          389
+        ]
+      ],
+      "labelAt": [
+        1104,
+        337
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "tone": "sage"
+    }
+  ],
+  "accent": "cobalt",
+  "visual": {
+    "minWidth": 1200,
+    "minHeight": 490,
+    "titleSize": 21.0,
+    "noteSize": 16.0,
+    "edgeSize": 17.0,
+    "lineWidth": 2.3,
+    "borderWidth": 1.6,
+    "nodeColors": {
+      "gray": [
+        "#FFFFFF",
+        "#BCCBDF",
+        "#162D49"
+      ],
+      "blue": [
+        "#FFFFFF",
+        "#8EAFF4",
+        "#2053BE"
+      ]
+    }
+  }
+}

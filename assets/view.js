@@ -4,11 +4,12 @@
   const svg = document.getElementById("canvas");
   const ns = "http://www.w3.org/2000/svg";
   const hand = document.body.dataset.style === "hand";
+  const visual=input.visual||{};
   const architecture = input.type === "architecture-view";
   const state = input.type === "state-view";
   const flow = input.type === "flow-view" || state;
   const lineArt = document.body.dataset.lineArt === "true";
-  const paper = lineArt ? "#FFFFFF" : hand ? "#FBF9F4" : architecture ? "#F7F9FD" : "#FAFBFE";
+  const paper = "#FFFFFF";
   const white = hand && !lineArt ? "#FFFEFA" : "#FFFFFF";
   const ink = lineArt ? "#181818" : "#22344C";
   const muted = lineArt ? "#303030" : "#475971";
@@ -22,9 +23,35 @@
     indigo: ["#EDF0FC", "#8998C4", "#DFE5F9", "#414F86", "#F4F6FD"],
     rust:   ["#FBEDE6", "#BB8272", "#F5DDD4", "#813E34", "#FCF4EF"],
   };
+  const technical=input.view==="tech";
+  if (technical) Object.assign(palette,{
+    blue:["#E9F1FD","#83AFFF","#D9EAFF","#174F92","#F4F8FF"],
+    sand:["#FFF3DE","#EDAF5F","#FFEBC8","#814913","#FFFAF1"],
+    plum:["#F4EBFA","#BA98EE","#EDDFFB","#664199","#FAF6FF"],
+    indigo:["#EDF0FC","#99A7ED","#DFE6FF","#374E94","#F6F8FF"],
+    sage:["#E4F4EE","#70C3A7","#D4F1E7","#126652","#F3FBF7"]
+  });
+  const interaction=input.view==="service-interaction";
+  const largeService=n=>interaction && n.w>=250 && n.h>=110;
+  const largeInteraction=interaction && input.nodes.every(largeService);
+  const infrastructure=["application","deploy"].includes(input.view);
+  const useCase=input.view==="use-case";
+  const detailed=infrastructure || interaction || ["business-interaction","change-impact","release-swimlane","use-case"].includes(input.view) || flow;
+  if (detailed) Object.assign(palette,{
+    blue:["#ECF4FF","#7DA4D2","#DFEDFF","#285580","#F8FAFD"],
+    plum:["#F3EFFB","#AB94CF","#EDE0FF","#74519B","#FAF6FF"],
+    sage:["#E6F6F0","#6AAF9E","#D9F4EA","#136B5C","#F3FBF8"],
+    sand:["#FFF5DF","#D7A661","#FFEBC8","#915819","#FFFAF1"],
+    rust:["#FFF0EA","#D68068","#FFE7DD","#AC4832","#FFFAF8"]
+  });
+  if (input.accent==="cobalt") palette.blue=["#ECF4FF","#8EAFF4","#DFEDFF","#2053BE","#F8FAFD"];
   const lineTones = {
-    association:"#526982", normal:"#526982", async:"#675484", negative:"#963F36", return:"#963F36",
+    ...Object.fromEntries(Object.entries(palette).map(([key,v])=>[key,v[3]])),
+    include:"#526982",extend:"#526982",generalization:"#526982",association:"#526982", normal:"#526982", async:"#675484", negative:"#963F36", return:"#963F36",
   };
+  const deploy=input.view==="deploy";
+  const colors=deploy && !lineArt ? input.deployColors : null;
+  if (colors) Object.assign(lineTones,colors.lines);
   if (lineArt) {
     for (const tone of Object.keys(palette)) palette[tone] = [white, "#424242", white, ink, white];
     for (const kind of Object.keys(lineTones)) lineTones[kind] = ink;
@@ -56,6 +83,10 @@
   function text(label,x,y,options={}) {
     const node=el("text",{x,y,"font-size":options.size??15,fill:options.color??ink,
       "text-anchor":options.anchor??"start","font-weight":options.weight??400});
+    if (hand && !lineArt) {
+      node.setAttribute("stroke",options.color??ink);
+      node.setAttribute("stroke-width",options.weight>=600?.32:.18);
+    }
     node.textContent=label;
     textBoxes.push({node,label,fit:options.fit,background:options.background,heading:options.heading});
     return node;
@@ -75,6 +106,16 @@
           line=word.trimStart();
         } else {
           line+=word;
+        }
+      }
+      if (lines.length && line.trim().length===1 && /[\u3400-\u9fff]/u.test(line) && !value.includes("\n")) {
+        const prev=lines.at(-1);
+        if (prev.length>3 && /[\u3400-\u9fff]{2}$/u.test(prev)) {
+          node.textContent=prev.slice(-2)+line;
+          if (node.getComputedTextLength()<=width) {
+            lines[lines.length-1]=prev.slice(0,-2);
+            line=node.textContent;
+          }
         }
       }
       lines.push(line.trim());
@@ -115,36 +156,47 @@
   }
   const defs=el("defs",{},svg);
   for (const [kind,color] of Object.entries(lineTones)) {
-    const marker=el("marker",{id:`arrow-${kind}`,viewBox:"0 0 9 8",markerWidth:7,markerHeight:7,
+    const marker=el("marker",{id:`arrow-${kind}`,viewBox:"0 0 9 8",markerWidth:visual.lineWidth?5.6:7,markerHeight:visual.lineWidth?5.6:7,
       refX:8,refY:4,orient:"auto"},defs);
-    el("path",{d:"M 0 0 L 8 4 L 0 8 Z",fill:color},marker);
+    if (["include","extend","generalization"].includes(kind))
+      el("path",{d:"M 0 0 L 8 4 L 0 8"+(kind==="generalization"?" Z":""),fill:white,stroke:color},marker);
+    else el("path",{d:"M 0 0 L 8 4 L 0 8 Z",fill:color},marker);
   }
   for (const guide of input.guides||[]) {
     route(guide.points,lineArt?"#424242":"#dde4e7",{"stroke-width":1,"stroke-dasharray":guide.dashed?"4 5":null});
   }
   const headerSurfaces=[];
-  for (const group of input.groups||[]) {
+  for (const [index,group] of (input.groups||[]).entries()) {
     const {x,y,w,h,label,tone,style,strong}=group;
+    const scheme=colors?.groups[index];
     const [,stroke,head,dark,panel]=palette[tone];
-    const headerFill=strong && !lineArt?dark:head;
+    const headerFill=strong && !lineArt
+      ?visual.headerColors?.[tone]??(input.view==="release-swimlane"?"#193854":dark):head;
+    const headerHeight=visual.headerHeight??(useCase || input.view==="application" ? 48 : 37);
     const hasHeader=Boolean(label && (style==="header" || strong));
-    const surface=style==="rail"?headerFill:group.filled===false?white:panel;
-    rect(x,y,w,h,surface,stroke,8,style==="boundary");
+    const surface=style==="rail"?headerFill:group.filled===false?white:scheme?.[0]??(!lineArt&&visual.panelColor||panel);
+    const frame=rect(x,y,w,h,surface,scheme?.[1]??stroke,8,style==="boundary" && !["use-case","business-interaction"].includes(input.view));
+    if (deploy) frame.setAttribute("stroke-width",style==="boundary"?1.55:1.3);
     if (!label) continue;
-    const options={weight:700,color:strong && !lineArt?"#FFFFFF":dark,heading:true};
+    const options={weight:700,color:strong && !lineArt?"#FFFFFF":scheme?.[2]??dark,heading:true};
     if (style==="rail") {
       headerSurfaces.push({x,y,w,h,color:surface});
       const lines=label.split("\n");
       lines.forEach((value,i)=>text(value,x+w/2,y+h/2+5+(i-(lines.length-1)/2)*23,
-        {...options,anchor:"middle",size:17,fit:group,background:surface}));
+        {...options,anchor:"middle",size:visual.railSize??17,fit:group,background:surface}));
       continue;
     }
     if (hasHeader) {
-      headerSurfaces.push({x,y,w,h:37,color:headerFill});
-      el("path",{d:`M${x+1} ${y+37} V${y+8} Q${x+1} ${y+1} ${x+8} ${y+1}
-        H${x+w-8} Q${x+w-1} ${y+1} ${x+w-1} ${y+8} V${y+37} Z`,fill:headerFill});
+      headerSurfaces.push({x,y,w,h:headerHeight,color:headerFill});
+      el("path",{d:`M${x+1} ${y+headerHeight} V${y+8} Q${x+1} ${y+1} ${x+8} ${y+1}
+        H${x+w-8} Q${x+w-1} ${y+1} ${x+w-1} ${y+8} V${y+headerHeight} Z`,fill:headerFill});
     }
-    text(label,x+14,y+25,{...options,size:16,fit:{...group,w:w-12},
+    if (group.labelSide==="right" && !hasHeader) {
+      text(label,x+w-32,y+h/2+6,{...options,anchor:"end",size:deploy?22:17,fit:group,background:surface});
+      continue;
+    }
+    const centered=hasHeader && group.centered || visual.centerGroups;
+    text(label,centered?x+w/2:x+14,y+(hasHeader?headerHeight/2+7:deploy&&style==="boundary"||visual.centerGroups?34:25),{...options,anchor:centered?"middle":"start",size:deploy&&style==="boundary"?(tone==="gray"?23:21):hasHeader&&headerHeight>37?21:infrastructure?17:16,fit:{...group,w:w-12},
       background:hasHeader?headerFill:surface});
   }
   const headings=textBoxes.filter(entry=>entry.heading)
@@ -166,7 +218,7 @@
     if (node.shape==="pill") inset=Math.min(node.w,node.h)/2;
     if (node.shape==="store") inset=Math.min(8,node.h/6);
     if (node.shape==="queue") inset=queueCap(node.w);
-    if (["decision","initial","final"].includes(node.shape) || (node.shape==="store" && axis===0)
+    if (["decision","initial","final","ellipse"].includes(node.shape) || (node.shape==="store" && axis===0)
       || (node.shape==="queue" && axis===1)) inset=size/2;
     inset=Math.min(size/2,inset);
     return [node[origin[axis]]+inset,node[origin[axis]]+size-inset];
@@ -283,7 +335,7 @@
     const end=points.at(-1), neighbor=points.at(-2);
     const axis=crossAxis(end,neighbor);
     const preferred=center(byId.get(edge.to),axis);
-    if (preferred===end[axis] || Math.abs(end[axis]-preferred)>32) return;
+    if (preferred===end[axis] || Math.abs(end[axis]-preferred)>32 || sharedArrival(edge)) return;
     if (points.length===2) {
       const [min,max]=portRange(byId.get(edge.from),axis);
       if (preferred<min || preferred>max) return;
@@ -299,7 +351,7 @@
     routeRepairs.push({edge:index+1,before:edge.points,after:points,reason});
     edge.points=points;
   }
-  const adjustable=edge=>!edge.keepBends && edge.style!=="return";
+  const adjustable=edge=>!edge.bundle && !edge.keepBends && edge.style!=="return";
   if (repairsEnabled) {
     edges.forEach((edge,i)=>{
       if (adjustable(edge) && edge.style!=="async" && edge.points.length>2
@@ -330,7 +382,7 @@
       warnings.push(`节点间距太小：${name}。直连须至少留 ${minimumGap} px`);
     if (!sharedArrival(edge) || edge.style!=="normal") continue;
     const nearCorner=(node,point,axis)=>{
-      if (["decision","initial","final"].includes(node.shape)) return false;
+      if (["decision","initial","final","ellipse"].includes(node.shape)) return false;
       const offset=point[axis]-node[origin[axis]];
       return Math.min(offset,node[span[axis]]-offset)<14;
     };
@@ -340,10 +392,10 @@
       warnings.push(`汇合箭头过短：${name}。末段须至少留 ${minimumGap} px`);
   }
   const renderedEdges = edges.map(edge=>({points:edge.points,style:edge.style,arrow:edge.style!=="association"}));
-  const merges = [];
-  if (flow && repairsEnabled) for (const [target, incoming] of incomingByNode) {
-    if (incoming.length!==2 || incoming.some(edge=>edge.style!=="normal"
-      || edge.keepBends || edge.label || edge.points.length!==4)) continue;
+  const merges = state ? [] : sharedRoutes(edges,renderedEdges,byId);
+  if (flow && !state && repairsEnabled) for (const [target, incoming] of incomingByNode) {
+    if (incoming.length!==2 || !compatibleRoutes(incoming) || incoming.some(edge=>edge.style!=="normal"
+      || edge.bundle || edge.keepBends || edge.label || edge.points.length!==4)) continue;
     const [left,right]=incoming.slice().sort((a,b)=>a.points[1][0]-b.points[1][0]);
     const node=byId.get(target), cx=center(node,0), row=left.points[1][1];
     const [[lx,ly], [rx,ry]]= [left.points[1],right.points[1]];
@@ -365,18 +417,36 @@
     renderedEdges.push({points:[join,tip],style:"normal",arrow:true});
     merges.push({to:target,edges:indices.map(i=>i+1),join,tip});
   }
-  for (const {points,style,arrow} of renderedEdges) {
-    route(points,lineTones[style],{
-      "marker-end":arrow?`url(#arrow-${style})`:null,
-      "stroke-dasharray":["async","return"].includes(style)?"5 4":null,
+  // Keep the orthogonal fallback unless the entire association corridor is clear.
+  if (useCase) renderedEdges.forEach((edge,i)=>{
+    if (edge.style!=="association" || edges[i].label || edges[i].keepBends || edge.points.length!==4) return;
+    const [a,b,c,d]=edge.points;
+    if (a[1]!==b[1] || c[1]!==d[1] || (b[0]-a[0])*(d[0]-c[0])<=0) return;
+    const corridor=edgeSegments([a,d])[0];
+    if (input.nodes.some(n=>n.id!==edges[i].from && n.id!==edges[i].to && segmentGap(corridor,n)<5)
+        || headings.some(({box})=>segmentGap(corridor,box)<5)
+        || renderedEdges.some((other,j)=>i!==j && edgeSegments(other.points).some(line=>segmentGap(corridor,lineBox(line))<5))) return;
+    edge.points=[a,d];
+  });
+  for (const [idx,{points,style,arrow}] of renderedEdges.entries()) {
+    const trunk=merges[idx-edges.length];
+    const tones=trunk?.edges.map(i=>edges[i-1].tone);
+    const hue=edges[idx]?.tone ?? (tones && new Set(tones).size===1 ? tones[0] : null) ?? style;
+    route(points,lineTones[hue],{
+      "stroke-width":visual.lineWidth??(deploy?2.15:1.5),
+      "marker-end":arrow?`url(#arrow-${hue})`:null,
+      "stroke-dasharray":["async","return","include","extend"].includes(style)?"5 4":null,
     });
   }
-  for (const {join:[cx,cy]} of merges) el("circle",{cx,cy,r:3,fill:lineTones.normal});
-  for (const n of input.nodes) {
+  for (const {join:[cx,cy],style="normal"} of merges) el("circle",{cx,cy,r:3,fill:lineTones[style]});
+  for (const [index,n] of input.nodes.entries()) {
     const {x,y,w,h,label,tone,note,shape,strong,filled}=n;
     const [light,stroke,,dark]=palette[tone];
-    const fill=strong && !lineArt?dark:filled||flow?light:white;
-    const outline=strong?dark:stroke;
+    const scheme=colors?.nodes[index]??(lineArt?null:strong
+      ?(visual.emphasis?[visual.emphasis,visual.emphasis,"#FFFFFF"]:null)
+      :visual.nodeColors?.[tone]);
+    const fill=scheme?.[0]??(strong && !lineArt?dark:filled||flow?light:white);
+    const outline=scheme?.[1]??(strong?dark:stroke);
     const cx=x+w/2, cy=y+h/2;
     if (shape==="initial" || shape==="final") {
       const r=Math.min(w,h)/2;
@@ -406,21 +476,35 @@
       }
       continue;
     }
-    if (shape==="store") {
-      const r=Math.min(8,h/6);
-      el("path",{d:`M${x} ${y+r} A${w/2} ${r} 0 0 1 ${x+w} ${y+r} V${y+h-r}
-        A${w/2} ${r} 0 0 1 ${x} ${y+h-r} Z`,fill,stroke:outline,"stroke-width":1.25});
-      el("path",{d:`M${x} ${y+r} A${w/2} ${r} 0 0 0 ${x+w} ${y+r}`,fill:"none",stroke:outline});
+    if (shape==="actor") {
+      const radius=Math.min(w/5,h/9), top=y+h*.12;
+      el("circle",{cx,cy:top,r:radius,fill,stroke:outline,"stroke-width":2});
+      const arm=y+.38*h, hip=y+.57*h;
+      el("path",{d:`M${cx} ${top+radius} V${hip} M${x} ${arm} h${w} M${x+w*.1} ${y+h*.78} L${cx} ${hip} L${x+w*.9} ${y+h*.78}`,
+        fill:"none",stroke:outline,"stroke-width":2.5});
+      text(label,cx,y+h-4,{anchor:"middle",size:15,weight:600,color:dark,fit:n});
+      continue;
+    } else if (shape==="ellipse") {
+      el("ellipse",{cx,cy,rx:w/2,ry:h/2,fill,stroke:outline,"stroke-width":1.4});
+    } else if (shape==="store") {
+      const r=Math.min(17,h/7), taper=n.storageKind==="object"?w*.1:0;
+      el("path",{d:`M${x} ${y+r} A${w/2} ${r} 0 0 1 ${x+w} ${y+r} L${x+w-taper} ${y+h-r}
+        A${w/2-taper} ${r} 0 0 1 ${x+taper} ${y+h-r} Z`,fill,stroke:outline,"stroke-width":deploy?1.6:1.25});
+      if (interaction) {
+        el("ellipse",{cx,cy:y+r,rx:w/2,ry:r,fill:lineArt?white:light,stroke:outline});
+        if (!taper) el("path",{d:`M${x} ${y+h-r*2} q${w/2} ${2*r} ${w} 0`,fill:"none",stroke:outline});
+      } else el("path",{d:`M${x} ${y+r} A${w/2} ${r} 0 0 0 ${x+w} ${y+r}`,fill:"none",stroke:outline});
     } else if (shape==="queue") {
       const cap=queueCap(w);
       el("path",{d:`M${x+cap} ${y} H${x+w-cap} A${cap} ${h/2} 0 0 1 ${x+w-cap} ${y+h}
-        H${x+cap} A${cap} ${h/2} 0 0 1 ${x+cap} ${y} Z`,fill,stroke:outline,"stroke-width":1.25});
+        H${x+cap} A${cap} ${h/2} 0 0 1 ${x+cap} ${y} Z`,fill,stroke:outline,"stroke-width":deploy?1.6:1.25});
+      if (interaction) el("ellipse",{cx:x+w-cap,cy,rx:cap,ry:h/2,fill:lineArt?white:palette[tone][2],stroke:outline});
       el("path",{d:`M${x+cap} ${y} A${cap} ${h/2} 0 0 1 ${x+cap} ${y+h}`,
         fill:"none",stroke:outline,"stroke-width":1.25});
     } else {
       const corners=[[cx,y],[x+w,cy],[cx,y+h],[x,cy]];
-      const r=shape==="pill"?Math.min(w,h)/2:state?14:7;
-      const sw=state?1.6:1.2;
+      const r=shape==="pill"?Math.min(w,h)/2:state?8:7;
+      const sw=visual.borderWidth??(state?1.6:deploy?1.5:1.2);
       if (roughSkin) {
         const options={fill,fillStyle:"solid",stroke:outline,strokeWidth:sw,seed:seed++,
           roughness:.4,bowing:.45,disableMultiStroke:true};
@@ -435,31 +519,31 @@
     const inset=shape==="queue"?queueCap(w)*2+4:state?12:7;
     const fit={x:x+inset,y:y+2,w:w-inset*2,h:h-4};
     const baseline=cy+(shape==="store"?4:0);
-    const size=state?15:input.type==="flow-view"?17:15;
+    const fallbackSize=deploy&&w>=150?(strong?21:shape==="store"?19:20):largeService(n)?(["store","queue"].includes(shape)?25:29)
+      :interaction&&w>=180?21:useCase?20:state?16
+      :detailed&&w>=180&&shape!=="decision"?20:flow?17:15;
+    const size=(shape==="decision"?visual.decisionSize:
+      ["queue","store"].includes(shape)?visual.componentSize??visual.titleSize:
+      deploy&&strong?undefined:visual.titleSize)??fallbackSize;
     const title=text(label,cx,baseline,{anchor:"middle",size,weight:hand?700:600,
-      color:strong && !lineArt?"#FFFFFF":dark,fit,background:fill});
-    const subtitle=note ? text(note,cx,baseline,{anchor:"middle",size:12,fit,background:fill,
-      color:strong && !lineArt?"#EDF3FE":muted}) : null;
+      color:scheme?.[2]??(strong && !lineArt?"#FFFFFF":technical?ink:dark),fit,background:fill});
+    const subtitle=note ? text(note,cx,baseline,{anchor:"middle",size:visual.noteSize??(largeService(n)?20:state?14:useCase||detailed&&w>=180&&h>=75?16:12),fit,background:fill,
+      color:strong && !lineArt?"#EDF3FE":!lineArt&&visual.noteColor||muted}) : null;
     const maxWidth=shape==="decision"?Math.min(fit.w,w*.74):fit.w;
     const main=wrapText(title,label,maxWidth);
     const detail=subtitle ? wrapText(subtitle,note,maxWidth) : [];
     if (main.length>2 || detail.length>2) warnings.push(`标签换行超过两行：${label}`);
     const step=size+4;
     const extra=(main.length-1)*step+Math.max(0,detail.length-1)*15;
-    const gap=state && subtitle ? 24 : 20;
-    const titleY=baseline+(subtitle?-(gap-16):5.5)-extra/2;
+    const gap=largeService(n)&&shape!=="store"?40:(state || useCase) && subtitle ? 24 : detailed&&h>=75&&subtitle?30:20;
+    const titleY=baseline+(subtitle?-(gap/2-6):5.5)-extra/2;
     placeLines(title,main,cx,titleY,step);
-    if (state && subtitle) {
-      const dividerY=titleY+(main.length-1)*step+9;
-      el("line",{x1:x+14,y1:dividerY,x2:x+w-14,y2:dividerY,stroke:outline,
-        "stroke-opacity":strong && !lineArt?.35:.25,"stroke-width":1});
-    }
     if (subtitle) placeLines(subtitle,detail,cx,titleY+(main.length-1)*step+gap,15);
   }
   const edgeLabels = [];
   for (const [index,e] of (input.edges||[]).entries()) if (e.label) {
-    const node = text(e.label,...e.labelAt,{anchor:e.anchor||"middle",size:13,
-      color:["negative","return"].includes(e.style)?palette.rust[3]:muted});
+    const node = text(e.label,...e.labelAt,{anchor:e.anchor||"middle",size:visual.edgeSize??(largeInteraction?21:interaction||deploy?17:state?15.5:detailed?16:13),weight:detailed?550:400,
+      color:e.tone?lineTones[e.tone]:["negative","return"].includes(e.style)?palette.rust[3]:muted});
     edgeLabels.push({index,node,edge:e});
   }
   if (input.legend?.length) {
@@ -526,10 +610,11 @@
         warnings.push(`连线穿过节点：${n.label}`);
     }
     for (const b of segments.slice(i+1)) {
-      if(a.i===b.i) continue;
+
       const [h,v]=a.h?[a,b]:[b,a];
       const crossing=a.h!==b.h&&v.x1>h.x1+1&&v.x1<h.x2-1&&h.y1>v.y1+1&&h.y1<v.y2-1;
-      if(crossing) warnings.push(`连线交叉：${a.i+1} / ${b.i+1}`);
+      if(crossing && a.i===b.i) warnings.push(`连线自身交叉：${a.i+1}，请检查折点`);
+      else if(crossing) warnings.push(`连线交叉：${a.i+1} / ${b.i+1}`);
       const sameLine=a.h===b.h && (a.h ? a.y1===b.y1 : a.x1===b.x1);
       const shared=a.h ? Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1)
         : Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1);
@@ -565,11 +650,11 @@
   }
   for (const {node,edge} of edgeLabels) {
     const reason=conflicts(node,edge,edgeLabelBox(node));
-    if (reason) warnings.push(`边标签${reason}：${edge.label}；请调整 labelAt`);
+    if (reason) warnings.push(`[EDGE_LABEL_OVERLAP] ${edge.from} → ${edge.to} 边标签${reason}：${edge.label}；请调整 labelAt 或增大节点间距`);
   }
-  const canvas=fitDiagramFrame(svg,drawing,paper,lineArt);
+  const canvas=fitDiagramFrame(svg,drawing,paper,lineArt,visual);
   const report=el("script",{id:"lint",type:"application/json"},document.body);
-  report.textContent=JSON.stringify({warnings:[...new Set(warnings)],canvas,labelRepairs,routeRepairs,alignmentRepairs,spacingRepairs,merges,nodes:input.nodes.length,edges:(input.edges||[]).length});
+  report.textContent=JSON.stringify({minFont:Math.min(...Array.from(svg.querySelectorAll("text"),t=>parseFloat(getComputedStyle(t).fontSize))),warnings:[...new Set(warnings)],canvas,labelRepairs,routeRepairs,alignmentRepairs,spacingRepairs,merges,nodes:input.nodes.length,edges:(input.edges||[]).length});
 })().catch(error=>{
   const diagnostic=document.createElement("pre");
   diagnostic.id="render-error";

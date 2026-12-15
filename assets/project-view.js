@@ -6,7 +6,7 @@
   const hand = document.body.dataset.style === "hand";
   const mono = document.body.dataset.lineArt === "true";
   const ink = mono ? "#181818" : "#20364D";
-  const paper = mono ? "#FFFFFF" : hand ? "#FBF9F4" : "#F8FBFD";
+  const paper = "#FFFFFF";
   const outline = mono ? "#424242" : "#A4B8CA";
   const rule = mono ? "#787878" : "#D4E0EA";
   const palette = [
@@ -15,6 +15,10 @@
     ["#78501E", "#FAF0DF", "#D0BA97"],
     ["#5B4B7A", "#F0EBF7", "#C9BDDA"],
   ];
+  if (["functional-tree","dependency-network","gantt-view"].includes(spec.type)) {
+    palette.splice(0,4,["#285580","#ECF4FF","#7DA4D2"],["#136B5C","#E6F6F0","#6AAF9E"],
+      ["#915819","#FFF5DF","#D7A661"],["#74519B","#F3EFFB","#AB94CF"]);
+  }
   if (mono) palette.fill([ink, "#FFFFFF", outline]);
   if (hand) {
     svg.style.fontFamily = '"LXGW WenKai","Kaiti SC",STKaiti,serif';
@@ -23,6 +27,7 @@
       document.fonts.load(weight + ' 17px "LXGW WenKai"', sample).catch(() => [])));
   }
   await document.fonts.ready;
+  const visual=spec.visual||{};
   const looks = getComputedStyle(svg).fontFamily;
   const measure = document.createElement("canvas").getContext("2d");
   const drawing = make("g", {}, svg);
@@ -59,15 +64,13 @@
     const {size = 17, weight = 400, color = ink, anchor = "start", fit = null} = opts;
     const node = make("text", {x, y, "font-size":size, "font-weight":weight,
       fill:color, "text-anchor":anchor});
+    if (hand && !mono) {
+      node.setAttribute("stroke",color);
+      node.setAttribute("stroke-width",weight>=600?.32:.18);
+    }
     node.textContent = value;
     labels.push({node, fit});
   }
-  function diamond(x, y, n, color) {
-    make("polygon", {points:`${x-11},${y} ${x},${y-11} ${x+11},${y} ${x},${y+11}`,
-      fill:mono?"#FFFFFF":color, stroke:color});
-    text(n, x, y+4, {size:12, weight:700, color:mono?ink:"#FFFFFF", anchor:"middle"});
-  }
-
   function rail(parentX, start, centers, end, color = outline) {
     const mid = (start+end)/2;
     line([[parentX,start],[parentX,mid]], color);
@@ -77,12 +80,21 @@
 
   function functionTree() {
     const positions = [];
-    const height = 52, pitch = 94;
+    const height = 52, pitch = 116;
     function layout(node, left, depth, tone) {
       const children = node.children || [];
       const label = node.label.split("\n");
-      const boxWidth = Math.max(86, ...label.map(word => width(word,18,700)+30));
-      const childGap = depth===0 ? 23 : 12;
+      const boxWidth = Math.max(depth?86:254, ...label.map(word => width(word,depth===0?24:21,600)+30));
+      const orientation=node.orientation??spec.orientation??"auto";
+      const stack=children.length && children.every(c=>!c.children?.length)
+        && (orientation==="vertical" || (orientation==="auto" &&
+          children.some(c=>width(c.label,18,700)>145)));
+      if (stack) {
+        const rows=children.map(c=>c.label.split("\n"));
+        const span=Math.max(visual.columnWidth??246,boxWidth,...rows.flat().map(s=>width(s,19,600)+64));
+        return {node,label,left,depth,tone,boxWidth:span,span,branches:[],rows};
+      }
+      const childGap = depth===0 ? visual.columnGap??34 : 12;
       let childLeft = 0;
       const branches = children.map((child,index) => {
         const part = layout(child,childLeft,depth+1,depth===0?index:tone);
@@ -98,7 +110,7 @@
       const base = start+left;
       const branchWidth = branches.length ? branches.at(-1).left+branches.at(-1).span : 0;
       const children = branches.map(child => locate(child,base+(span-branchWidth)/2));
-      const position = {x:base+span/2, y:depth*pitch, boxWidth, tone, depth, label, children};
+      const position = {x:base+span/2, y:depth*pitch, boxWidth, tone, depth, label, children, rows:part.rows};
       positions.push(position);
       return position;
     }
@@ -109,14 +121,29 @@
     }
     for (const p of positions) {
       const [dark, light, border] = palette[p.tone%palette.length];
-      const strong = p.depth===0 && !mono;
+      const strong = (p.depth===0 || p.rows) && !mono;
       const x = p.x-p.boxWidth/2;
+      if (p.rows) {
+        let y=p.y+height+33;
+        const trunk=x+12;
+        const centers=[];
+        for (const row of p.rows) {
+          const h=Math.max(46,row.length*21+16);
+          centers.push(y+h/2);
+          block(x+34,y,p.boxWidth-34,h,light,mono?border:light);
+          row.forEach((s,i)=>text(s,p.x+17,y+h/2+7+(i-(row.length-1)/2)*21,
+            {anchor:"middle",size:19,weight:550,fit:[x+39,y,x+p.boxWidth-5,y+h]}));
+          y+=h+17;
+        }
+        line([[p.x,p.y+height],[p.x,p.y+height+19],[trunk,p.y+height+19],[trunk,centers.at(-1)]],dark);
+        centers.forEach(c=>line([[trunk,c],[x+34,c]],dark));
+      }
       block(x,p.y,p.boxWidth,height,strong?dark:p.children.length?light:"#FFFFFF",border);
-      p.label.forEach((entry,i) => text(entry,p.x,p.y+32+(i-(p.label.length-1)/2)*21,
-        {size:18, weight:700, anchor:"middle", color:strong?"#FFFFFF":dark,
+      p.label.forEach((entry,i) => text(entry,p.x,p.y+34+(i-(p.label.length-1)/2)*21,
+        {size:p.label.length>1?18:p.depth===0?24:p.rows?21:18, weight:600, anchor:"middle", color:strong?"#FFFFFF":dark,
           fit:[x+6,p.y+2,x+p.boxWidth-6,p.y+height-2]}));
     }
-    return positions.length;
+    return positions.reduce((count,p)=>count+1+(p.rows?.length||0),0);
   }
 
   function wbs() {
@@ -170,106 +197,77 @@
   }
 
   function gantt() {
-    const daily = spec.scale==="date";
-    const body = spec.groups.flatMap(group => group.tasks);
-    const groupW = Math.max(110,...spec.groups.map(group => width(group.label,16,700)+24));
-    const labelsW = Math.max(252,...body.map(task => width(task.id+"  "+task.label,17,700)+127));
-    const start = groupW+labelsW;
-    const bestWidth = daily ? 28 : Math.max(18,Math.min(31,828/spec.dayCount));
-    const dayW = Math.max(bestWidth,165/spec.dayCount);
-    const end = start+spec.dayCount*dayW;
-    const at = offset => start+offset*dayW;
-    const rowH = 43, top = 75;
-    const head = mono?"#FFFFFF":palette[0][0], headInk = mono?ink:"#FFFFFF";
-    const axis = mono?"#FFFFFF":"#EDF3F8";
-    rect(0,0,start,top,head,outline,8);
-    text("工作包",16,31,{size:21,weight:700,color:headInk});
-    text(spec.start+" – "+spec.end,16,57,{size:16,color:headInk});
-    rect(start,0,end-start,38,head,outline);
+    const daily=spec.scale==="date", tasks=spec.groups.flatMap(g=>g.tasks);
+    const start=Math.max(daily?297:243,...tasks.map(t=>width(t.id+" "+t.label,19,600)+30));
+    const day=Math.max(visual.dayWidth??(daily?38:28),165/spec.dayCount);
+    const end=start+day*spec.dayCount, rowH=47, top=89;
+    const head=mono?"white":"#193854", fg=mono?ink:"white";
+    const date=s=>s.slice(5).replace("-","/");
+    const month=s=>s.slice(0,4)+" 年 "+Number(s.slice(5,7))+" 月";
+    const sameMonth=spec.start.slice(0,7)===spec.end.slice(0,7);
+    function center(s,x,y,size,color,fit) {
+      text(s,x,y,{size,color,fit,weight:600,anchor:"middle"});
+    }
+    rect(0,0,end,top,head,mono?ink:head);
+    center(daily||!sameMonth?"工作包":month(spec.start),start/2,52,22,fg);
     if (daily) {
-      const months = [];
+      const months=[];
       for (const tick of spec.ticks) {
-        if (months.at(-1)?.label === tick.month) months.at(-1).days++;
-        else months.push({label:tick.month,offset:tick.offset,days:1});
+        if (months.at(-1)?.label===tick.month) months.at(-1).days++;
+        else months.push({label:tick.month,days:1,offset:tick.offset});
       }
-      for (const month of months) {
-        const span=month.days*dayW, atX=at(month.offset);
-        const full = width(month.label,16,700)+8 <= span;
-        const label = full ? month.label : month.label.split("年 ").at(-1).replace(" ","");
-        text(label,atX+span/2,25,{size:full?16:11,weight:700,color:headInk,anchor:"middle",
-          fit:[atX,0,atX+span,38]});
-        if (month.offset) line([[atX,0],[atX,38]],outline);
+      for (const m of months) {
+        const span=m.days*day, x=start+m.offset*day;
+        const full=width(m.label,21,600)+8<=span;
+        center(full?m.label:m.label.split("年").at(-1).trim(),x+span/2,31,full?21:12,fg,[x,0,x+span,42]);
       }
-    } else {
-      text("项目周",start+(end-start)/2,25,{size:18,weight:700,color:headInk,anchor:"middle",fit:[start,0,end,38]});
     }
+    const bottom=top+tasks.length*rowH;
+    const marks=spec.milestones||[];
+    const levels=[];
+    const positions=marks.map(m=>{
+      const x=start+(m.offset+.5)*day;
+      let level=levels.findIndex(last=>x-last>27);
+      if(level<0) level=levels.length;
+      levels[level]=x;
+      return {x,y:bottom+29+level*35};
+    });
+    const foot=bottom+(marks.length?29+35*levels.length:0);
     for (const tick of spec.ticks) {
-      const x=at(tick.offset), w=tick.days*dayW;
-      const weekend = daily && tick.weekend && !mono;
-      rect(x,38,w,37,weekend?"#E3EDF5":axis,rule);
-      if (daily) text(tick.label,x+w/2,63,{size:15,weight:700,anchor:"middle"});
-      else {
-        const single = w < 156;
-        const label = w < 54 ? "W" + (Math.floor(tick.offset/7)+1) : tick.label;
-        text(label,single?x+w/2:x+10,w>=96&&single?54:63,{size:w<54?10:single?13:17,
-          weight:700,anchor:single?"middle":"start",fit:[x,38,x+w,75]});
-        if (w>=96) text(tick.range,single?x+w/2:x+w-9,single?69:63,
-          {size:single?12:15,anchor:single?"middle":"end"});
+      const x=start+day*tick.offset,w=tick.days*day;
+      if (daily) {
+        center(tick.label,x+w/2,71,19,fg);
+        if (tick.weekend&&!mono) rect(x,top,w,foot-top,"#EEF3FA","none");
+      } else {
+        const week=Math.floor(tick.offset/7)+1;
+        center(w<85?"W"+week:"第 "+week+" 周",x+w/2,w>=125?35:52,w<85?11:20,fg,[x,0,x+w,top]);
+        if(w>=125) center(tick.range.replaceAll("-","/").replace("–"," – "),x+w/2,69,w<165?14:18,fg,[x,40,x+w,top]);
       }
+      line([[x,top],[x,foot]],mono?rule:daily&&tick.offset%7?"#EDF1F5":"#CCD8E4");
     }
-
-    let row = 0;
-    for (const [index,group] of spec.groups.entries()) {
-      const [dark,light,border] = palette[index%palette.length];
-      const y0=top+row*rowH, h=group.tasks.length*rowH;
-      rect(0,y0,groupW,h,light,border);
-      text(group.label,groupW/2,y0+h/2+6,{weight:700,size:16,color:dark,anchor:"middle"});
-      for (const task of group.tasks) {
-        const y=top+row*rowH;
-        rect(groupW,y,end-groupW,rowH,row%2&&!mono?"#F6F9FC":"#FFFFFF",rule);
-        for (const tick of spec.ticks) {
-          const x=at(tick.offset);
-          if (daily && tick.weekend && !mono) rect(x,y,tick.days*dayW,rowH,"#EDF3F8");
-          line([[x,y],[x,y+rowH]],rule);
-        }
-        line([[start,y+rowH],[end,y+rowH]],rule);
-        text(task.id+"  "+task.label,groupW+12,y+28,{weight:700,
-          fit:[groupW+4,y,start-110,y+rowH]});
-        const range = task.start===task.end ? task.start.slice(5) : task.start.slice(5)+"–"+task.end.slice(5);
-        text(range,start-12,y+28,{size:15,anchor:"end"});
-        const x=at(task.offset)+3, w=task.duration*dayW-6;
-        block(x,y+11,w,22,mono?"#FFFFFF":dark,dark);
-        row++;
+    let row=0;
+    spec.groups.forEach((g,i)=>{
+      const color=palette[i%palette.length][0];
+      for(const task of g.tasks) {
+        const y=top+row++*rowH;
+        center(task.id+" "+task.label,start/2,y+30,19,color,[0,y,start,y+rowH]);
+        line([[0,y+rowH],[end,y+rowH]],rule);
+        block(start+task.offset*day+2,y+13,task.duration*day-4,22,mono?"white":color,color);
       }
-    }
-    const milestones = spec.milestones || [];
-    if (milestones.length) {
-      const topY = top+row*rowH;
-      const occupied = [];
-      const corners = milestones.map(mark => {
-        const x = at(mark.offset)+dayW/2;
-        let row = occupied.findIndex(last => x-last>25);
-        if (row<0) row=occupied.length;
-        occupied[row]=x;
-        return {x,row};
-      });
-      const calloutY = topY+occupied.length*25+20;
-      rect(0,topY,end,calloutY-topY,axis,rule);
-      text("里程碑",16,topY+26,{weight:700});
-      let x=0, y=calloutY+9;
-      milestones.forEach((mark,i) => {
-        const where=corners[i];
-        diamond(where.x,topY+21+where.row*25,i+1,palette[0][0]);
-        const caption=mark.label+"  "+mark.date.slice(5);
-        const w=width(caption,16,700)+51;
-        if (x+w>end && x>0) {x=0;y+=40;}
-        rect(x,y,w,33,"#FFFFFF",rule,6);
-        diamond(x+16,y+16.5,i+1,palette[0][0]);
-        text(caption,x+34,y+22,{size:16,weight:700,fit:[x+30,y,x+w-5,y+33]});
-        x+=w+10;
+    });
+    if(marks.length) {
+      center("里程碑",start/2,bottom+36,20,mono?ink:head);
+      const captions=marks.map((m,i)=>[i+1,m.label,date(m.date)].join("   "));
+      const span=Math.max(...captions.map(c=>width(c,19,600)+26));
+      const n=Math.max(1,Math.min(marks.length,Math.floor(end/span)));
+      marks.forEach((m,i)=>{
+        const {x,y}=positions[i];
+        make("circle",{cx:x,cy:y,r:13,fill:head,stroke:mono?ink:head});
+        center(String(i+1),x,y+6,16,fg);
+        center(captions[i],(i%n+.5)*end/n,foot+45+Math.floor(i/n)*35,19,mono?ink:head);
       });
     }
-    return body.length;
+    return tasks.length;
   }
 
   const extended = window.renderExtendedProject?.({
@@ -310,9 +308,9 @@
       }
     }
   }
-  const canvas = fitDiagramFrame(svg,drawing,paper,mono);
+  const canvas = fitDiagramFrame(svg,drawing,paper,mono,visual);
   make("script",{id:"lint",type:"application/json"},document.body).textContent =
-    JSON.stringify({warnings:[...new Set(warnings)],canvas,nodes,
+    JSON.stringify({minFont:Math.min(...Array.from(svg.querySelectorAll("text"),t=>parseFloat(getComputedStyle(t).fontSize))),warnings:[...new Set(warnings)],canvas,nodes,
       edges:extended?.edges ?? (spec.type==="gantt-view"?0:nodes-1)});
 })().catch(error => {
   const message = document.createElement("pre");

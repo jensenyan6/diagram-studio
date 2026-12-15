@@ -419,7 +419,7 @@ def check_sequence(body, kind, d, blk):
     # 消息编号：按阶段分组、单阶段 ≤ 8 条、阶段内连续
     msgs = []
     for i, line in enumerate(body.split("\n")):
-        m = re.match(r'^\s*[\w-]+\s*-{1,2}[\)>xX]{1,2}\s*[\w-]+\s*:\s*(.+)$', line)
+        m = re.match(r'^\s*[\w.-]+?\s*-{1,2}[\)>xX]{1,2}\s*[\w.-]+\s*:\s*(.+)$', line)
         if m:
             msgs.append((i, m.group(1).strip()))
     if msgs:
@@ -461,7 +461,7 @@ def check_sequence(body, kind, d, blk):
             st = lines[j].strip()
             if not st or st.startswith("%%"):
                 continue
-            mm = re.match(r'^activate\s+(\w+)', st)
+            mm = re.match(r'^activate\s+([\w.-]+)', st)
             if mm:
                 out.add(mm.group(1))
                 continue
@@ -472,15 +472,15 @@ def check_sequence(body, kind, d, blk):
     off_bar = []
     for i, line in enumerate(lines):
         st = line.strip()
-        m = re.match(r'^activate\s+(\w+)', st)
+        m = re.match(r'^activate\s+([\w.-]+)', st)
         if m:
             active.add(m.group(1))
             continue
-        m = re.match(r'^deactivate\s+(\w+)', st)
+        m = re.match(r'^deactivate\s+([\w.-]+)', st)
         if m:
             active.discard(m.group(1))
             continue
-        m = re.match(r'^([\w-]+)\s*-{1,2}[\)>xX]{1,2}\s*([\w-]+)\s*:\s*(.*)$', st)
+        m = re.match(r'^([\w.-]+?)\s*-{1,2}[\)>xX]{1,2}\s*([\w.-]+)\s*:\s*(.*)$', st)
         if not m:
             continue
         a, b, text = m.group(1), m.group(2), m.group(3).strip()

@@ -9,7 +9,7 @@ Diagram Studio is an Agent Skill for project management and the software develop
 
 [Install](#install) · [Quick start](#quick-start) · [Gallery](#gallery) · [Diagram templates](#diagram-templates)
 
-<a href="assets/templates/architecture-business.standard.png"><img src="assets/templates/architecture-business.standard.png" width="640" alt="Standard-style e-commerce business architecture diagram organized by business domain and capability"></a>
+<a href="assets/templates/standard/architecture-business.png"><img src="assets/templates/standard/architecture-business.png" width="640" alt="Standard-style e-commerce business architecture diagram organized by business domain and capability"></a>
 
 ## What it does
 
@@ -17,6 +17,14 @@ Diagram Studio is an Agent Skill for project management and the software develop
 - **Choose a format for your document.** Use standard PNGs for formal documentation, hand-drawn PNGs for discussion, monochrome line art for single-color documents, and Mermaid source for editable diagrams.
 - **Review each rendered diagram.** Use `deliver` to check the document contract, then inspect the actual output for legibility and layout. Use `--verify` to check an existing receipt. [Review guide (Chinese)](references/quality-gates.md)
 - **Render locally.** Your browser renders PNGs and Mermaid previews using the bundled Mermaid and Rough.js libraries.
+
+### Choosing and checking a diagram
+
+“Use the architecture diagram’s colors for a sequence diagram” requests one sequence diagram. “Who takes over after a failed release and who checks recovery?” calls for swimlanes. Reuse names and role colors across views and load only the relevant rules.
+
+- `render` checks rendering and supported structural and geometry rules. Supply `--request` to check the selected view. Architecture, flow and state JSON support [optional row layout](references/logical-layout.md). Use `--display-width` to estimate text size at a known column width.
+- `deliver` also checks the [document constraints](references/document-delivery.md), including branch membership, checkpoints, visible names and ER fields. A receipt covers only the checks recorded for those files.
+- The agent still compares the visible result with the original, corrects errors and reruns the checks. Keep the image and editable source by default. Retain receipts on request and remove a source only when the user finalizes that specific diagram.
 
 ## Install
 
@@ -105,11 +113,13 @@ npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio
 
 Run these commands from the repository root.
 
+PNGs have 24 px of padding and no decorative border by default. Say “with a border” or pass `--border` to `render` or `deliver`. Use `--no-border` to override a request. System boundaries, swimlanes and table outlines remain visible.
+
 ```sh
-python3 scripts/route.py render assets/templates/architecture-tech.json -o architecture.png
-python3 scripts/route.py render assets/templates/architecture-tech.json --monochrome -o architecture-line.png
-python3 scripts/route.py --style hand render assets/templates/sequence.mmd -o sequence.png
-python3 scripts/route.py render assets/templates/sequence.mmd --format mermaid --preview sequence-preview.svg -o -
+python3 scripts/route.py render assets/templates/sources/architecture-tech.json -o architecture.png
+python3 scripts/route.py render assets/templates/sources/architecture-tech.json --monochrome -o architecture-line.png
+python3 scripts/route.py --style hand render assets/templates/sources/sequence.mmd -o sequence.png
+python3 scripts/route.py render assets/templates/sources/sequence.mmd --format mermaid --preview sequence-preview.svg -o -
 ```
 
 Use `scaffold` to create an editable copy of a template. Use `deliver` with a [document contract](references/document-delivery.md) to check a diagram before placing it in a document.
@@ -124,70 +134,97 @@ Scaffolding uses Chinese basenames by default, and the PNG inherits the source b
 
 By default, successful rendering publishes the image and keeps its source. Use `--keep-receipts` when rendering for later verification with `--verify`. To finalize a single diagram, use `--finalize` to remove its source after the PNG is validated and published. [Contract and receipt retention (Chinese)](references/document-delivery.md#复核与留档)
 
+An explicit request such as “draw only a sequence diagram using the architecture diagram’s colors” keeps the requested view. For an unspecified return scenario, use a swimlane for role handoffs, system interaction for requests and events, or a state diagram for refund transitions. Derive the facts from the source material.
+
+Use `scaffold service-interaction-complex` for a multi-service starting point. Structured graphs support optional [logical rows and shared routes](references/logical-layout.md). Pass `--display-width N` to `render` or `deliver` to check readability at the intended column width. Automated checks cover supported geometry and declared constraints. Compare the rendered image with the source material and rerender after corrections.
+
 ## Gallery
 
-The PNG examples use Chinese labels. The Mermaid example below uses English labels.
+Select an image for the full-size PNG or open its JSON or MMD source. The approved previews use Chinese labels. Fonts, spacing and borders may vary on render.
+
+[Requirements and planning](#requirements-and-planning) · [Research and analysis](#research-and-analysis) · [Architecture and data](#architecture-and-data) · [Business and system interactions](#business-and-system-interactions) · [Workflows and states](#workflows-and-states) · [Release and operations](#release-and-operations) · [Hand-drawn examples](#hand-drawn-examples)
 
 ### Requirements and planning
 
-**Employee onboarding · User story map**
+**User story map · Employee onboarding** · [JSON](assets/templates/sources/story-map.json)
 
-<a href="assets/templates/story-map.standard.png"><img src="assets/templates/story-map.standard.png" width="740" alt="Onboarding activities grouped by release from invitation to day one"></a>
+<a href="assets/templates/standard/story-map.png"><img src="assets/templates/standard/story-map.png" width="740" alt="User story map · Employee onboarding"></a>
 
-**Order fulfillment launch · Weekly Gantt**
+**Weekly Gantt chart · Order fulfillment rollout** · [JSON](assets/templates/sources/gantt-week.json)
 
-<a href="assets/templates/gantt-week.standard.png"><img src="assets/templates/gantt-week.standard.png" width="710" alt="Weekly schedule with workstreams and launch milestones"></a>
+<a href="assets/templates/standard/gantt-week.png"><img src="assets/templates/standard/gantt-week.png" width="720" alt="Weekly Gantt chart · Order fulfillment rollout"></a>
 
-### Technical research
+### Research and analysis
 
-**On-site search relevance · Technical research roadmap**
+**Mind map · Building an enterprise knowledge base** · [JSON](assets/templates/sources/mind-map.json)
 
-<a href="assets/templates/research-roadmap.standard.png"><img src="assets/templates/research-roadmap.standard.png" width="650" alt="Parallel search experiments with a shared baseline and evaluation"></a>
+<a href="assets/templates/standard/mind-map.png"><img src="assets/templates/standard/mind-map.png" width="700" alt="Mind map · Building an enterprise knowledge base"></a>
+
+**Research roadmap · Improving search relevance** · [JSON](assets/templates/sources/research-roadmap.json)
+
+<a href="assets/templates/standard/research-roadmap.png"><img src="assets/templates/standard/research-roadmap.png" width="620" alt="Research roadmap · Improving search relevance"></a>
 
 ### Architecture and data
 
-| System context | Change impact |
+| **System context · Refunds** · [JSON](assets/templates/sources/system-context.json) | **Change impact · Refund channel changes** · [JSON](assets/templates/sources/change-impact.json) |
 | --- | --- |
-| <a href="assets/templates/system-context.standard.png"><img src="assets/templates/system-context.standard.png" width="360" alt="System context"></a> | <a href="assets/templates/change-impact.standard.png"><img src="assets/templates/change-impact.standard.png" width="360" alt="Change impact"></a> |
+| <a href="assets/templates/standard/system-context.png"><img src="assets/templates/standard/system-context.png" width="330" alt="System context · Refunds"></a> | <a href="assets/templates/standard/change-impact.png"><img src="assets/templates/standard/change-impact.png" width="380" alt="Change impact · Refund channel changes"></a> |
 
+**Application architecture · E-commerce platform** · [JSON](assets/templates/sources/architecture-application.json)
 
-| Application architecture | Multi-zone deployment |
-| --- | --- |
-| <a href="assets/templates/architecture-application.standard.png"><img src="assets/templates/architecture-application.standard.png" width="380" alt="Application architecture"></a> | <a href="assets/templates/architecture-deploy.standard.png"><img src="assets/templates/architecture-deploy.standard.png" width="340" alt="Multi-zone deployment showing ingress, application subnets, and data subnets"></a> |
+<a href="assets/templates/standard/architecture-application.png"><img src="assets/templates/standard/architecture-application.png" width="760" alt="Application architecture · E-commerce platform"></a>
 
-| E-commerce functional architecture | Entity relationships |
-| --- | --- |
-| <a href="assets/templates/architecture-functional.standard.png"><img src="assets/templates/architecture-functional.standard.png" width="330" alt="E-commerce functional architecture showing customer and operator capabilities"></a> | <a href="assets/templates/entity-relationship.standard.png"><img src="assets/templates/entity-relationship.standard.png" width="345" alt="Entity relationships"></a> |
+**Technical architecture · E-commerce platform** · [JSON](assets/templates/sources/architecture-tech.json)
 
-### Workflows and system interactions
+<a href="assets/templates/standard/architecture-tech.png"><img src="assets/templates/standard/architecture-tech.png" width="760" alt="Technical architecture · E-commerce platform"></a>
 
-**Order fulfillment system interactions**
+**Deployment architecture · Two availability zones** · [JSON](assets/templates/sources/architecture-deploy.json)
 
-<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="700" alt="Order fulfillment system interaction diagram showing inventory reservation, warehouse and transport handoffs, and fulfillment status updates"></a>
+<a href="assets/templates/standard/architecture-deploy.png"><img src="assets/templates/standard/architecture-deploy.png" width="720" alt="Deployment architecture · Two availability zones"></a>
 
-Solid arrows show direct handoffs between the order, warehouse and transport systems. Dashed purple arrows show fulfillment events published through the event bus. [Editable JSON](assets/examples/order-fulfillment-interaction.json)
+**Entity relationships · Orders and line items** · [MMD](assets/templates/sources/entity-relationship.mmd)
 
-| Branching after-sales workflow | After-sales verification sequence |
-| --- | --- |
-| <a href="assets/templates/flow-layout.standard.png"><img src="assets/templates/flow-layout.standard.png" width="290" alt="After-sales workflow showing decision branches and a return path"></a> | <a href="assets/templates/sequence.standard.png"><img src="assets/templates/sequence.standard.png" width="430" alt="After-sales verification messages between the customer, support and the order system"></a> |
+<a href="assets/templates/standard/entity-relationship.png"><img src="assets/templates/standard/entity-relationship.png" width="660" alt="Entity relationships · Orders and line items"></a>
+
+### Business and system interactions
+
+**Business interactions · Intercompany settlement** · [JSON](assets/templates/sources/business-interaction-settlement.json)
+
+<a href="assets/templates/standard/business-interaction-settlement.png"><img src="assets/templates/standard/business-interaction-settlement.png" width="700" alt="Business interactions · Intercompany settlement"></a>
+
+**Service interactions · Garment import** · [JSON](assets/templates/sources/service-interaction.json)
+
+<a href="assets/templates/standard/service-interaction.png"><img src="assets/templates/standard/service-interaction.png" width="760" alt="Service interactions · Garment import"></a>
+
+**Multi-service interactions · E-commerce transactions** · [JSON](assets/templates/sources/service-interaction-complex.json)
+
+<a href="assets/templates/standard/service-interaction-complex.png"><img src="assets/templates/standard/service-interaction-complex.png" width="100%" alt="Multi-service interactions · E-commerce transactions"></a>
+
+### Workflows and states
+
+**Swimlane diagram · Returns** · [JSON](assets/templates/sources/swimlane.json)
+
+<a href="assets/templates/standard/swimlane.png"><img src="assets/templates/standard/swimlane.png" width="600" alt="Swimlane diagram · Returns"></a>
+
+**State machine · Order lifecycle** · [JSON](assets/templates/sources/state-machine.json)
+
+<a href="assets/templates/standard/state-machine.png"><img src="assets/templates/standard/state-machine.png" width="740" alt="State machine · Order lifecycle"></a>
 
 ### Release and operations
 
-**Incident timeline**
+**Release and rollback swimlane · Carrier update rollout** · [JSON](assets/templates/sources/release-swimlane.json)
 
-<a href="assets/templates/incident-timeline.standard.png"><img src="assets/templates/incident-timeline.standard.png" width="740" alt="Alert, mitigation and recovery in chronological order"></a>
+<a href="assets/templates/standard/release-swimlane.png"><img src="assets/templates/standard/release-swimlane.png" width="560" alt="Release and rollback swimlane · Carrier update rollout"></a>
 
-**Release and rollback swimlane**
+**Incident timeline · Carrier update backlog** · [JSON](assets/templates/sources/incident-timeline.json)
 
-<a href="assets/templates/release-swimlane.standard.png"><img src="assets/templates/release-swimlane.standard.png" width="620" alt="Release decision, traffic rollback and verification by owner"></a>
+<a href="assets/templates/standard/incident-timeline.png"><img src="assets/templates/standard/incident-timeline.png" width="760" alt="Incident timeline · Carrier update backlog"></a>
 
-### Hand-drawn example
+### Hand-drawn examples
 
-**Building an enterprise knowledge base · Two-sided mind map**
-
-<a href="assets/templates/mind-map.hand.png"><img src="assets/templates/mind-map.hand.png" width="680" alt="Hand-drawn mind map with topic branches on both sides of the knowledge base"></a>
-
-[Standard PNG](assets/templates/mind-map.standard.png) · [Editable JSON](assets/templates/mind-map.json)
+| **Flowchart · After-sales claims** · [JSON](assets/templates/sources/flow-layout.json) | **Sequence diagram · Checking claim evidence** · [MMD](assets/templates/sources/sequence.mmd) |
+| --- | --- |
+| <a href="assets/templates/hand/flow-layout.png"><img src="assets/templates/hand/flow-layout.png" width="260" alt="Flowchart · After-sales claims"></a> | <a href="assets/templates/hand/sequence.png"><img src="assets/templates/hand/sequence.png" width="500" alt="Sequence diagram · Checking claim evidence"></a> |
 
 ## Mermaid source and preview
 
@@ -227,40 +264,73 @@ Regression tests render the bundled Mermaid templates and examples from both REA
 
 ## Diagram templates
 
-Open a source to adapt the template, or view its PNG output. The layered architecture entry provides a Mermaid scaffold. See the example above for a complete diagram.
+[Editable sources](assets/templates/sources/) · [Standard previews](assets/templates/standard/) · [Hand-drawn previews](assets/templates/hand/)
 
-| Diagram | Template source | Standard PNG |
-| --- | --- | --- |
-| Work breakdown structure | [JSON](assets/templates/wbs.json) | [Preview](assets/templates/wbs.standard.png) |
-| Weekly Gantt | [JSON](assets/templates/gantt-week.json) | [Preview](assets/templates/gantt-week.standard.png) |
-| Daily Gantt | [JSON](assets/templates/gantt-date.json) | [Preview](assets/templates/gantt-date.standard.png) |
-| Task dependency network | [JSON](assets/templates/dependency-network.json) | [Preview](assets/templates/dependency-network.standard.png) |
-| User story map · Employee self-service onboarding | [JSON](assets/templates/story-map.json) | [Preview](assets/templates/story-map.standard.png) |
-| Two-sided mind map · Building an enterprise knowledge base | [JSON](assets/templates/mind-map.json) | [Preview](assets/templates/mind-map.standard.png) |
-| Technical research roadmap · Improving on-site search relevance | [JSON](assets/templates/research-roadmap.json) | [Preview](assets/templates/research-roadmap.standard.png) |
-| Three-column research framework | [JSON](assets/templates/research-framework.json) | [Preview](assets/templates/research-framework.standard.png) |
-| Use cases | [JSON](assets/templates/use-case.json) | [Preview](assets/templates/use-case.standard.png) |
-| System context | [JSON](assets/templates/system-context.json) | [Preview](assets/templates/system-context.standard.png) |
-| Change impact | [JSON](assets/templates/change-impact.json) | [Preview](assets/templates/change-impact.standard.png) |
-| Business architecture | [JSON](assets/templates/architecture-business.json) | [Preview](assets/templates/architecture-business.standard.png) |
-| Functional architecture | [JSON](assets/templates/architecture-functional.json) | [Preview](assets/templates/architecture-functional.standard.png) |
-| System function tree | [JSON](assets/templates/functional-tree.json) | [Preview](assets/templates/functional-tree.standard.png) |
-| Application architecture | [JSON](assets/templates/architecture-application.json) | [Preview](assets/templates/architecture-application.standard.png) |
-| Technical architecture | [JSON](assets/templates/architecture-tech.json) | [Preview](assets/templates/architecture-tech.standard.png) |
-| Data architecture | [JSON](assets/templates/architecture-data.json) | [Preview](assets/templates/architecture-data.standard.png) |
-| Deployment architecture | [JSON](assets/templates/architecture-deploy.json) | [Preview](assets/templates/architecture-deploy.standard.png) |
-| Layered architecture | [Mermaid scaffold](assets/templates/layered-architecture.mmd) | — |
-| Branching workflow | [JSON](assets/templates/flow-layout.json) | [Preview](assets/templates/flow-layout.standard.png) |
-| Sequential workflow | [JSON](assets/templates/flow-sequence.json) | [Preview](assets/templates/flow-sequence.standard.png) |
-| Swimlane | [JSON](assets/templates/swimlane.json) | [Preview](assets/templates/swimlane.standard.png) |
-| Release and rollback swimlane | [JSON](assets/templates/release-swimlane.json) | [Preview](assets/templates/release-swimlane.standard.png) |
-| Migration and decommissioning | [JSON](assets/templates/migration-cutover.json) | [Preview](assets/templates/migration-cutover.standard.png) |
-| Incident timeline | [JSON](assets/templates/incident-timeline.json) | [Preview](assets/templates/incident-timeline.standard.png) |
-| Sequence | [Mermaid](assets/templates/sequence.mmd) | [Preview](assets/templates/sequence.standard.png) |
-| Business interactions | [JSON](assets/templates/business-interaction.json) | [Preview](assets/templates/business-interaction.standard.png) |
-| Service interactions | [JSON](assets/templates/service-interaction.json) | [Preview](assets/templates/service-interaction.standard.png) |
-| Entity relationships | [Mermaid](assets/templates/entity-relationship.mmd) | [Preview](assets/templates/entity-relationship.standard.png) |
-| State machine | [JSON](assets/templates/state-machine.json) | [Preview](assets/templates/state-machine.standard.png) |
+**Requirements and planning**
+
+| Diagram | When to use it | Source | Preview |
+| --- | --- | --- | --- |
+| User story map | Which onboarding steps belong in each release? | [JSON](assets/templates/sources/story-map.json) | [PNG](assets/templates/standard/story-map.png) |
+| Use cases | Who can submit or review a claim? | [JSON](assets/templates/sources/use-case.json) | [PNG](assets/templates/standard/use-case.png) |
+| Work breakdown structure | How do deliverables break down into work packages? | [JSON](assets/templates/sources/wbs.json) | [PNG](assets/templates/standard/wbs.png) |
+| Task dependency network | Which tasks can run in parallel? | [JSON](assets/templates/sources/dependency-network.json) | [PNG](assets/templates/standard/dependency-network.png) |
+| Weekly Gantt chart | How do tasks and milestones span weeks? | [JSON](assets/templates/sources/gantt-week.json) | [PNG](assets/templates/standard/gantt-week.png) |
+| Daily Gantt chart | When does each task start and finish? | [JSON](assets/templates/sources/gantt-date.json) | [PNG](assets/templates/standard/gantt-date.png) |
+
+**Research and analysis**
+
+| Diagram | When to use it | Source | Preview |
+| --- | --- | --- | --- |
+| Mind map | Which topics should the knowledge base project cover? | [JSON](assets/templates/sources/mind-map.json) | [PNG](assets/templates/standard/mind-map.png) |
+| Research roadmap | How can search experiments share a baseline? | [JSON](assets/templates/sources/research-roadmap.json) | [PNG](assets/templates/standard/research-roadmap.png) |
+| Research framework | Which evidence and methods address each question? | [JSON](assets/templates/sources/research-framework.json) | [PNG](assets/templates/standard/research-framework.png) |
+
+**Architecture and data**
+
+| Diagram | When to use it | Source | Preview |
+| --- | --- | --- | --- |
+| System context | Who interacts with the system across its boundary? | [JSON](assets/templates/sources/system-context.json) | [PNG](assets/templates/standard/system-context.png) |
+| Change impact | Which APIs, screens and reports need retesting? | [JSON](assets/templates/sources/change-impact.json) | [PNG](assets/templates/standard/change-impact.png) |
+| Business architecture | How are capabilities grouped into domains? | [JSON](assets/templates/sources/architecture-business.json) | [PNG](assets/templates/standard/architecture-business.png) |
+| Functional architecture | Which features belong to each user group? | [JSON](assets/templates/sources/architecture-functional.json) | [PNG](assets/templates/standard/architecture-functional.png) |
+| System function tree | How do functions break down into subfunctions? | [JSON](assets/templates/sources/functional-tree.json) | [PNG](assets/templates/standard/functional-tree.png) |
+| Application architecture | How do channels, applications and external systems interact? | [JSON](assets/templates/sources/architecture-application.json) | [PNG](assets/templates/standard/architecture-application.png) |
+| Technical architecture | Which components support each layer from access to storage? | [JSON](assets/templates/sources/architecture-tech.json) | [PNG](assets/templates/standard/architecture-tech.png) |
+| Data architecture | Where does data originate and how is it used? | [JSON](assets/templates/sources/architecture-data.json) | [PNG](assets/templates/standard/architecture-data.png) |
+| Deployment architecture | How are traffic and database replicas distributed across zones? | [JSON](assets/templates/sources/architecture-deploy.json) | [PNG](assets/templates/standard/architecture-deploy.png) |
+| Entity relationships | How do customers, orders and line items relate? | [MMD](assets/templates/sources/entity-relationship.mmd) | [PNG](assets/templates/standard/entity-relationship.png) |
+| Layered architecture scaffold | Start with an unfilled layer structure | [MMD](assets/templates/sources/layered-architecture.mmd) | — |
+
+**Business and system interactions**
+
+| Diagram | When to use it | Source | Preview |
+| --- | --- | --- | --- |
+| Business interactions · Returns and refunds | How do customers and teams coordinate a return? | [JSON](assets/templates/sources/business-interaction.json) | [PNG](assets/templates/standard/business-interaction.png) |
+| Procurement coordination | Who coordinates requests and responses? | [JSON](assets/templates/sources/business-interaction-hub.json) | [PNG](assets/templates/standard/business-interaction-hub.png) |
+| Damaged goods returns | How do parties coordinate a return after damage? | [JSON](assets/templates/sources/business-interaction-returns.json) | [PNG](assets/templates/standard/business-interaction-returns.png) |
+| Business interactions · Intercompany settlement | What do buyers, suppliers and banks exchange? | [JSON](assets/templates/sources/business-interaction-settlement.json) | [PNG](assets/templates/standard/business-interaction-settlement.png) |
+| Cross-company fulfillment | How do organizations coordinate delivery? | [JSON](assets/templates/sources/business-interaction-fulfillment.json) | [PNG](assets/templates/standard/business-interaction-fulfillment.png) |
+| Service interactions | How does a queued import report progress and store results? | [JSON](assets/templates/sources/service-interaction.json) | [PNG](assets/templates/standard/service-interaction.png) |
+| Multi-service interactions | How do order, payment, inventory, fulfillment and returns services exchange events? | [JSON](assets/templates/sources/service-interaction-complex.json) | [PNG](assets/templates/standard/service-interaction-complex.png) |
+
+**Workflows and states**
+
+| Diagram | When to use it | Source | Preview |
+| --- | --- | --- | --- |
+| Flowchart | What happens when evidence is missing or a claim is rejected? | [JSON](assets/templates/sources/flow-layout.json) | [PNG](assets/templates/standard/flow-layout.png) |
+| Sequential workflow | What happens along the normal path? | [JSON](assets/templates/sources/flow-sequence.json) | [PNG](assets/templates/standard/flow-sequence.png) |
+| Swimlane diagram | Who handles each step of a return? | [JSON](assets/templates/sources/swimlane.json) | [PNG](assets/templates/standard/swimlane.png) |
+| Sequence diagram | When does the service query the order and return the result? | [MMD](assets/templates/sources/sequence.mmd) | [PNG](assets/templates/standard/sequence.png) |
+| State machine | Which events complete, close or refund an order? | [JSON](assets/templates/sources/state-machine.json) | [PNG](assets/templates/standard/state-machine.png) |
+
+**Release and operations**
+
+| Diagram | When to use it | Source | Preview |
+| --- | --- | --- | --- |
+| Release and rollback swimlane | Who approves rollout, rolls back and verifies recovery? | [JSON](assets/templates/sources/release-swimlane.json) | [PNG](assets/templates/standard/release-swimlane.png) |
+| Migration and cutover | When can traffic switch and the old channel retire? | [JSON](assets/templates/sources/migration-cutover.json) | [PNG](assets/templates/standard/migration-cutover.png) |
+| Incident timeline | When did detection, mitigation and recovery occur? | [JSON](assets/templates/sources/incident-timeline.json) | [PNG](assets/templates/standard/incident-timeline.png) |
+| Incident timeline by event order | What was the order of events regardless of elapsed time? | [JSON](assets/templates/sources/incident-timeline-order.json) | [PNG](assets/templates/standard/incident-timeline-order.png) |
 
 ## Contributing and license
 
