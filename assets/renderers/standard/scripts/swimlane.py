@@ -124,8 +124,9 @@ def build_html(spec, out_html):
     text = TEMPLATE.read_text(encoding="utf-8")
     frame_js = (SKILL.parents[2] / "assets/frame.js").as_uri()
     edge_js = (SKILL.parents[2] / "assets/edge-layout.js").as_uri()
+    border = "true" if os.environ.get("DIAGRAM_STUDIO_BORDER") == "1" else "false"
     line_art = "true" if os.environ.get("DIAGRAM_STUDIO_LINE_ART") == "1" else "false"
-    text = text.replace("</head>", f'<script src="{frame_js}" data-line-art="{line_art}"></script>'
+    text = text.replace("</head>", f'<script src="{frame_js}" data-line-art="{line_art}" data-border="{border}"></script>'
                         f'<script src="{edge_js}"></script></head>')
     text = text.replace("__TITLE__", html.escape(spec.get("title", "swimlane")))
     text = text.replace("__SPEC__", spec_json)

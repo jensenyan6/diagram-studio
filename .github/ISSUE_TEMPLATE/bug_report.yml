@@ -61,7 +61,7 @@ body:
       label: 执行的命令
       description: 完整命令，包括模板、图源和输出参数。
       placeholder: |
-        python3 scripts/route.py render assets/templates/architecture-tech.json -o out.png
+        python3 scripts/route.py render assets/templates/sources/architecture-tech.json -o out.png
     validations:
       required: true
 

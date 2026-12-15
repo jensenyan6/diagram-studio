@@ -14,6 +14,10 @@
   const frame = spec.frame !== "none";
   const M = spec.margin || 56;
 
+  const visual=spec.visual||{};
+  const titleInk={mw:"#57418B",svc:"#19477E"};
+  const accents={mw:"#997CC9",svc:"#638FC8"};
+  const surfaces={mw:"#F2EDFC",svc:"#EAF2FD"};
   const lanes = (spec.lanes || []).map((l) =>
     (typeof l === "string" ? { id: l, title: l } : { ...l }));
   const nodes = (spec.nodes || []).map((n, i) => ({ ...n, idx: i }));
@@ -26,11 +30,17 @@
 
   const TITLE_FONT = { size: 17, weight: "bold" };
   const SUB_FONT = { size: 11.5 };
-  const LANE_PAD = 24;
+
   const GROUP_GAP = 12;
-  const MIN_LANE = 168;
+  // Short unlabeled handoffs can spend more space horizontally.
+  const compact = lanes.length <= 4 && edges.every(e => !e.label)
+    && nodes.every(n => !n.sub && n.shape !== "decision");
+  const LANE_PAD = compact ? 46 : 24;
+  if (compact) TITLE_FONT.size = 20;
+  TITLE_FONT.size=visual.titleSize??TITLE_FONT.size;
+  const MIN_LANE = compact ? 280 : 168;
   const MAX_LANE = 420;
-  const ROW_GAP = 56;
+  const ROW_GAP = compact ? 42 : 56;
 
   nodes.forEach((n) => {
     n.li = laneIdx(n.lane);
@@ -106,7 +116,7 @@
       const maxTextW = isDec ? avail * 0.56 : avail;
       const n1 = wrapText(n.title, maxTextW, TITLE_FONT).length;
       const n2 = n.sub ? wrapText(n.sub, maxTextW, SUB_FONT).length : 0;
-      const textH = n1 * 17 * TEXT_LH
+      const textH = n1 * TITLE_FONT.size * TEXT_LH
         + (n2 ? BLOCK_GAP + n2 * 11.5 * SUB_LH : 0);
       n.h = isDec
         ? Math.max(92, Math.ceil(textH * 2 + 32))
@@ -119,16 +129,16 @@
   const rowH = Array.from({ length: rowCount }, () => 0);
   nodes.forEach((n) => { rowH[n.rank] = Math.max(rowH[n.rank], n.h); });
 
-  const HEADER_H = 56;
+  const HEADER_H = visual.headerHeight??52;
   const TOP = frame ? 160 : M;
-  const rowsTop = TOP + HEADER_H + 24;
+  const rowsTop = TOP + HEADER_H + (compact ? 30 : 24);
   const rowY = [];
   let acc = rowsTop;
   for (let r = 0; r < rowCount; r++) {
     rowY[r] = acc;
     acc += rowH[r] + ROW_GAP;
   }
-  const rowsBottom = acc - ROW_GAP + 24;
+  const rowsBottom = acc - ROW_GAP + (compact ? 30 : 24);
 
   /* 左侧阶段条（可选） */
   const phases = spec.phases || [];
@@ -176,8 +186,12 @@
         stroke: C.group, strokeWidth: 1.1, roughness: 0.5, seed: 11 + Math.round(l.x),
       }));
     }
-    textEl(l.x + l.w / 2, TOP + HEADER_H / 2 + 6, l.title, {
-      size: 16, weight: "bold", anchor: "middle",
+    if (fillsOn) canvas.appendChild(rc.rectangle(l.x,TOP,l.w,HEADER_H,{
+      stroke:C.group, fill:visual.emphasis??"#21486F", fillStyle:"solid",
+      roughness:.32, strokeWidth:1, seed:17+Math.round(l.x),
+    }));
+    textEl(l.x + l.w / 2, TOP + HEADER_H / 2 + 5, l.title, {
+      size: visual.groupSize??(compact?21:15), weight:"bold", anchor:"middle", color:fillsOn?"#FFFFFF":INK,
     });
   });
 
@@ -222,19 +236,7 @@
   back.forEach((e, bi) => {
     const a = byId[e.from];
     const b = byId[e.to];
-    const laneLeft = lanes[a.li].x + 8;
-    const corridor = Math.max(
-      laneLeft,
-      Math.min(a.x, b.x) - 18 - (bi % 3) * 10,
-    );
-    const sy = a.y + a.h / 2;
-    const ty = b.y + b.h / 2;
-    const pts = [
-      { x: a.x, y: sy },
-      { x: corridor, y: sy },
-      { x: corridor, y: ty },
-      { x: b.x, y: ty },
-    ];
+    const pts = swimlaneReturn(a,b,nodes,lanes,routes);
     polyArrow(pts, {
       color: C.err, width: 2.2, dash: [7, 5], seed: 61 + bi,
       where: `回退 ${e.from}→${e.to}`,
@@ -262,7 +264,7 @@
       ];
     }
     polyArrow(pts, {
-      color: C.link, width: 1.8, seed: 41 + fi,
+      color: C.link, width: visual.lineWidth??1.8, seed: 41 + fi,
       where: `连线 ${e.from}→${e.to}`,
     });
     routes.push({pts: pts.map(({x, y}) => [x, y]), e, color: C.muted});
@@ -270,9 +272,11 @@
 
   /* ---------- 8. 节点 ---------- */
   nodes.forEach((n, i) => {
-    const color = kindColor(n.kind);
+    const solid=spec.fills===true && ["start","end"].includes(n.shape);
+    const color = solid ? (n.kind==="err"?C.err:n.kind==="ok"?visual.success??"#176354":visual.emphasis??"#21486F")
+      : accents[n.kind]||kindColor(n.kind);
     const width = kindWidth(n.kind);
-    const fill = fillsOn ? tint(color) : "none";
+    const fill = solid ? color : fillsOn ? surfaces[n.kind]||tint(color) : "none";
     const where = `节点「${n.title}」`;
     if (n.shape === "decision") {
       canvas.appendChild(rc.polygon([
@@ -312,11 +316,11 @@
         fillStyle: "solid", roughness: 0.6, seed: 31 + i }));
       recordNode(n.x, n.y, n.w, n.h, where);
       textEl(n.x + n.w / 2, n.y + n.h / 2 + 6, n.title, {
-        size: 16, weight: "bold", anchor: "middle",
+        size: visual.titleSize??(compact?20:16), weight: "bold", anchor: "middle", color:solid?"#FFFFFF":INK,
       });
     } else {
       box(n.x, n.y, n.w, n.h, {
-        color, width, fill, wrap: true, size: 17, subSize: 11.5,
+        color, width, fill, wrap: true, size: TITLE_FONT.size, textColor:titleInk[n.kind], subSize: 11.5,
         label: n.title, sub: n.sub, where,
       });
     }

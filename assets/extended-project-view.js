@@ -1,12 +1,17 @@
 /* Layouts for project planning, incident review, and technical research. */
 window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palette, make, width, rect, block, line, text}) {
+  const visual=spec.visual||{};
   const paths = [];
-  const navy = mono ? ink : "#143B5B";
-  const wire = mono ? ink : "#5D7E98";
+  const navy = mono ? ink : visual.emphasis??"#143B5B";
+  const wire = mono ? ink : spec.type==="dependency-network"?"#285580":"#5D7E98";
   const muted = mono ? ink : "#4B6479";
   const white = "#FFFFFF";
   const red = mono ? [ink,white,outline] : ["#A1423B","#FAEEEA","#D8B3AD"];
-  const groupTone = index => palette[index % palette.length];
+  const groupTone = index => {
+    const tone=palette[index%palette.length];
+    if (mono || spec.type!=="story-map" || !visual.branchColors) return tone;
+    return [visual.branchColors[index%visual.branchColors.length],tone[1],tone[2]];
+  };
   const segmenter = typeof Intl.Segmenter === "function"
     ? new Intl.Segmenter("zh", {granularity:"word"}) : null;
 
@@ -30,7 +35,7 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
     });
   }
 
-  function path(d, color = wire, stroke = 2) {
+  function path(d, color = wire, stroke = visual.lineWidth??2) {
     paths.push(make("path",{d,fill:"none",stroke:color,"stroke-width":stroke,"stroke-linecap":"round","stroke-linejoin":"round"}));
   }
 
@@ -70,7 +75,7 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
 
   function matrix() {
     const migration=spec.type==="migration-cutover";
-    const rowLabel=166, gap=22, cw=238, pitch=cw+gap;
+    const rowLabel=166, gap=visual.columnGap??(migration?22:16), cw=visual.columnWidth??(migration?238:220), pitch=cw+gap;
     const left=rowLabel+16, full=left+spec.columns.length*pitch-gap;
     const headerHeight=Math.max(56,...spec.columns.map(col=>wrap(col.label,cw-24,21,700).length*24+18));
     if (migration) spec.columns.slice(1).forEach((_,i) => {
@@ -82,7 +87,7 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
     let y=headerHeight+26, count=spec.columns.length+spec.rows.length;
     for (const [i,row] of spec.rows.entries()) {
       const measureCard = card => Math.max(migration?87:46,
-        20+wrap(card.label,cw-24,18,700).length*22+wrap(card.note,cw-24,16).length*21);
+        (migration?20:16)+wrap(card.label,cw-24,18,700).length*22+wrap(card.note,cw-24,16).length*21);
       const height=Math.max(82,...Object.values(row.cells).map(cards=>cards.reduce(
         (sum,card)=>sum+measureCard(card)+8,12)));
       const accent=migration && i===spec.rows.length-1 ? red : groupTone(migration?i:0);
@@ -123,8 +128,10 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
       wrap(event.label,cardW-24,18,700),wrap(event.note,cardW-24,16),
     ]);
     const cardH=Math.max(95,...stack.map(([head,note])=>45+head.length*22+note.length*21));
-    const horizontal=duration && events.length<11 && xs.every((x,i)=>i<2 || cardLeft[i]-cardLeft[i-2]>=cardW+14)
+    const horizontal=spec.spacing!=="order" && duration && events.length<11 && xs.every((x,i)=>i<2 || cardLeft[i]-cardLeft[i-2]>=cardW+14)
       && xs.every((x,i)=>i===0||x-xs[i-1]>=13);
+    if (!horizontal && spec.spacing==="time")
+      throw new Error("事件过密，无法按真实间隔绘制。请拆分时段或明确选择 spacing: order");
     text(spec.axis,0,19,{size:19,weight:700,color:navy});
     if (horizontal) {
       const axis=cardH+87;
@@ -144,9 +151,10 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
     } else {
       const clockW=Math.max(108,...events.map(event=>width(event.clock,17,700)+20));
       const axis=clockW+17, cardX=axis+31, w=465;
-      text("按发生顺序",cardX,19,{size:15,color:muted});
+      text("按发生顺序",Math.max(cardX,width(spec.axis,19,700)+24),19,{size:15,color:muted});
       const heights=events.map(event=>Math.max(60,20+wrap(event.label,w-24,18,700).length*22+wrap(event.note,w-24,16).length*21));
       const positions=[];
+      heights.fill(Math.max(...heights));
       let y=41;
       for (const h of heights) {positions.push(y);y+=h+15;}
       route([[axis,41],[axis,y-14]],true);
@@ -164,7 +172,7 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
 
   function mindMap() {
     const root=spec.root;
-    const colors=mono?Array(6).fill(ink):["#679940","#178AA8","#824899","#BF4A43","#C6752C","#A88112"];
+    const colors=mono?Array(6).fill(ink):visual.branchColors??["#679940","#178AA8","#824899","#BF4A43","#C6752C","#A88112"];
     const rootW=Math.max(223,width(root.label,32,700)+40);
     const rootH=86;
     const leaves=[];
@@ -176,7 +184,7 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
       return {node,depth:d,span:node.children?.length?node.children.map(child=>measure(child,d+1,side)):[]};
     }
     const populations={left:[],right:[]};
-    root.children.forEach((child,i)=>populations[child.side].push({...measure(child,0,child.side),color:colors[i%6]}));
+    root.children.forEach((child,i)=>populations[child.side].push({...measure(child,0,child.side),color:colors[i%colors.length]}));
     function height(node) {
       return node.span.length ? node.span.reduce((sum,child)=>sum+height(child),0) : 53;
     }
@@ -196,10 +204,10 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
         const y=yStart+height(branch)/2-26.5;
         const length=levelWidths[side][depth];
         const end=x+sign*length;
-        const thickness=depth===0?6.5:2.5;
+        const thickness=depth===0?visual.branchWidth??6.5:3;
         const mixed=(x+from[0])/2;
         path(`M ${from[0]} ${from[1]} C ${mixed} ${from[1]}, ${mixed} ${y}, ${x} ${y}`,color,thickness);
-        path(`M ${x} ${y} H ${end}`,color,depth===0?3.1:2.3);
+        path(`M ${x} ${y} H ${end}`,color,depth===0?3.6:2.8);
         leaves.push({node,x,y,depth,sign});
         edges++;
         let childY=yStart;
@@ -216,8 +224,8 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
     }
     for (const {node,x,y,depth,sign} of leaves)
       text(node.label,x+sign*11,y-13,{size:depth===0?24:21,weight:depth===0?700:400,anchor:sign===1?"start":"end"});
-    block(rootX,center-rootH/2,rootW,rootH,white,rule);
-    text(root.label,midX,center+11,{size:32,weight:700,anchor:"middle",
+    block(rootX,center-rootH/2,rootW,rootH,mono?white:navy,mono?rule:navy);
+    text(root.label,midX,center+11,{color:mono?ink:white,size:32,weight:700,anchor:"middle",
       fit:[rootX+7,center-rootH/2,rootX+rootW-7,center+rootH/2]});
     return {nodes:leaves.length+1,edges};
   }
@@ -234,6 +242,49 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
     for (const edge of links) {
       outgoing[edge.from.column].push(edge);
       incoming[edge.to.column].push(edge);
+    }
+    // Fold terminal pairs only when the middle ranks are pure forks or joins.
+    // This preserves every predecessor while keeping the first/last chain vertical.
+    const ranks=columns.slice(1,-1);
+    const fold=count>=5 && [0,1,count-2,count-1].every(i=>columns[i].length===1)
+      && columns.every(c=>c.length && c.length<=3)
+      && links.every(e=>e.to.column===e.from.column+1)
+      && outgoing.slice(0,-1).every((es,i)=>es.length===columns[i].length*columns[i+1].length
+        && Math.min(columns[i].length,columns[i+1].length)===1)
+      && tasks.every(t=>!t.label.includes("\n"));
+    if (fold && spec.foldEnds===true) {
+      const cw=Math.max(visual.columnWidth??238,...tasks.map(t=>width(t.id+" "+t.label,21,650)+30));
+      const h=98, pitch=cw+62;
+      const band=200;
+      ranks.forEach((col,i)=>col.forEach((task,k)=>{
+        task.cx=cw/2+i*pitch;
+        task.cy=band+h/2+(k-(col.length-1)/2)*band;
+      }));
+      const first=columns[0][0],last=columns.at(-1)[0];
+      const a=ranks[0][0],b=ranks.at(-1)[0];
+      first.cx=a.cx; last.cx=b.cx;
+      first.cy=a.cy-band*.6; a.cy+=band*.6; last.cy=b.cy+band;
+      for (const [u,v] of [[first,a],[b,last]])
+        route([[u.cx,u.cy+h/2],[v.cx,v.cy-h/2]],true);
+      for(let i=1;i<ranks.length;i++) {
+        const us=ranks[i-1],vs=ranks[i],x=i*pitch-31;
+        const ys=[...us,...vs].map(t=>t.cy);
+        const lo=Math.min(...ys),hi=Math.max(...ys);
+        if(hi>lo) route([[x,lo],[x,hi]]);
+        for(const t of us) route([[t.cx+cw/2,t.cy],[x,t.cy]]);
+        for(const t of vs) route([[x,t.cy],[t.cx-cw/2,t.cy]],true);
+        if(us.length+vs.length>2)
+          make("circle",{cx:x,cy:(us.length===1?us:vs)[0].cy,r:4.5,fill:wire});
+      }
+      for(const t of tasks) {
+        const [dark,pale,border]=groupTone(t.tone),x=t.cx,y=t.cy;
+        block(x-cw/2,y-h/2,cw,h,pale,border);
+        const date=s=>s.slice(5).replace("-","/");
+        text(t.id+" "+t.label,x,y+(t.start?-8:7),{size:21,weight:650,color:dark,anchor:"middle"});
+        if(t.start) text(date(t.start)+(t.start===t.end?"":" – "+date(t.end)),x,y+23,
+          {size:16,weight:500,anchor:"middle"});
+      }
+      return {nodes:tasks.length,edges:links.length};
     }
     const cw=183,h=72,yStep=106;
     const widths=columns.map((column,i)=>cw+(i===count-1?0:Math.max(45,29+11*(outgoing[i].length+incoming[i+1].filter(edge=>edge.from.column<i).length))));
@@ -274,8 +325,24 @@ window.renderExtendedProject = function ({spec, mono, ink, outline, rule, palett
     };
     sortEndpoints("from","to");
     sortEndpoints("to","from");
-    const drawings=[];
+    // A single source or a single sink may share a bus. Never connect a many-to-many subgraph.
+    const drawings=[], routed=new Set();
+    outgoing.forEach((fan,i)=>{
+      if (fan.length<2 || fan.some(e=>e.to.column!==i+1) || incoming[i+1].length!==fan.length) return;
+      const left=[...new Set(fan.map(e=>e.from))], right=[...new Set(fan.map(e=>e.to))];
+      if (left.length!==1 && right.length!==1) return;
+      const mid=(xs[i]+cw+xs[i+1])/2;
+      const ys=[...left,...right].map(t=>t.y+h/2);
+      route([[mid,Math.min(...ys)],[mid,Math.max(...ys)]]);
+      for (const t of left) route([[t.x+cw,t.y+h/2],[mid,t.y+h/2]]);
+      for (const t of right) route([[mid,t.y+h/2],[t.x,t.y+h/2]],true);
+      for (const cy of new Set(ys)) {
+        if (cy>Math.min(...ys) && cy<Math.max(...ys)) make("circle",{cx:mid,cy,r:3,fill:wire});
+      }
+      fan.forEach(e=>routed.add(e));
+    });
     for (const edge of links) {
+      if (routed.has(edge)) continue;
       const {from,to,fromY,toY}=edge;
       const px=from.x+cw, ex=to.x;
       const slot=outgoing[from.column].indexOf(edge);

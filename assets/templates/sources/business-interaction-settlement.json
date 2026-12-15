@@ -1,0 +1,264 @@
+{
+  "type": "architecture-view",
+  "view": "business-interaction",
+  "title": "跨企业结算",
+  "perspective": "business",
+  "groups": [
+    {
+      "id": "team0",
+      "label": "采购企业",
+      "x": 30,
+      "y": 25,
+      "w": 330,
+      "h": 520,
+      "style": "boundary",
+      "tone": "blue"
+    },
+    {
+      "id": "team1",
+      "label": "供应商",
+      "x": 840,
+      "y": 25,
+      "w": 330,
+      "h": 520,
+      "style": "boundary",
+      "tone": "sage"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "label": "采购部",
+      "note": "签发采购订单",
+      "x": 87,
+      "y": 108,
+      "w": 250,
+      "h": 100,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n1",
+      "label": "财务部",
+      "note": "核准对公付款",
+      "x": 87,
+      "y": 379,
+      "w": 250,
+      "h": 100,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n2",
+      "label": "销售部",
+      "note": "确认订单与交期",
+      "x": 863,
+      "y": 108,
+      "w": 250,
+      "h": 100,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n3",
+      "label": "结算部",
+      "note": "核销应收账款",
+      "x": 863,
+      "y": 379,
+      "w": 250,
+      "h": 100,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n4",
+      "label": "银行",
+      "note": "办理跨行转账",
+      "x": 498,
+      "y": 379,
+      "w": 204,
+      "h": 100,
+      "tone": "plum",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          337,
+          136
+        ],
+        [
+          863,
+          136
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "发送采购订单",
+      "labelAt": [
+        600,
+        120
+      ],
+      "from": "n0",
+      "to": "n2",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          863,
+          180
+        ],
+        [
+          337,
+          180
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "确认订单与交期",
+      "labelAt": [
+        600,
+        207
+      ],
+      "from": "n2",
+      "to": "n0",
+      "tone": "plum"
+    },
+    {
+      "points": [
+        [
+          212,
+          208
+        ],
+        [
+          212,
+          379
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "验收后请款",
+      "labelAt": [
+        284,
+        299
+      ],
+      "from": "n0",
+      "to": "n1",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          988,
+          208
+        ],
+        [
+          988,
+          379
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "登记应收",
+      "labelAt": [
+        1050,
+        299
+      ],
+      "from": "n2",
+      "to": "n3",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          337,
+          429
+        ],
+        [
+          498,
+          429
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "提交付款指令",
+      "labelAt": [
+        429,
+        414
+      ],
+      "from": "n1",
+      "to": "n4",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          702,
+          429
+        ],
+        [
+          863,
+          429
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "通知收款到账",
+      "labelAt": [
+        771,
+        414
+      ],
+      "from": "n4",
+      "to": "n3",
+      "tone": "plum"
+    }
+  ],
+  "visual": {
+    "minWidth": 1200,
+    "minHeight": 570,
+    "titleSize": 21.0,
+    "noteSize": 16.0,
+    "edgeSize": 17.0,
+    "lineWidth": 2.2,
+    "borderWidth": 1.6,
+    "groupSize": 22.0,
+    "nodeColors": {
+      "blue": [
+        "#ECF4FF",
+        "#7DA4D2",
+        "#285580"
+      ],
+      "sage": [
+        "#E6F6F0",
+        "#6AAF9E",
+        "#136B5C"
+      ],
+      "plum": [
+        "#F3EFFB",
+        "#AB94CF",
+        "#74519B"
+      ]
+    },
+    "noteColor": "#193854",
+    "panelColor": "#F9FBFE",
+    "centerGroups": true
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "type": "flow-view",
+  "title": "购买成功路径",
+  "perspective": "business",
+  "entrypoints": [
+    "select"
+  ],
+  "terminals": [
+    "done"
+  ],
+  "groups": [],
+  "nodes": [
+    {
+      "id": "select",
+      "label": "挑选商品",
+      "note": "选择规格与数量",
+      "x": 38,
+      "y": 36,
+      "w": 246,
+      "h": 98,
+      "tone": "blue",
+      "shape": "box",
+      "strong": true,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "submit",
+      "label": "提交订单",
+      "note": "确认地址与金额",
+      "x": 442,
+      "y": 36,
+      "w": 246,
+      "h": 98,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "stock",
+      "label": "预占库存",
+      "note": "生成待付款订单",
+      "x": 846,
+      "y": 36,
+      "w": 246,
+      "h": 98,
+      "tone": "plum",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "pay",
+      "label": "完成支付",
+      "note": "核实付款结果",
+      "x": 846,
+      "y": 254,
+      "w": 246,
+      "h": 98,
+      "tone": "plum",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "ship",
+      "label": "仓库发货",
+      "note": "交运并回传单号",
+      "x": 442,
+      "y": 254,
+      "w": 246,
+      "h": 98,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "done",
+      "label": "确认收货",
+      "note": "订单完成",
+      "x": 38,
+      "y": 254,
+      "w": 246,
+      "h": 98,
+      "tone": "sage",
+      "shape": "box",
+      "strong": true,
+      "filled": true,
+      "keepPosition": true
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          284,
+          85
+        ],
+        [
+          442,
+          85
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "select",
+      "to": "submit"
+    },
+    {
+      "points": [
+        [
+          688,
+          85
+        ],
+        [
+          846,
+          85
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "submit",
+      "to": "stock"
+    },
+    {
+      "points": [
+        [
+          969,
+          134
+        ],
+        [
+          969,
+          254
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "stock",
+      "to": "pay"
+    },
+    {
+      "points": [
+        [
+          846,
+          303
+        ],
+        [
+          688,
+          303
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "pay",
+      "to": "ship"
+    },
+    {
+      "points": [
+        [
+          442,
+          303
+        ],
+        [
+          284,
+          303
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "ship",
+      "to": "done"
+    }
+  ],
+  "visual": {
+    "minWidth": 1130,
+    "minHeight": 388,
+    "titleSize": 21.0,
+    "noteSize": 16.0,
+    "edgeSize": 17,
+    "lineWidth": 2.2,
+    "borderWidth": 1.6,
+    "nodeColors": {
+      "blue": [
+        "#ECF4FF",
+        "#7DA4D2",
+        "#285580"
+      ],
+      "plum": [
+        "#F3EFFB",
+        "#AB94CF",
+        "#74519B"
+      ],
+      "sage": [
+        "#E6F6F0",
+        "#6AAF9E",
+        "#136B5C"
+      ]
+    },
+    "decisionSize": 18,
+    "noteColor": "#193854"
+  }
+}

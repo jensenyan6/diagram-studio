@@ -1,0 +1,352 @@
+{
+  "type": "architecture-view",
+  "view": "application",
+  "title": "电商应用架构",
+  "perspective": "application",
+  "groups": [
+    {
+      "id": "g0",
+      "x": 24,
+      "y": 24,
+      "w": 220,
+      "h": 476,
+      "label": "渠道应用",
+      "tone": "gray",
+      "style": "header",
+      "strong": true,
+      "centered": true
+    },
+    {
+      "id": "g1",
+      "x": 334,
+      "y": 24,
+      "w": 572,
+      "h": 476,
+      "label": "内部应用",
+      "tone": "blue",
+      "style": "header",
+      "strong": true,
+      "centered": true
+    },
+    {
+      "id": "g2",
+      "x": 996,
+      "y": 24,
+      "w": 220,
+      "h": 476,
+      "label": "外部系统",
+      "tone": "gray",
+      "style": "header",
+      "strong": true,
+      "centered": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "x": 44,
+      "y": 119,
+      "w": 186,
+      "h": 98,
+      "label": "商城前端",
+      "tone": "gray",
+      "note": "商品浏览与下单",
+      "strong": false,
+      "filled": false,
+      "keepPosition": true
+    },
+    {
+      "id": "n1",
+      "x": 44,
+      "y": 357,
+      "w": 186,
+      "h": 98,
+      "label": "商家工作台",
+      "tone": "gray",
+      "note": "商品和售后处理",
+      "strong": false,
+      "filled": false,
+      "keepPosition": true
+    },
+    {
+      "id": "n2",
+      "x": 348,
+      "y": 119,
+      "w": 208,
+      "h": 98,
+      "label": "商品应用",
+      "tone": "sand",
+      "note": "商品与价格",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n3",
+      "x": 684,
+      "y": 119,
+      "w": 208,
+      "h": 98,
+      "label": "交易应用",
+      "tone": "blue",
+      "note": "订单与支付编排",
+      "strong": true,
+      "filled": false,
+      "keepPosition": true
+    },
+    {
+      "id": "n4",
+      "x": 348,
+      "y": 357,
+      "w": 208,
+      "h": 98,
+      "label": "售后应用",
+      "tone": "plum",
+      "note": "退换货与退款",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n5",
+      "x": 684,
+      "y": 357,
+      "w": 208,
+      "h": 98,
+      "label": "履约应用",
+      "tone": "sage",
+      "note": "库存、发运与配送",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n6",
+      "x": 1010,
+      "y": 119,
+      "w": 186,
+      "h": 98,
+      "label": "支付平台",
+      "tone": "gray",
+      "note": "支付与退款",
+      "strong": false,
+      "filled": false,
+      "keepPosition": true
+    },
+    {
+      "id": "n7",
+      "x": 1010,
+      "y": 357,
+      "w": 186,
+      "h": 98,
+      "label": "物流平台",
+      "tone": "gray",
+      "note": "运单与物流轨迹",
+      "strong": false,
+      "filled": false,
+      "keepPosition": true
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          230,
+          168
+        ],
+        [
+          348,
+          168
+        ]
+      ],
+      "label": "查商品",
+      "labelAt": [
+        288,
+        155
+      ],
+      "style": "normal",
+      "from": "n0",
+      "to": "n2",
+      "keepBends": true,
+      "tone": "gray"
+    },
+    {
+      "points": [
+        [
+          137,
+          217
+        ],
+        [
+          137,
+          286
+        ],
+        [
+          727,
+          286
+        ],
+        [
+          727,
+          217
+        ]
+      ],
+      "label": "提交订单",
+      "labelAt": [
+        450,
+        273
+      ],
+      "style": "normal",
+      "from": "n0",
+      "to": "n3",
+      "keepBends": true,
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          892,
+          168
+        ],
+        [
+          1010,
+          168
+        ]
+      ],
+      "label": "支付请求",
+      "labelAt": [
+        952,
+        155
+      ],
+      "style": "normal",
+      "from": "n3",
+      "to": "n6",
+      "keepBends": true,
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          230,
+          406
+        ],
+        [
+          348,
+          406
+        ]
+      ],
+      "label": "处理工单",
+      "labelAt": [
+        288,
+        393
+      ],
+      "style": "normal",
+      "from": "n1",
+      "to": "n4",
+      "keepBends": true,
+      "tone": "gray"
+    },
+    {
+      "points": [
+        [
+          809,
+          217
+        ],
+        [
+          809,
+          357
+        ]
+      ],
+      "label": "订单事件",
+      "labelAt": [
+        853,
+        286
+      ],
+      "style": "async",
+      "from": "n3",
+      "to": "n5",
+      "keepBends": true,
+      "tone": "plum"
+    },
+    {
+      "points": [
+        [
+          556,
+          406
+        ],
+        [
+          684,
+          406
+        ]
+      ],
+      "label": "退货入库",
+      "labelAt": [
+        620,
+        393
+      ],
+      "style": "normal",
+      "from": "n4",
+      "to": "n5",
+      "keepBends": true,
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          892,
+          406
+        ],
+        [
+          1010,
+          406
+        ]
+      ],
+      "label": "创建运单",
+      "labelAt": [
+        952,
+        393
+      ],
+      "style": "normal",
+      "from": "n5",
+      "to": "n7",
+      "keepBends": true,
+      "tone": "sage"
+    }
+  ],
+  "visual": {
+    "minWidth": 1240,
+    "minHeight": 524,
+    "titleSize": 21.0,
+    "noteSize": 17.0,
+    "edgeSize": 17.0,
+    "lineWidth": 2.15,
+    "borderWidth": 1.5,
+    "groupSize": 21.0,
+    "nodeColors": {
+      "gray": [
+        "#FFFFFF",
+        "#AABDD0",
+        "#142D49"
+      ],
+      "sand": [
+        "#FFFAEF",
+        "#D9AB60",
+        "#805016"
+      ],
+      "plum": [
+        "#F5F1FC",
+        "#AD97CE",
+        "#563986"
+      ],
+      "sage": [
+        "#E7F7F1",
+        "#73B5A1",
+        "#085E52"
+      ]
+    },
+    "emphasis": "#205799",
+    "noteColor": "#435D77",
+    "headerColors": {
+      "blue": "#183C64",
+      "gray": "#506B86"
+    }
+  }
+}

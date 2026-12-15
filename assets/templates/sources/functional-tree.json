@@ -1,0 +1,88 @@
+{
+  "type": "functional-tree",
+  "root": {
+    "id": "fulfillment",
+    "label": "订单履约系统",
+    "children": [
+      {
+        "id": "warehouse",
+        "label": "库存与仓配",
+        "children": [
+          {
+            "id": "warehouse-1",
+            "label": "库存预占"
+          },
+          {
+            "id": "warehouse-2",
+            "label": "出库单下发"
+          },
+          {
+            "id": "warehouse-3",
+            "label": "发货确认"
+          }
+        ]
+      },
+      {
+        "id": "carrier",
+        "label": "运输跟踪",
+        "children": [
+          {
+            "id": "carrier-1",
+            "label": "运单绑定"
+          },
+          {
+            "id": "carrier-2",
+            "label": "轨迹回传"
+          },
+          {
+            "id": "carrier-3",
+            "label": "签收确认"
+          }
+        ]
+      },
+      {
+        "id": "exceptions",
+        "label": "履约异常",
+        "children": [
+          {
+            "id": "exceptions-1",
+            "label": "异常查询"
+          },
+          {
+            "id": "exceptions-2",
+            "label": "事件补发"
+          },
+          {
+            "id": "exceptions-3",
+            "label": "履约对账"
+          }
+        ]
+      },
+      {
+        "id": "order",
+        "label": "订单查询",
+        "children": [
+          {
+            "id": "order-1",
+            "label": "发货状态"
+          },
+          {
+            "id": "order-2",
+            "label": "物流轨迹"
+          },
+          {
+            "id": "order-3",
+            "label": "签收结果"
+          }
+        ]
+      }
+    ]
+  },
+  "orientation": "vertical",
+  "visual": {
+    "minWidth": 1152,
+    "minHeight": 426,
+    "columnWidth": 246,
+    "columnGap": 34
+  }
+}

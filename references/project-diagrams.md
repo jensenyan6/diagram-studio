@@ -28,3 +28,5 @@
 - 明确要求 Mermaid 时，树形图使用 `flowchart TB` 的无箭头线，发布泳道用责任分组和具名分支。图种分别声明为 `wbs`、`functional-tree` 或 `release-swimlane`。
 
 图内保留根节点、任务、功能、泳道、条件、刻度和必要图例。整图标题、说明和示例假设放在图外。源文件和 PNG 默认用相同中文基名。指定英文可用 `scaffold wbs --name order-fulfillment-wbs`，随后用 `render diagrams/sources/order-fulfillment-wbs.json`。
+
+功能结构树按从属拆解。末级同组名称较长时用 `orientation: "vertical"`，短名称可横排 `horizontal`，默认 `auto`。可对单个父节点覆盖，检查同一模块的所有末级功能都连到自身干线。不要用箭头表达包含关系。甘特按周汇报范围和里程碑，按日核对日期、周末和关键交接，两版从同一排期派生。

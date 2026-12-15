@@ -1,0 +1,280 @@
+{
+  "type": "architecture-view",
+  "view": "change-impact",
+  "perspective": "tech",
+  "focus": "event",
+  "nodes": [
+    {
+      "id": "event",
+      "label": "退款渠道变更",
+      "note": "区分原路退回与余额",
+      "x": 36,
+      "y": 133,
+      "w": 246,
+      "h": 104,
+      "tone": "blue",
+      "shape": "box",
+      "strong": true,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "read-model",
+      "label": "订单查询服务",
+      "note": "返回退款渠道",
+      "x": 424,
+      "y": 40,
+      "w": 214,
+      "h": 102,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "app",
+      "label": "订单详情页",
+      "note": "展示实际退款渠道",
+      "x": 758,
+      "y": 40,
+      "w": 214,
+      "h": 102,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "page",
+      "label": "页面回归",
+      "note": "核对两种渠道文案",
+      "x": 1092,
+      "y": 40,
+      "w": 214,
+      "h": 102,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "report",
+      "label": "对账报表",
+      "note": "按渠道汇总退款",
+      "x": 424,
+      "y": 228,
+      "w": 214,
+      "h": 102,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "account",
+      "label": "渠道对账",
+      "note": "核对笔数与金额",
+      "x": 758,
+      "y": 228,
+      "w": 214,
+      "h": 102,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "contract",
+      "label": "对账回归",
+      "note": "校验分渠道及总额",
+      "x": 1092,
+      "y": 228,
+      "w": 214,
+      "h": 102,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          282,
+          185
+        ],
+        [
+          315,
+          185
+        ],
+        [
+          315,
+          91
+        ],
+        [
+          424,
+          91
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "新增字段",
+      "labelAt": [
+        369,
+        75
+      ],
+      "bundle": "impact",
+      "from": "event",
+      "to": "read-model",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          638,
+          91
+        ],
+        [
+          758,
+          91
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "展示渠道",
+      "labelAt": [
+        698,
+        75
+      ],
+      "from": "read-model",
+      "to": "app",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          972,
+          91
+        ],
+        [
+          1092,
+          91
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "核对展示",
+      "labelAt": [
+        1032,
+        75
+      ],
+      "from": "app",
+      "to": "page",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          282,
+          185
+        ],
+        [
+          315,
+          185
+        ],
+        [
+          315,
+          279
+        ],
+        [
+          424,
+          279
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "调整口径",
+      "labelAt": [
+        369,
+        263
+      ],
+      "bundle": "impact",
+      "from": "event",
+      "to": "report",
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          638,
+          279
+        ],
+        [
+          758,
+          279
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "逐项核对",
+      "labelAt": [
+        698,
+        263
+      ],
+      "from": "report",
+      "to": "account",
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          972,
+          279
+        ],
+        [
+          1092,
+          279
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "验证汇总",
+      "labelAt": [
+        1032,
+        263
+      ],
+      "from": "account",
+      "to": "contract",
+      "tone": "sage"
+    }
+  ],
+  "groups": [],
+  "visual": {
+    "minWidth": 1340,
+    "minHeight": 370,
+    "titleSize": 21.0,
+    "noteSize": 16.0,
+    "edgeSize": 17.0,
+    "lineWidth": 2.2,
+    "borderWidth": 1.6,
+    "nodeColors": {
+      "blue": [
+        "#ECF4FF",
+        "#7DA4D2",
+        "#285580"
+      ],
+      "sage": [
+        "#E6F6F0",
+        "#6AAF9E",
+        "#136B5C"
+      ]
+    }
+  }
+}

@@ -1,0 +1,521 @@
+{
+  "type": "flow-view",
+  "title": "售后处理",
+  "perspective": "business",
+  "entrypoints": [
+    "apply"
+  ],
+  "terminals": [
+    "reject",
+    "manual",
+    "done",
+    "query"
+  ],
+  "groups": [],
+  "nodes": [
+    {
+      "id": "apply",
+      "label": "提交售后申请",
+      "note": "",
+      "x": 339,
+      "y": 31,
+      "w": 222,
+      "h": 60,
+      "tone": "blue",
+      "shape": "pill",
+      "strong": true,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "review",
+      "label": "客服核对凭证",
+      "note": "",
+      "x": 339,
+      "y": 144,
+      "w": 222,
+      "h": 60,
+      "tone": "plum",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "eligible",
+      "label": "审核结果？",
+      "note": "",
+      "x": 349,
+      "y": 261,
+      "w": 202,
+      "h": 84,
+      "tone": "sand",
+      "shape": "decision",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "supplement",
+      "label": "补充凭证",
+      "note": "",
+      "x": 44,
+      "y": 273,
+      "w": 222,
+      "h": 60,
+      "tone": "sand",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "reject",
+      "label": "驳回并告知原因",
+      "note": "",
+      "x": 634,
+      "y": 273,
+      "w": 222,
+      "h": 60,
+      "tone": "rust",
+      "shape": "pill",
+      "strong": true,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "choice",
+      "label": "需要退货？",
+      "note": "",
+      "x": 349,
+      "y": 402,
+      "w": 202,
+      "h": 84,
+      "tone": "sand",
+      "shape": "decision",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "return",
+      "label": "寄回商品并验收",
+      "note": "",
+      "x": 44,
+      "y": 414,
+      "w": 222,
+      "h": 60,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "warehouse",
+      "label": "验收合格？",
+      "note": "",
+      "x": 54,
+      "y": 535,
+      "w": 202,
+      "h": 84,
+      "tone": "sand",
+      "shape": "decision",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "manual",
+      "label": "转人工处理",
+      "note": "",
+      "x": 44,
+      "y": 703,
+      "w": 222,
+      "h": 60,
+      "tone": "sand",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "refund",
+      "label": "生成退款单",
+      "note": "",
+      "x": 339,
+      "y": 547,
+      "w": 222,
+      "h": 60,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "pay",
+      "label": "执行并核对退款",
+      "note": "",
+      "x": 339,
+      "y": 703,
+      "w": 222,
+      "h": 60,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "done",
+      "label": "退款到账",
+      "note": "",
+      "x": 339,
+      "y": 837,
+      "w": 222,
+      "h": 60,
+      "tone": "sage",
+      "shape": "pill",
+      "strong": true,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "query",
+      "label": "转退款查证",
+      "note": "",
+      "x": 634,
+      "y": 703,
+      "w": 222,
+      "h": 60,
+      "tone": "sand",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          450,
+          91
+        ],
+        [
+          450,
+          144
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "apply",
+      "to": "review",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          450,
+          204
+        ],
+        [
+          450,
+          261
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "review",
+      "to": "eligible",
+      "tone": "sand"
+    },
+    {
+      "points": [
+        [
+          349,
+          303
+        ],
+        [
+          266,
+          303
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "缺材料",
+      "labelAt": [
+        307,
+        289
+      ],
+      "from": "eligible",
+      "to": "supplement",
+      "tone": "sand"
+    },
+    {
+      "points": [
+        [
+          551,
+          303
+        ],
+        [
+          634,
+          303
+        ]
+      ],
+      "style": "negative",
+      "keepBends": true,
+      "label": "不通过",
+      "labelAt": [
+        593,
+        289
+      ],
+      "from": "eligible",
+      "to": "reject",
+      "tone": "rust"
+    },
+    {
+      "points": [
+        [
+          155,
+          273
+        ],
+        [
+          155,
+          174
+        ],
+        [
+          339,
+          174
+        ]
+      ],
+      "style": "return",
+      "keepBends": true,
+      "label": "重新提交",
+      "labelAt": [
+        247,
+        158
+      ],
+      "from": "supplement",
+      "to": "review",
+      "tone": "plum"
+    },
+    {
+      "points": [
+        [
+          450,
+          345
+        ],
+        [
+          450,
+          402
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "通过",
+      "labelAt": [
+        483,
+        378
+      ],
+      "from": "eligible",
+      "to": "choice",
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          349,
+          444
+        ],
+        [
+          266,
+          444
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "是",
+      "labelAt": [
+        307,
+        430
+      ],
+      "from": "choice",
+      "to": "return",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          155,
+          474
+        ],
+        [
+          155,
+          535
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "return",
+      "to": "warehouse",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          155,
+          619
+        ],
+        [
+          155,
+          703
+        ]
+      ],
+      "style": "negative",
+      "keepBends": true,
+      "label": "否",
+      "labelAt": [
+        180,
+        667
+      ],
+      "from": "warehouse",
+      "to": "manual",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          450,
+          486
+        ],
+        [
+          450,
+          547
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "否",
+      "labelAt": [
+        474,
+        523
+      ],
+      "from": "choice",
+      "to": "refund",
+      "tone": "rust"
+    },
+    {
+      "points": [
+        [
+          256,
+          577
+        ],
+        [
+          339,
+          577
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "是",
+      "labelAt": [
+        297,
+        562
+      ],
+      "from": "warehouse",
+      "to": "refund",
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          450,
+          607
+        ],
+        [
+          450,
+          703
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "from": "refund",
+      "to": "pay",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          450,
+          763
+        ],
+        [
+          450,
+          837
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "已确认",
+      "labelAt": [
+        493,
+        805
+      ],
+      "from": "pay",
+      "to": "done",
+      "tone": "sage"
+    },
+    {
+      "points": [
+        [
+          561,
+          733
+        ],
+        [
+          634,
+          733
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "未确认",
+      "labelAt": [
+        598,
+        719
+      ],
+      "from": "pay",
+      "to": "query",
+      "tone": "sand"
+    }
+  ],
+  "visual": {
+    "minWidth": 910,
+    "minHeight": 938,
+    "titleSize": 21.0,
+    "noteSize": 16,
+    "edgeSize": 17.0,
+    "lineWidth": 2.2,
+    "borderWidth": 1.6,
+    "nodeColors": {
+      "plum": [
+        "#F3EFFB",
+        "#AB94CF",
+        "#74519B"
+      ],
+      "sand": [
+        "#FFF5DF",
+        "#D7A661",
+        "#915819"
+      ],
+      "blue": [
+        "#ECF4FF",
+        "#7DA4D2",
+        "#285580"
+      ]
+    },
+    "decisionSize": 18,
+    "noteColor": "#193854"
+  }
+}

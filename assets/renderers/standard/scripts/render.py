@@ -258,9 +258,11 @@ def build_page(bodies, mermaid_js, width, opts=None):
 <pre id="__report">{}</pre>
 <script>var __opts = %s;</script>
 <script>%s</script>
-<script data-line-art="%s">%s</script>
+<script data-border="%s" data-line-art="%s">%s</script>
 <script>
 %s
+%s
+const erSources=Array.from(document.querySelectorAll(".mermaid"),el=>el.textContent);
 function fixSequenceLifelines(){
   document.querySelectorAll('.mermaid svg').forEach(function(svg){
     if(!svg.querySelector('.messageText')) return;
@@ -481,7 +483,8 @@ mermaid.run({ querySelector:'.mermaid' }).then(async function(){
   });
   // 按 viewBox 给 svg 定死尺寸：mermaid 只给 viewBox + max-width，放在
   // display:inline-block 的容器里会按收缩宽度算，图被缩到一半、四周留大片空白
-  var out = [].slice.call(document.querySelectorAll('.mermaid svg')).map(function(svg){
+  var out = [].slice.call(document.querySelectorAll('.mermaid svg')).map(function(svg,index){
+    layoutEntityTables(svg,erSources[index]||"",document.querySelector("[data-line-art]").dataset.lineArt==="true");
     var vb = svg.viewBox && svg.viewBox.baseVal;
     if(vb && vb.width){
       svg.setAttribute('width', vb.width);
@@ -500,8 +503,10 @@ mermaid.run({ querySelector:'.mermaid' }).then(async function(){
 </script>
 </body></html>
 """ % (PAGE_CSS, blocks, json.dumps(opts or {}, ensure_ascii=False), mermaid_js,
+       "true" if os.environ.get("DIAGRAM_STUDIO_BORDER") == "1" else "false",
        "true" if os.environ.get("DIAGRAM_STUDIO_LINE_ART") == "1" else "false",
-       (SKILL.parents[2] / "assets/frame.js").read_text(encoding="utf-8"), CHECK_JS)
+       (SKILL.parents[2] / "assets/frame.js").read_text(encoding="utf-8"), CHECK_JS,
+       (SKILL / "assets/er-tables.js").read_text(encoding="utf-8"))
 
 
 def run_chrome(chrome, url, profile, png, width, height, dump):

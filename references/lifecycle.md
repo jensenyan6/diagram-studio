@@ -27,3 +27,5 @@
 - **变更影响** `change-impact`。`focus` 记录具体变更节点。箭头指向受影响方，标明变化传导的对象或契约。节点补充本次要改或回归的内容，待确认的影响用文字标清。
 
 文档交付字段见 [文档配图](document-delivery.md)。
+
+严格 UML 用例图可用 `shape: "actor"` 和 `shape: "ellipse"`。用例间 `include` 从基础用例指向必需用例，`extend` 从扩展用例指向被扩展用例，标签分别为 `«include»` 和 `«extend»`。同类主体的 `generalization` 从特殊指向一般。普通 `association` 跨越系统边界且不画箭头。Mermaid 流程语法只能近似表达这些符号，严格符号要求优先用结构化 PNG。

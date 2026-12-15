@@ -1,0 +1,338 @@
+{
+  "type": "architecture-view",
+  "view": "business-interaction",
+  "title": "采购协调",
+  "perspective": "business",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "n0",
+      "label": "需求部门",
+      "note": "明确规格与数量",
+      "x": 49,
+      "y": 59,
+      "w": 238,
+      "h": 104,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n1",
+      "label": "供应商",
+      "note": "报价并确认交期",
+      "x": 833,
+      "y": 59,
+      "w": 238,
+      "h": 104,
+      "tone": "sand",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n2",
+      "label": "财务部门",
+      "note": "核对发票与付款",
+      "x": 49,
+      "y": 397,
+      "w": 238,
+      "h": 104,
+      "tone": "plum",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n3",
+      "label": "仓库",
+      "note": "收货并验收",
+      "x": 833,
+      "y": 397,
+      "w": 238,
+      "h": 104,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n4",
+      "label": "采购专员",
+      "note": "询价、下单与跟进",
+      "x": 426,
+      "y": 219,
+      "w": 268,
+      "h": 122,
+      "tone": "blue",
+      "shape": "box",
+      "strong": true,
+      "filled": true,
+      "keepPosition": true
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          287,
+          87
+        ],
+        [
+          514,
+          87
+        ],
+        [
+          514,
+          219
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "提交采购需求",
+      "labelAt": [
+        399,
+        71
+      ],
+      "from": "n0",
+      "to": "n4",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          426,
+          252
+        ],
+        [
+          351,
+          252
+        ],
+        [
+          351,
+          135
+        ],
+        [
+          287,
+          135
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "确认采购计划",
+      "labelAt": [
+        432,
+        180
+      ],
+      "from": "n4",
+      "to": "n0",
+      "tone": "plum"
+    },
+    {
+      "points": [
+        [
+          606,
+          219
+        ],
+        [
+          606,
+          87
+        ],
+        [
+          833,
+          87
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "发送询价单",
+      "labelAt": [
+        721,
+        71
+      ],
+      "from": "n4",
+      "to": "n1",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          833,
+          135
+        ],
+        [
+          769,
+          135
+        ],
+        [
+          769,
+          252
+        ],
+        [
+          694,
+          252
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "反馈报价与交期",
+      "labelAt": [
+        688,
+        180
+      ],
+      "from": "n1",
+      "to": "n4",
+      "tone": "plum"
+    },
+    {
+      "points": [
+        [
+          514,
+          341
+        ],
+        [
+          514,
+          473
+        ],
+        [
+          287,
+          473
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "提交付款资料",
+      "labelAt": [
+        399,
+        499
+      ],
+      "from": "n4",
+      "to": "n2",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          287,
+          425
+        ],
+        [
+          351,
+          425
+        ],
+        [
+          351,
+          308
+        ],
+        [
+          426,
+          308
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "反馈付款结果",
+      "labelAt": [
+        432,
+        390
+      ],
+      "from": "n2",
+      "to": "n4",
+      "tone": "plum"
+    },
+    {
+      "points": [
+        [
+          606,
+          341
+        ],
+        [
+          606,
+          473
+        ],
+        [
+          833,
+          473
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "通知到货计划",
+      "labelAt": [
+        721,
+        499
+      ],
+      "from": "n4",
+      "to": "n3",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          833,
+          425
+        ],
+        [
+          769,
+          425
+        ],
+        [
+          769,
+          308
+        ],
+        [
+          694,
+          308
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "回传验收结果",
+      "labelAt": [
+        688,
+        390
+      ],
+      "from": "n3",
+      "to": "n4",
+      "tone": "plum"
+    }
+  ],
+  "visual": {
+    "minWidth": 1120,
+    "minHeight": 560,
+    "titleSize": 21.0,
+    "noteSize": 16.0,
+    "edgeSize": 17.0,
+    "lineWidth": 2.2,
+    "borderWidth": 1.6,
+    "nodeColors": {
+      "blue": [
+        "#ECF4FF",
+        "#7DA4D2",
+        "#285580"
+      ],
+      "sand": [
+        "#FFF5DF",
+        "#D7A661",
+        "#915819"
+      ],
+      "plum": [
+        "#F3EFFB",
+        "#AB94CF",
+        "#74519B"
+      ],
+      "sage": [
+        "#E6F6F0",
+        "#6AAF9E",
+        "#136B5C"
+      ]
+    },
+    "noteColor": "#193854",
+    "panelColor": "#F9FBFE"
+  }
+}

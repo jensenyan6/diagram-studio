@@ -1,6 +1,6 @@
 # 兼容格式示例
 
-新架构图和流程图使用 `assets/templates/` 的新版模板；这里保留可重新渲染的专用和兼容源码。
+新架构图和流程图使用 `assets/templates/sources/` 的新版模板；这里保留可重新渲染的专用和兼容源码。
 
 - `after-sales-flow.md`：兼容 Mermaid 流程，含判定和回退。
 - `bands-ecommerce-business.json`：层带、侧栏和跨层能力。

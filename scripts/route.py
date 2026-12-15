@@ -11,7 +11,7 @@ import tempfile
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
-from intent import MERMAID_ALIASES, MERMAID_TO_IMAGE, is_multiple_request, requested, resolve, template_kind
+from intent import VARIANTS, MERMAID_ALIASES, MERMAID_TO_IMAGE, is_multiple_request, requested, resolve, template_kind
 from mermaid_output import publish
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +24,9 @@ ALIASES = {
     "seq": "sequence", "layered": "layered-architecture", "state": "state-machine", "gantt": "gantt-week",
 }
 SOURCE_NAMES = {
+    "service-interaction-complex": "复杂系统交互", "business-interaction-hub": "采购协调",
+    "business-interaction-returns": "破损退货协调", "business-interaction-settlement": "跨组织采购结算",
+    "business-interaction-fulfillment": "跨组织履约", "incident-timeline-order": "事件顺序",
     "story-map": "用户故事地图", "incident-timeline": "故障事件时间线", "mind-map": "思维导图",
     "dependency-network": "任务依赖网络", "migration-cutover": "迁移与下线",
     "research-roadmap": "技术预研路线", "research-framework": "研究设计框架",
@@ -44,9 +47,31 @@ FORMATS = (
 STANDARD_ONLY = {"layered-architecture", "entity-relationship"}
 
 
+def select_variant(family, request):
+    """Only choose a layout within an already selected family."""
+    layouts = (
+        ("service-interaction-complex", r"复杂交互|网状|多服务|多条链路|多个中间件"),
+        ("business-interaction-settlement", r"跨组织.*结算|跨企业.*付款"),
+        ("business-interaction-fulfillment", r"跨组织.*履约|跨企业.*交付"),
+        ("business-interaction-returns", r"破损退货|退货协调"),
+        ("business-interaction-hub", r"协调型|采购协调|集中协调"),
+        ("incident-timeline-order", r"等距|按事件顺序|按发生顺序"),
+    )
+    for name, pattern in layouts:
+        if family == VARIANTS[name] and requested(request, pattern, ignore_references=True):
+            return name
+    return family
+
+
 def template_sources():
-    return {p.stem: p for p in sorted(TEMPLATES.iterdir()) if p.is_file()
-            and p.suffix in (".json", ".mmd")}
+    sources = {}
+    for path in sorted((TEMPLATES / "sources").iterdir()):
+        if path.is_file() and path.suffix in (".json", ".mmd"):
+            if path.stem in sources:
+                raise ValueError(f"模板 ID 重复：{sources[path.stem].name} 和 {path.name}")
+            sources[path.stem] = path
+    return sources
+
 
 
 def scaffold(template, out, plan, force=False):
@@ -129,6 +154,9 @@ def main():
     delivery.add_argument("--only", type=int)
     retention_options(delivery)
     delivery.add_argument("--monochrome", action="store_true", help="交付白底黑白线稿 PNG")
+    for command in (render, delivery):
+        command.add_argument("--border", action=argparse.BooleanOptionalAction, default=None,
+                             help="为 PNG 增加装饰边框，--no-border 显式关闭")
     args = parser.parse_args()
     try:
         if args.command == "doctor":
@@ -136,20 +164,29 @@ def main():
             print(json.dumps(doctor(), ensure_ascii=False, indent=2))
             return 0
         mono = getattr(args, "monochrome", False)
-        plan = resolve(args.request, args.style, getattr(args, "format", None), monochrome=mono)
+        plan = resolve(args.request, args.style, getattr(args, "format", None), monochrome=mono, border=getattr(args, "border", None))
+        if getattr(args, "border", None) and plan["format"] == "mermaid":
+            raise ValueError("--border 只用于 PNG")
         if mono and plan["format"] == "mermaid":
             raise ValueError("--monochrome 只用于 PNG")
         if args.command == "resolve":
             if is_multiple_request(args.request, plan):
                 plan["multiple"] = True
             print(json.dumps(plan, ensure_ascii=False, indent=2))
+        elif plan.get("skip"):
+            raise ValueError("请求明确无需绘图，请核对当前指令")
         elif args.command == "scaffold":
             if args.list:
                 for path in template_sources().values():
                     print(path.name)
             elif args.template or not is_multiple_request(args.request, plan) and len(plan["templates"]) == 1:
                 name = args.template or plan["templates"][0]
-                choices = [item for item in plan.get("diagrams", []) if item["template"] == ALIASES.get(name, name)]
+                if not args.template:
+                    name = select_variant(name, args.request)
+                family = VARIANTS.get(name, ALIASES.get(name, name))
+                if plan["templates"] and family not in plan["templates"]:
+                    raise ValueError(f"起稿模板 {name} 与请求不符，请选 {' | '.join(plan['templates'])}")
+                choices = [item for item in plan.get("diagrams", []) if item["template"] == family]
                 out = args.out if args.out is not None else default_source(name, args.name)
                 scaffold(name, out, choices[0] if len(choices) == 1 else plan, args.force)
             else:
@@ -158,6 +195,8 @@ def main():
             if is_multiple_request(args.request, plan):
                 raise ValueError("本请求要求多张图；请逐张传入单图要求、独立图源和输出路径")
             expected = template_kind(plan["templates"][0], args.request) if plan["templates"] else None
+            if args.request and not expected and args.command == "render":
+                print("未识别图种，未核对请求类型，请按原文确认视图", file=sys.stderr)
             if args.out is None:
                 if plan["format"] == "mermaid":
                     raise ValueError("Mermaid 输出需要指定 -o 文件.mmd，或 -o -")
@@ -186,6 +225,8 @@ def render_output(args, plan, expected):
     if expected == "entity-relationship" and plan["style"] == "hand":
         raise ValueError("数据库关系图支持标准 PNG 或 Mermaid 源码")
     flags = [str(args.source), "-o", str(args.out), "--style", plan["style"]]
+    if args.display_width is not None:
+        flags.extend(("--display-width", str(args.display_width)))
     if args.verify:
         flags.append("--verify")
     if args.keep_receipts:
@@ -194,6 +235,8 @@ def render_output(args, plan, expected):
         flags.append("--finalize")
     if args.no_repair:
         flags.append("--no-repair")
+    if plan.get("border"):
+        flags.append("--border")
     if plan.get("monochrome"):
         flags.append("--monochrome")
     if args.only is not None:

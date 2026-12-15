@@ -16,7 +16,7 @@ from route import default_source
 
 
 def template(name):
-    return json.loads((ROOT / "assets/templates" / f"{name}.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "assets/templates/sources" / f"{name}.json").read_text(encoding="utf-8"))
 
 
 class ExtendedProjectTests(unittest.TestCase):

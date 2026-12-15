@@ -9,7 +9,7 @@
 
 [如何选图](#如何选图) · [安装](#安装) · [快速开始](#快速开始) · [图形展示](#图形展示) · [图种与模板](#图种与模板)
 
-<a href="assets/templates/architecture-business.standard.png"><img src="assets/templates/architecture-business.standard.png" width="640" alt="标准风格的电商业务架构图，按业务域和能力分层"></a>
+<a href="assets/templates/standard/architecture-business.png"><img src="assets/templates/standard/architecture-business.png" width="640" alt="标准风格的电商业务架构图，按业务域和能力分层"></a>
 
 ## 如何选图
 
@@ -26,6 +26,14 @@
 | 两个候选引擎在许可、运维成本和延迟指标上各有什么取舍？ | **方案对比表**，逐项列条件和证据，便于横向比较。 |
 
 **按需读取，逐图验收。** 图种明确时直接使用对应模板和规则；需要辨别时才查选图索引。一个问题优先用一张图讲清，已有文字或表格足够时就保留原表达。出图后对照原始描述核对角色、关系和关键分支，再按实际观看尺寸检查字号、留白、连线与遮挡。画幅随内容调整。[选图规则](references/routing.md) · [验收规则](references/quality-gates.md)
+
+### 怎样知道图画对了
+
+“参考架构图配色，只画一张时序图”只选时序图。“上线失败后谁负责切回、谁复验”侧重角色交接，适合泳道图。多张图复用名称与角色颜色，按需加载各自的规则。
+
+- `render` 检查渲染及图种支持的结构、几何约束。提供 `--request` 核对图种。架构、流程、状态 JSON 支持[逻辑行列布局](references/logical-layout.md)，可用 `--display-width` 预估正文中的字号。
+- `deliver` 额外核对[正文清单](references/document-delivery.md)中的消息分支、必经审批、节点名或字段归属。凭据仅证明文件通过了所记录的检查。
+- Agent 仍要打开成图，对照原文检查遗漏、方向、异常和可读性，修正后重验。默认保留成图和可编辑图源，要求复核才留凭据，指定某图定稿才清理对应图源。
 
 ## 安装
 
@@ -114,11 +122,13 @@ npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio
 
 安装后可直接在客户端提出上面的绘图请求。需要从本地模板起稿或复现渲染时，在仓库目录运行以下命令。
 
+PNG 默认无装饰外框，四边各留 24 px。说“画一张有边框的系统交互图”或给 `render`、`deliver` 加 `--border` 即可开启。`--no-border` 显式关闭。系统、泳池、表格等业务边界始终保留。
+
 ```sh
-python3 scripts/route.py render assets/templates/architecture-tech.json -o architecture.png
-python3 scripts/route.py render assets/templates/architecture-tech.json --monochrome -o architecture-line.png
-python3 scripts/route.py --style hand render assets/templates/sequence.mmd -o sequence.png
-python3 scripts/route.py render assets/templates/sequence.mmd --format mermaid --preview sequence-preview.svg -o -
+python3 scripts/route.py render assets/templates/sources/architecture-tech.json -o architecture.png
+python3 scripts/route.py render assets/templates/sources/architecture-tech.json --monochrome -o architecture-line.png
+python3 scripts/route.py --style hand render assets/templates/sources/sequence.mmd -o sequence.png
+python3 scripts/route.py render assets/templates/sources/sequence.mmd --format mermaid --preview sequence-preview.svg -o -
 ```
 
 需要编辑时用 `scaffold <模板> -o <图源>` 创建自己的图源：
@@ -140,68 +150,97 @@ python3 scripts/route.py deliver my-architecture.json --contract contract.json -
 
 正常出图使用已校验的包内 Mermaid 和 Rough.js。PNG 渲染使用本机浏览器，保留浏览器默认沙箱。面向外部用户提供在线渲染时，需要另行设计运行隔离。
 
+指定图种时，例如“参考架构图配色，只画时序图”，只使用时序视图。未指定时，同一笔退货要看岗位交接可用泳道，要看请求与事件可用系统交互，要看退款状态变化可用状态图。模板提供起点，业务关系以原文为准。
+
+用 `--request "画多服务的系统交互图" scaffold` 可按请求起稿，也可以直接指定 `scaffold service-interaction-complex`。结构化图可选[逻辑行列和共享连线](references/logical-layout.md)。在 `render` 或 `deliver` 后指定 `--display-width N` 可按实际栏宽检查可读性。脚本按可用规则检查图源、几何和已声明的约束。交付前仍需对照原文查看实际图片，修正后重新出图。
+
 ## 图形展示
+
+点击图片查看原图，点击 JSON 或 MMD 打开可编辑图源。标准预览保留确认稿，重新渲染时字体、间距和边框可能略有差异。
+
+[需求与规划](#需求与规划) · [调研与分析](#调研与分析) · [架构与数据](#架构与数据) · [业务与系统交互](#业务与系统交互) · [流程与状态](#流程与状态) · [发布与运维](#发布与运维) · [手绘示例](#手绘示例)
 
 ### 需求与规划
 
-**员工自助入职 · 用户故事地图**
+**用户故事地图 · 员工自助入职** · [JSON](assets/templates/sources/story-map.json)
 
-<a href="assets/templates/story-map.standard.png"><img src="assets/templates/story-map.standard.png" width="740" alt="从接受邀请到首日开工，按版本切分的入职活动"></a>
+<a href="assets/templates/standard/story-map.png"><img src="assets/templates/standard/story-map.png" width="740" alt="用户故事地图 · 员工自助入职"></a>
 
-**订单履约上线 · 按周甘特图**
+**周甘特图 · 订单履约上线** · [JSON](assets/templates/sources/gantt-week.json)
 
-<a href="assets/templates/gantt-week.standard.png"><img src="assets/templates/gantt-week.standard.png" width="710" alt="按周展示各项工作和上线里程碑"></a>
+<a href="assets/templates/standard/gantt-week.png"><img src="assets/templates/standard/gantt-week.png" width="720" alt="周甘特图 · 订单履约上线"></a>
 
-### 技术预研
+### 调研与分析
 
-**站内搜索相关性优化 · 技术预研路线图**
+**思维导图 · 企业知识库建设** · [JSON](assets/templates/sources/mind-map.json)
 
-<a href="assets/templates/research-roadmap.standard.png"><img src="assets/templates/research-roadmap.standard.png" width="650" alt="展示共享基线、并行实验和汇合评估"></a>
+<a href="assets/templates/standard/mind-map.png"><img src="assets/templates/standard/mind-map.png" width="700" alt="思维导图 · 企业知识库建设"></a>
+
+**技术预研路线图 · 站内搜索相关性优化** · [JSON](assets/templates/sources/research-roadmap.json)
+
+<a href="assets/templates/standard/research-roadmap.png"><img src="assets/templates/standard/research-roadmap.png" width="620" alt="技术预研路线图 · 站内搜索相关性优化"></a>
 
 ### 架构与数据
 
-| 系统上下文 | 变更影响 |
+| **系统上下文图 · 售后退款** · [JSON](assets/templates/sources/system-context.json) | **变更影响图 · 退款渠道变更** · [JSON](assets/templates/sources/change-impact.json) |
 | --- | --- |
-| <a href="assets/templates/system-context.standard.png"><img src="assets/templates/system-context.standard.png" width="360" alt="系统上下文"></a> | <a href="assets/templates/change-impact.standard.png"><img src="assets/templates/change-impact.standard.png" width="360" alt="变更影响"></a> |
+| <a href="assets/templates/standard/system-context.png"><img src="assets/templates/standard/system-context.png" width="330" alt="系统上下文图 · 售后退款"></a> | <a href="assets/templates/standard/change-impact.png"><img src="assets/templates/standard/change-impact.png" width="380" alt="变更影响图 · 退款渠道变更"></a> |
 
+**应用架构图 · 电商平台** · [JSON](assets/templates/sources/architecture-application.json)
 
-| 应用架构 | 多可用区部署架构 |
-| --- | --- |
-| <a href="assets/templates/architecture-application.standard.png"><img src="assets/templates/architecture-application.standard.png" width="380" alt="应用架构"></a> | <a href="assets/templates/architecture-deploy.standard.png"><img src="assets/templates/architecture-deploy.standard.png" width="340" alt="多可用区部署架构，展示接入区、应用子网和数据子网"></a> |
+<a href="assets/templates/standard/architecture-application.png"><img src="assets/templates/standard/architecture-application.png" width="760" alt="应用架构图 · 电商平台"></a>
 
-| 电商功能架构 | 实体关系 |
-| --- | --- |
-| <a href="assets/templates/architecture-functional.standard.png"><img src="assets/templates/architecture-functional.standard.png" width="330" alt="电商功能架构，展示顾客端和运营端的功能分组"></a> | <a href="assets/templates/entity-relationship.standard.png"><img src="assets/templates/entity-relationship.standard.png" width="345" alt="ER"></a> |
+**技术架构图 · 电商平台** · [JSON](assets/templates/sources/architecture-tech.json)
 
-### 流程与系统交互
+<a href="assets/templates/standard/architecture-tech.png"><img src="assets/templates/standard/architecture-tech.png" width="760" alt="技术架构图 · 电商平台"></a>
 
-**订单履约系统交互**
+**部署架构图 · 双可用区** · [JSON](assets/templates/sources/architecture-deploy.json)
 
-<a href="assets/examples/order-fulfillment-interaction.png"><img src="assets/examples/order-fulfillment-interaction.png" width="700" alt="订单履约系统交互图，展示库存预占、仓配交接与履约状态回传"></a>
+<a href="assets/templates/standard/architecture-deploy.png"><img src="assets/templates/standard/architecture-deploy.png" width="720" alt="部署架构图 · 双可用区"></a>
 
-实线标明订单、仓库与运输系统之间的直接交接，紫色虚线表示经事件总线发布的履约事件。[可编辑 JSON 图源](assets/examples/order-fulfillment-interaction.json)
+**实体关系图 · 订单与明细** · [MMD](assets/templates/sources/entity-relationship.mmd)
 
-| 售后申请分支流程 | 售后凭证核对时序 |
-| --- | --- |
-| <a href="assets/templates/flow-layout.standard.png"><img src="assets/templates/flow-layout.standard.png" width="290" alt="售后申请流程的判定分支与回退路径"></a> | <a href="assets/templates/sequence.standard.png"><img src="assets/templates/sequence.standard.png" width="430" alt="客户、售后服务和订单系统的凭证核对消息"></a> |
+<a href="assets/templates/standard/entity-relationship.png"><img src="assets/templates/standard/entity-relationship.png" width="660" alt="实体关系图 · 订单与明细"></a>
+
+### 业务与系统交互
+
+**业务交互图 · 跨企业采购结算** · [JSON](assets/templates/sources/business-interaction-settlement.json)
+
+<a href="assets/templates/standard/business-interaction-settlement.png"><img src="assets/templates/standard/business-interaction-settlement.png" width="700" alt="业务交互图 · 跨企业采购结算"></a>
+
+**简洁系统交互图 · 衣物导入** · [JSON](assets/templates/sources/service-interaction.json)
+
+<a href="assets/templates/standard/service-interaction.png"><img src="assets/templates/standard/service-interaction.png" width="760" alt="简洁系统交互图 · 衣物导入"></a>
+
+**复杂系统交互图 · 电商交易** · [JSON](assets/templates/sources/service-interaction-complex.json)
+
+<a href="assets/templates/standard/service-interaction-complex.png"><img src="assets/templates/standard/service-interaction-complex.png" width="100%" alt="复杂系统交互图 · 电商交易"></a>
+
+### 流程与状态
+
+**泳道图 · 售后退货** · [JSON](assets/templates/sources/swimlane.json)
+
+<a href="assets/templates/standard/swimlane.png"><img src="assets/templates/standard/swimlane.png" width="600" alt="泳道图 · 售后退货"></a>
+
+**状态图 · 订单生命周期** · [JSON](assets/templates/sources/state-machine.json)
+
+<a href="assets/templates/standard/state-machine.png"><img src="assets/templates/standard/state-machine.png" width="740" alt="状态图 · 订单生命周期"></a>
 
 ### 发布与运维
 
-**故障事件时间线**
+**发布回滚泳道图 · 物流回传灰度发布** · [JSON](assets/templates/sources/release-swimlane.json)
 
-<a href="assets/templates/incident-timeline.standard.png"><img src="assets/templates/incident-timeline.standard.png" width="740" alt="按时间展示告警、止损和恢复"></a>
+<a href="assets/templates/standard/release-swimlane.png"><img src="assets/templates/standard/release-swimlane.png" width="560" alt="发布回滚泳道图 · 物流回传灰度发布"></a>
 
-**发布回滚泳道**
+**故障时间线 · 承运商回传积压** · [JSON](assets/templates/sources/incident-timeline.json)
 
-<a href="assets/templates/release-swimlane.standard.png"><img src="assets/templates/release-swimlane.standard.png" width="620" alt="按角色展示上线放行、流量切回和复验"></a>
+<a href="assets/templates/standard/incident-timeline.png"><img src="assets/templates/standard/incident-timeline.png" width="760" alt="故障时间线 · 承运商回传积压"></a>
 
 ### 手绘示例
 
-**企业知识库建设 · 左右展开思维导图**
-
-<a href="assets/templates/mind-map.hand.png"><img src="assets/templates/mind-map.hand.png" width="680" alt="以企业知识库建设为中心向左右展开的手绘思维导图"></a>
-
-[标准 PNG](assets/templates/mind-map.standard.png) · [可编辑 JSON](assets/templates/mind-map.json)
+| **分支流程图 · 售后申请处理** · [JSON](assets/templates/sources/flow-layout.json) | **时序图 · 售后凭证核对** · [MMD](assets/templates/sources/sequence.mmd) |
+| --- | --- |
+| <a href="assets/templates/hand/flow-layout.png"><img src="assets/templates/hand/flow-layout.png" width="260" alt="分支流程图 · 售后申请处理"></a> | <a href="assets/templates/hand/sequence.png"><img src="assets/templates/hand/sequence.png" width="500" alt="时序图 · 售后凭证核对"></a> |
 
 ## Mermaid 源码与预览
 
@@ -239,72 +278,77 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 
 仓库的回归测试会实际渲染内置 Mermaid 模板和中英文文档示例。交付时仍需按目标栏宽检查布局与内容。
 
-## 图种一览
-
-<details>
-<summary>按问题查找对应图种</summary>
-
-| 类别 | 图种 | 回答的问题 |
-| --- | --- | --- |
-| 项目管理 | [WBS](assets/templates/wbs.standard.png) | 项目的交付物如何拆成可验收的工作包 |
-| 项目管理 | 甘特图（[按周](assets/templates/gantt-week.standard.png)／[按日期](assets/templates/gantt-date.standard.png)） | 任务何时开始与结束，里程碑在哪一天 |
-| 项目管理 | [任务依赖网络](assets/templates/dependency-network.standard.png) | 哪些任务能并行，哪些任务阻塞后续交付 |
-| 需求发现 | [用户故事地图 · 员工自助入职](assets/templates/story-map.standard.png) | 新员工如何从接受邀请走到首日开工，首版需要支持哪些步骤？ |
-| 需求发现 | [左右思维导图 · 企业知识库建设](assets/templates/mind-map.standard.png) | 企业知识库如何组织和维护内容，员工如何查找、访问和反馈？ |
-| 技术预研 | [技术预研路线图 · 站内搜索相关性优化](assets/templates/research-roadmap.standard.png) | 怎样分别验证分词、召回与排序，再用同一批查询比较搜索结果？ |
-| 技术预研 | [三栏研究设计框架](assets/templates/research-framework.standard.png) | 研究主线、内容和方法如何对应 |
-| 架构 | 系统上下文 | 系统边界、外部角色和上下游之间交换什么 |
-| 架构 | 业务架构 | 有哪些业务能力、如何分域 |
-| 架构 | 功能架构 | 各端有哪些功能域、每个功能域包含哪些能力 |
-| 架构 | [树形功能结构](assets/templates/functional-tree.standard.png) | 功能怎样逐级归入系统和功能域 |
-| 架构 | 应用架构 | 有哪些应用、彼此如何协作 |
-| 架构 | 技术架构 | 技术实现由哪些层和组件组成 |
-| 架构 | 数据架构 | 数据从哪来、怎样加工、去了哪里 |
-| 架构 | 部署架构 | 应用与存储部署在哪些网络或可用区 |
-| 架构 | 分层架构 | 系统有哪些层，各层由哪些组件组成 |
-| 流程 | 分支流程 | 流程有判定、分支、汇合或多个回退 |
-| 流程 | 顺序流程 | 一条顺序流程或单条重试 |
-| 流程 | 泳道 | 多角色之间的步骤与交接 |
-| 流程 | [发布回滚泳道](assets/templates/release-swimlane.standard.png) | 谁负责放行、切回旧版和复验 |
-| 发布与运维 | [迁移与下线](assets/templates/migration-cutover.standard.png) | 谁接收流量，何时切换、回退与下线 |
-| 发布与运维 | [故障事件时间线](assets/templates/incident-timeline.standard.png) | 故障何时发生、发现、止损和恢复 |
-| 流程 | 状态机 | 状态转换 |
-| 交互 | 时序 | 消息的时间顺序与响应 |
-| 交互 | 业务交互 | 业务参与方之间交换哪些请求、结果或单据 |
-| 交互 | 服务交互 | 请求经过哪些服务、网关、MQ、缓存或存储 |
-| 数据与变更 | ER | 数据库表之间的关系 |
-| 数据与变更 | 变更影响 | 一处变更会波及哪些系统、数据或测试 |
-| 数据与变更 | 用例／场景 | 谁可以完成哪些目标、哪些目标属于本期 |
-
-</details>
+<a id="图种一览"></a>
 
 ## 图种与模板
 
-点击源码从模板起稿，或打开对应 PNG 查看输出风格。分层架构提供可复制的 Mermaid 骨架，实际场景见上方示例。
+[可编辑图源](assets/templates/sources/) · [标准预览](assets/templates/standard/) · [手绘预览](assets/templates/hand/)
 
-| 图种 | 起稿源码 | 标准 PNG |
-| --- | --- | --- |
-| 用户故事地图 · 员工自助入职 | [JSON](assets/templates/story-map.json) | [PNG](assets/templates/story-map.standard.png) |
-| 左右思维导图 · 企业知识库建设 | [JSON](assets/templates/mind-map.json) | [PNG](assets/templates/mind-map.standard.png) |
-| 技术预研路线图 · 站内搜索相关性优化 | [JSON](assets/templates/research-roadmap.json) | [PNG](assets/templates/research-roadmap.standard.png) |
-| 用例／场景 | [JSON](assets/templates/use-case.json) | [PNG](assets/templates/use-case.standard.png) |
-| 系统上下文 | [JSON](assets/templates/system-context.json) | [PNG](assets/templates/system-context.standard.png) |
-| 变更影响 | [JSON](assets/templates/change-impact.json) | [PNG](assets/templates/change-impact.standard.png) |
-| 业务架构 | [JSON](assets/templates/architecture-business.json) | [PNG](assets/templates/architecture-business.standard.png) |
-| 功能架构 | [JSON](assets/templates/architecture-functional.json) | [PNG](assets/templates/architecture-functional.standard.png) |
-| 应用架构 | [JSON](assets/templates/architecture-application.json) | [PNG](assets/templates/architecture-application.standard.png) |
-| 技术架构 | [JSON](assets/templates/architecture-tech.json) | [PNG](assets/templates/architecture-tech.standard.png) |
-| 数据库关系 | [MMD](assets/templates/entity-relationship.mmd) | [PNG](assets/templates/entity-relationship.standard.png) |
-| 数据架构 | [JSON](assets/templates/architecture-data.json) | [PNG](assets/templates/architecture-data.standard.png) |
-| 部署架构 | [JSON](assets/templates/architecture-deploy.json) | [PNG](assets/templates/architecture-deploy.standard.png) |
-| 业务交互 | [JSON](assets/templates/business-interaction.json) | [PNG](assets/templates/business-interaction.standard.png) |
-| 服务交互 | [JSON](assets/templates/service-interaction.json) | [PNG](assets/templates/service-interaction.standard.png) |
-| 分支流程 | [JSON](assets/templates/flow-layout.json) | [PNG](assets/templates/flow-layout.standard.png) |
-| 顺序流程 | [JSON](assets/templates/flow-sequence.json) | [PNG](assets/templates/flow-sequence.standard.png) |
-| 泳道 | [JSON](assets/templates/swimlane.json) | [PNG](assets/templates/swimlane.standard.png) |
-| 时序 | [MMD](assets/templates/sequence.mmd) | [PNG](assets/templates/sequence.standard.png) |
-| 状态机 | [JSON](assets/templates/state-machine.json) | [PNG](assets/templates/state-machine.standard.png) |
-| 分层架构 | [Mermaid 骨架](assets/templates/layered-architecture.mmd) | — |
+**需求与规划**
+
+| 图种 | 适用场景 | 图源 | 标准图 |
+| --- | --- | --- | --- |
+| 用户故事地图 | 入职首版覆盖哪些活动，后续版本再补什么 | [JSON](assets/templates/sources/story-map.json) | [PNG](assets/templates/standard/story-map.png) |
+| 用例图 | 哪些角色能发起或审核售后申请 | [JSON](assets/templates/sources/use-case.json) | [PNG](assets/templates/standard/use-case.png) |
+| 工作分解结构 | 交付物如何拆成可验收的工作包 | [JSON](assets/templates/sources/wbs.json) | [PNG](assets/templates/standard/wbs.png) |
+| 任务依赖网络 | 哪些任务可并行，哪些必须先完成 | [JSON](assets/templates/sources/dependency-network.json) | [PNG](assets/templates/standard/dependency-network.png) |
+| 周甘特图 | 各周如何排期，里程碑落在哪一周 | [JSON](assets/templates/sources/gantt-week.json) | [PNG](assets/templates/standard/gantt-week.png) |
+| 日期甘特图 | 每项任务在哪一天开始和结束 | [JSON](assets/templates/sources/gantt-date.json) | [PNG](assets/templates/standard/gantt-date.png) |
+
+**调研与分析**
+
+| 图种 | 适用场景 | 图源 | 标准图 |
+| --- | --- | --- | --- |
+| 思维导图 | 知识库建设要从哪些方面展开 | [JSON](assets/templates/sources/mind-map.json) | [PNG](assets/templates/standard/mind-map.png) |
+| 技术预研路线图 | 如何用同一批查询比较分词、召回和排序实验 | [JSON](assets/templates/sources/research-roadmap.json) | [PNG](assets/templates/standard/research-roadmap.png) |
+| 研究设计框架图 | 研究问题、证据和验证方法如何对应 | [JSON](assets/templates/sources/research-framework.json) | [PNG](assets/templates/standard/research-framework.png) |
+
+**架构与数据**
+
+| 图种 | 适用场景 | 图源 | 标准图 |
+| --- | --- | --- | --- |
+| 系统上下文图 | 哪些角色和外部系统跨边界协作 | [JSON](assets/templates/sources/system-context.json) | [PNG](assets/templates/standard/system-context.png) |
+| 变更影响图 | 哪些接口、页面和报表需要回归 | [JSON](assets/templates/sources/change-impact.json) | [PNG](assets/templates/standard/change-impact.png) |
+| 业务架构图 | 业务能力如何分域和分层 | [JSON](assets/templates/sources/architecture-business.json) | [PNG](assets/templates/standard/architecture-business.png) |
+| 功能架构图 | 顾客端与运营端各提供哪些功能 | [JSON](assets/templates/sources/architecture-functional.json) | [PNG](assets/templates/standard/architecture-functional.png) |
+| 功能结构树 | 系统功能如何逐级拆分 | [JSON](assets/templates/sources/functional-tree.json) | [PNG](assets/templates/standard/functional-tree.png) |
+| 应用架构图 | 渠道、内部应用和外部系统如何协作 | [JSON](assets/templates/sources/architecture-application.json) | [PNG](assets/templates/standard/architecture-application.png) |
+| 技术架构图 | 从接入到存储，各层使用哪些组件 | [JSON](assets/templates/sources/architecture-tech.json) | [PNG](assets/templates/standard/architecture-tech.png) |
+| 数据架构图 | 数据从哪里来，如何加工和使用 | [JSON](assets/templates/sources/architecture-data.json) | [PNG](assets/templates/standard/architecture-data.png) |
+| 部署架构图 | 流量如何分发，主备数据库如何部署 | [JSON](assets/templates/sources/architecture-deploy.json) | [PNG](assets/templates/standard/architecture-deploy.png) |
+| 实体关系图 | 客户、订单和明细如何关联 | [MMD](assets/templates/sources/entity-relationship.mmd) | [PNG](assets/templates/standard/entity-relationship.png) |
+| 分层架构骨架 | 从空白分层结构起稿 | [MMD](assets/templates/sources/layered-architecture.mmd) | — |
+
+**业务与系统交互**
+
+| 图种 | 适用场景 | 图源 | 标准图 |
+| --- | --- | --- | --- |
+| 业务交互图 · 退货退款 | 客户、客服、仓库和财务如何交接 | [JSON](assets/templates/sources/business-interaction.json) | [PNG](assets/templates/standard/business-interaction.png) |
+| 采购协调 | 谁协调多方请求和反馈 | [JSON](assets/templates/sources/business-interaction-hub.json) | [PNG](assets/templates/standard/business-interaction-hub.png) |
+| 破损退货协调 | 货损发生后各方如何协商退货 | [JSON](assets/templates/sources/business-interaction-returns.json) | [PNG](assets/templates/standard/business-interaction-returns.png) |
+| 业务交互图 · 跨企业采购结算 | 采购方、供应商和银行交换哪些单据与回执 | [JSON](assets/templates/sources/business-interaction-settlement.json) | [PNG](assets/templates/standard/business-interaction-settlement.png) |
+| 跨组织履约 | 跨企业交付如何衔接 | [JSON](assets/templates/sources/business-interaction-fulfillment.json) | [PNG](assets/templates/standard/business-interaction-fulfillment.png) |
+| 简洁系统交互图 | 异步任务如何投递、更新进度和保存结果 | [JSON](assets/templates/sources/service-interaction.json) | [PNG](assets/templates/standard/service-interaction.png) |
+| 复杂系统交互图 | 订单、支付、库存、履约和售后如何交换请求与事件 | [JSON](assets/templates/sources/service-interaction-complex.json) | [PNG](assets/templates/standard/service-interaction-complex.png) |
+
+**流程与状态**
+
+| 图种 | 适用场景 | 图源 | 标准图 |
+| --- | --- | --- | --- |
+| 分支流程图 | 凭证不足、审核驳回和退货验收分别怎么处理 | [JSON](assets/templates/sources/flow-layout.json) | [PNG](assets/templates/standard/flow-layout.png) |
+| 顺序流程图 | 正常路径有哪些步骤 | [JSON](assets/templates/sources/flow-sequence.json) | [PNG](assets/templates/standard/flow-sequence.png) |
+| 泳道图 | 客户、客服和仓库分别负责哪一步 | [JSON](assets/templates/sources/swimlane.json) | [PNG](assets/templates/standard/swimlane.png) |
+| 时序图 | 售后服务何时查询订单，何时返回受理结果 | [MMD](assets/templates/sources/sequence.mmd) | [PNG](assets/templates/standard/sequence.png) |
+| 状态图 | 哪些事件使订单完成、关闭或进入退款 | [JSON](assets/templates/sources/state-machine.json) | [PNG](assets/templates/standard/state-machine.png) |
+
+**发布与运维**
+
+| 图种 | 适用场景 | 图源 | 标准图 |
+| --- | --- | --- | --- |
+| 发布回滚泳道图 | 谁批准放量、执行回滚并复验 | [JSON](assets/templates/sources/release-swimlane.json) | [PNG](assets/templates/standard/release-swimlane.png) |
+| 迁移与下线图 | 何时切换流量、回退和下线旧通道 | [JSON](assets/templates/sources/migration-cutover.json) | [PNG](assets/templates/standard/migration-cutover.png) |
+| 故障时间线 | 告警、止损和恢复分别发生在何时 | [JSON](assets/templates/sources/incident-timeline.json) | [PNG](assets/templates/standard/incident-timeline.png) |
+| 故障时间线（事件顺序） | 不按时长比例展示时，事件先后顺序如何 | [JSON](assets/templates/sources/incident-timeline-order.json) | [PNG](assets/templates/standard/incident-timeline-order.png) |
 
 ## 环境与兼容性
 

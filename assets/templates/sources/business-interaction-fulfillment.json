@@ -1,0 +1,264 @@
+{
+  "type": "architecture-view",
+  "view": "business-interaction",
+  "title": "跨组织履约",
+  "perspective": "business",
+  "groups": [
+    {
+      "id": "team0",
+      "label": "电商平台",
+      "x": 30,
+      "y": 25,
+      "w": 365,
+      "h": 442,
+      "style": "boundary",
+      "tone": "blue"
+    },
+    {
+      "id": "team1",
+      "label": "入驻商家",
+      "x": 805,
+      "y": 25,
+      "w": 365,
+      "h": 442,
+      "style": "boundary",
+      "tone": "sage"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "label": "交易运营",
+      "note": "核对已付款订单",
+      "x": 87,
+      "y": 100,
+      "w": 250,
+      "h": 100,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n1",
+      "label": "物流运营",
+      "note": "跟踪配送进度",
+      "x": 87,
+      "y": 325,
+      "w": 250,
+      "h": 100,
+      "tone": "blue",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n2",
+      "label": "商家接单岗",
+      "note": "确认备货与发货时限",
+      "x": 863,
+      "y": 100,
+      "w": 250,
+      "h": 100,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n3",
+      "label": "商家仓库",
+      "note": "拣货、打包与交运",
+      "x": 863,
+      "y": 325,
+      "w": 250,
+      "h": 100,
+      "tone": "sage",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "n4",
+      "label": "承运商",
+      "note": "揽收与派送",
+      "x": 498,
+      "y": 325,
+      "w": 204,
+      "h": 100,
+      "tone": "plum",
+      "shape": "box",
+      "strong": false,
+      "filled": true,
+      "keepPosition": true
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          337,
+          128
+        ],
+        [
+          863,
+          128
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "下发已付款订单",
+      "labelAt": [
+        600,
+        112
+      ],
+      "from": "n0",
+      "to": "n2",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          863,
+          172
+        ],
+        [
+          337,
+          172
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "确认接单与预计发货时间",
+      "labelAt": [
+        600,
+        199
+      ],
+      "from": "n2",
+      "to": "n0",
+      "tone": "plum"
+    },
+    {
+      "points": [
+        [
+          212,
+          325
+        ],
+        [
+          212,
+          200
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "反馈签收结果",
+      "labelAt": [
+        290,
+        265
+      ],
+      "from": "n1",
+      "to": "n0",
+      "tone": "plum"
+    },
+    {
+      "points": [
+        [
+          988,
+          200
+        ],
+        [
+          988,
+          325
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "安排出库",
+      "labelAt": [
+        1048,
+        265
+      ],
+      "from": "n2",
+      "to": "n3",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          863,
+          375
+        ],
+        [
+          702,
+          375
+        ]
+      ],
+      "style": "normal",
+      "keepBends": true,
+      "label": "交付包裹",
+      "labelAt": [
+        763,
+        359
+      ],
+      "from": "n3",
+      "to": "n4",
+      "tone": "blue"
+    },
+    {
+      "points": [
+        [
+          498,
+          375
+        ],
+        [
+          337,
+          375
+        ]
+      ],
+      "style": "async",
+      "keepBends": true,
+      "label": "回传轨迹",
+      "labelAt": [
+        435,
+        359
+      ],
+      "from": "n4",
+      "to": "n1",
+      "tone": "plum"
+    }
+  ],
+  "visual": {
+    "minWidth": 1200,
+    "minHeight": 492,
+    "titleSize": 21.0,
+    "noteSize": 16.0,
+    "edgeSize": 17.0,
+    "lineWidth": 2.2,
+    "borderWidth": 1.6,
+    "groupSize": 22.0,
+    "nodeColors": {
+      "blue": [
+        "#ECF4FF",
+        "#7DA4D2",
+        "#285580"
+      ],
+      "sage": [
+        "#E6F6F0",
+        "#6AAF9E",
+        "#136B5C"
+      ],
+      "plum": [
+        "#F3EFFB",
+        "#AB94CF",
+        "#74519B"
+      ]
+    },
+    "noteColor": "#193854",
+    "panelColor": "#F9FBFE",
+    "centerGroups": true
+  }
+}

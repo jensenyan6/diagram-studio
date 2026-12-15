@@ -89,7 +89,7 @@ sequenceDiagram
     end
 ```
 
-也可从 [assets/templates/sequence.mmd](../../../templates/sequence.mmd) 复制：
+也可从 [assets/templates/sources/sequence.mmd](../../../templates/sources/sequence.mmd) 复制：
 `python3 scripts/route.py scaffold sequence -o sequence.mmd`
 
 不要用 `box` 分组竖框——内容一多就套不住，反而割裂版面。分段请用 `Note over`。
