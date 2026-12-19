@@ -144,3 +144,91 @@ function swimlaneReturn(a,b,nodes,lanes,prior) {
   if (!valid.length) throw new Error("[NO_RETURN_ROUTE] "+a.id+" → "+b.id+" 请拉开泳道或预留回退通道");
   return valid.sort((a,b)=>a.length-b.length)[0].pts.map(([x,y])=>({x,y}));
 }
+
+// Only infer a bus for ordinary, unlabelled relations on facing ports.
+// Keep the individual graph edges intact for source checks and Mermaid export.
+function inferBuses(edges, drawings, byId, headings, guides, repair, review, alignLeaf) {
+  const result=[], claimed=new Set();
+  const obstacles=[...headings.map(h=>h.box),...guides.flatMap(g=>edgeSegments(g.points).map(lineBox))];
+  function lineBox(s) { return {x:s.x1,y:s.y1,w:s.x2-s.x1,h:s.y2-s.y1}; }
+  const center=(n,a)=>a?n.y+n.h/2:n.x+n.w/2;
+  const side=(n,a,sign)=>center(n,a)+sign*(a?n.h:n.w)/2;
+  for (const join of [true,false]) {
+    const groups=new Map();
+    edges.forEach((e,i)=>{
+      if (e.bundle || e.label || e.style!=="normal" || claimed.has(i)) return;
+      const [p,q]=join?e.points.slice(-2).reverse():e.points;
+      const axis=+(p[0]===q[0]), sign=Math.sign(q[axis]-p[axis]);
+      const id=join?e.to:e.from, key=JSON.stringify([id,axis,sign]);
+      if (!groups.has(key)) groups.set(key,{id,axis,sign,ids:[]});
+      groups.get(key).ids.push(i);
+    });
+    for (const {id,axis,sign,ids} of groups.values()) {
+      if (ids.length<2) continue;
+      const members=ids.map(i=>edges[i]), hub=byId.get(id);
+      const peers=members.map(e=>byId.get(join?e.from:e.to));
+      if (!compatibleRoutes(members) || new Set(peers).size!==ids.length ||
+          members.some(e=>e.tone!==members[0].tone) ||
+          [hub,...peers].some(n=>["decision","actor","ellipse","initial","final"].includes(n.shape))) continue;
+      const cross=1-axis, start=side(hub,axis,sign), mid=center(hub,cross);
+      const ends=peers.map(n=>side(n,axis,-sign)), offsets=peers.map(n=>center(n,cross));
+      const gap=Math.min(...ends.map(x=>sign*(x-start)));
+      if (gap<36 || new Set(offsets).size!==ids.length || mid<Math.min(...offsets) || mid>Math.max(...offsets)) continue;
+      const paths=members.map(e=>join?[...e.points].reverse():e.points);
+      if (paths.some((p,i)=>p.at(-1)[axis]!==ends[i] || p.at(-2)[cross]!==p.at(-1)[cross]
+          || sign*(ends[i]-p.at(-2)[axis])<=0)) continue;
+      const point=(v,x)=>axis?[x,v]:[v,x];
+      const tip=point(start,mid);
+      const other=drawings.flatMap((e,i)=>ids.includes(i)?[]:edgeSegments(e.points).map(lineBox));
+      const blocked=[...other,...obstacles];
+      const row=paths[0][1][axis];
+      const rows=[start+sign*gap/2,start+sign*gap/3,start+sign*gap*2/3];
+      if (paths.every(p=>p.length===4 && p[1][axis]===row)) rows.unshift(row);
+      const name=members.map(e=>e.from+"→"+e.to).join("、");
+      const imbalance=Math.abs(Math.max(...offsets)+Math.min(...offsets)-2*mid);
+      if (imbalance>Math.max(24,(Math.max(...offsets)-Math.min(...offsets))*.2))
+        review.push(`[ASYMMETRY] ${name} 两侧跨度不均，复核中心位置`);
+      const spread=Math.max(...ends)-Math.min(...ends);
+      const misaligned=spread>2 && spread<=24;
+      for (const row of rows) {
+        if ((row-start)*sign<18 || (row-start)*sign>gap-18) continue;
+        const junction=point(row,mid);
+        const bar=[point(row,Math.min(...offsets)),point(row,Math.max(...offsets))];
+        const legs=offsets.map((x,i)=>[point(row,x),point(ends[i],x)]);
+        const parts=[[tip,junction],bar,...legs];
+        if (parts.some((pts,i)=>{
+          const line=edgeSegments(pts)[0];
+          return blocked.some(b=>segmentGap(line,b)<5) ||
+            [...byId.values()].some(n=>n!==(i===0?hub:peers[i-2]) && segmentGap(line,n)<5);
+        })) continue;
+        if (!repair || members.some(e=>e.keepBends)) {
+          review.push(`[SHARED_ROUTE] ${name} 可共用主干，请复核固定折点或启用自动修复`);
+          break;
+        }
+        // Extend terminal legs outwards only. Fixed nodes and fan-through nodes stay put.
+        if (misaligned) {
+          const level=sign>0?Math.max(...ends):Math.min(...ends);
+          peers.forEach((node,i)=>{
+            if (ends[i]===level) return;
+            const shift=level-ends[i];
+            const extension=edgeSegments([legs[i][1],point(level,offsets[i])])[0];
+            if (blocked.some(box=>segmentGap(extension,box)<5) ||
+                !alignLeaf(node,axis,shift)) {
+              review.push(`[ALIGNMENT] ${name} 同级节点边缘略有错位，请复核布局`);
+            } else legs[i][1][axis]=level;
+          });
+        }
+        ids.forEach((idx,i)=>{
+          claimed.add(idx);
+          drawings[idx]={points:join?legs[i].reverse():legs[i],style:"normal",arrow:!join};
+        });
+        const tone=members[0].tone;
+        drawings.push({points:join?[junction,tip]:[tip,junction],style:"normal",tone,arrow:join},
+                      {points:bar,style:"normal",tone,arrow:false});
+        result.push({[join?"to":"from"]:id,edges:ids.map(i=>i+1),join:junction,tip});
+        break;
+      }
+    }
+  }
+  return result;
+}

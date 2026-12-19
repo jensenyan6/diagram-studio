@@ -25,7 +25,8 @@ function spaceSequenceMessageLabels(svg) {
     const boxes = labels.map(label => label.getBBox());
     const bottom = Math.max(...boxes.map(box => box.y + box.height));
     const shift = arrow.getBBox().y - arrowGap - bottom;
-    if (shift > 0) {
+    // Wrapped self-call text can extend below the loop's top in Headless Shell.
+    if (shift > 0 || (shift < 0 && arrow.matches("path"))) {
       for (const label of labels) {
         for (const row of [label, ...label.querySelectorAll("tspan[y]")]) {
           if (row.hasAttribute("y")) row.setAttribute("y", +row.getAttribute("y") + shift);

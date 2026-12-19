@@ -31,6 +31,7 @@ PACKAGE = SKILL_DIR.parents[2]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(PACKAGE / "scripts"))
 from release_info import mermaid_path, rough_path
+from browser_runtime import find_chrome, run_browser
 TEMPLATE = ASSETS / "template.html"
 TEMPLATE_MERMAID = ASSETS / "template-mermaid.html"
 ROUGH_JS = ASSETS / "rough.js"
@@ -53,22 +54,6 @@ def font_vendor():
     for p in FONT_VENDOR_CANDIDATES:
         if p.is_dir():
             return p
-    return None
-
-CHROME_CANDIDATES = [
-    os.environ.get("CHROME"),
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-    shutil.which("google-chrome"),
-    shutil.which("chromium"),
-]
-
-
-def find_chrome():
-    for c in CHROME_CANDIDATES:
-        if c and pathlib.Path(c).exists():
-            return c
     return None
 
 
@@ -508,7 +493,7 @@ def render_checks(chrome, html_out, width, height, scale=2):
         "--dump-dom", html_out.as_uri(),
     ]
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True,
+        proc = run_browser(cmd, capture_output=True, text=True,
                               encoding="utf-8", errors="replace", timeout=180)
     except subprocess.TimeoutExpired:
         die("Chrome 几何检查超时（180s）：图可能过大，或 Chrome 卡住了。"
@@ -596,7 +581,7 @@ def render(spec_path, out, html_path, scale, strict=False):
             html_out.as_uri(),
         ]
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True,
+            proc = run_browser(cmd, capture_output=True, text=True,
                                   encoding="utf-8", errors="replace", timeout=180)
         except subprocess.TimeoutExpired:
             die("Chrome 渲染超时（180s）：图可能过大，或 Chrome 卡住了。"
