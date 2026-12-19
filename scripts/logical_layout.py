@@ -58,7 +58,26 @@ def arrange_bundles(spec, nodes, obstacles, used):
         key = edge.get("bundle")
         if isinstance(key, str) and key:
             groups.setdefault(key, []).append(edge)
-    for key, edges in groups.items():
+    # Try explicit groups first. Only reserve a new group when a clear route exists.
+    inferred = []
+    if spec.get("view") != "use-case":
+        for direction in ("to", "from"):
+            hubs = {}
+            for edge in spec.get("edges", []):
+                if not any(edge.get(k) for k in ("bundle", "label", "keepBends")) and edge.get("style", "normal") == "normal":
+                    hubs.setdefault(edge[direction], []).append(edge)
+            for members in hubs.values():
+                if not 2 <= len(members) <= 3:
+                    continue
+                def semantics(edge):
+                    return {k:v for k,v in edge.items() if k not in ("from","to","id","style","keepBends")}
+                if any(semantics(e) != semantics(members[0]) for e in members):
+                    continue
+                if any(nodes[e[k]].get("shape","box") not in ("box","pill","store","queue")
+                       for e in members for k in ("from","to")):
+                    continue
+                inferred.append((None, members))
+    for key, edges in [*groups.items(), *inferred]:
         if len(edges) < 2 or any("points" in e for e in edges):
             continue
         join = len({e["to"] for e in edges}) == 1
@@ -81,6 +100,8 @@ def arrange_bundles(spec, nodes, obstacles, used):
             mid = (start+end)/2
             center = (box[other]+box[other+2])/2
             offsets = [(b[other]+b[other+2])/2 for b in boxes]
+            if key is None and (len(set(offsets)) != len(offsets) or not min(offsets) <= center <= max(offsets)):
+                continue
             # A simple T has at most one branch on each side and one straight ahead.
             if any(sum((v-center)*sign > 0 for v in offsets)>1 for sign in (-1,1)):
                 continue
@@ -97,6 +118,13 @@ def arrange_bundles(spec, nodes, obstacles, used):
             if any(overlaps(s,b) for b in obstacles for s in parts) or any(
                     overlaps(s,line,2) for line in used for s in parts):
                 continue
+            if key is None:
+                key = f"auto-{len(groups)}"
+                while key in groups:
+                    key += "-"
+                groups[key] = edges
+                for edge in edges:
+                    edge["bundle"] = key
             for e,path in zip(edges,paths):
                 e["points"] = path
             used.extend(parts)

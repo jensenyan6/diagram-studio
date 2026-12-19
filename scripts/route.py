@@ -120,7 +120,7 @@ def default_png(source):
     return diagrams / "png" / (source.stem + ".png")
 
 
-def main():
+def main(argv=None):
     from draw import retention_options
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -157,8 +157,32 @@ def main():
     for command in (render, delivery):
         command.add_argument("--border", action=argparse.BooleanOptionalAction, default=None,
                              help="为 PNG 增加装饰边框，--no-border 显式关闭")
-    args = parser.parse_args()
+    batch = commands.add_parser("batch", help="按顺序渲染多个图源并复用浏览器")
+    batch.add_argument("sources", nargs="+", type=Path)
+    batch.add_argument("-o", "--out", type=Path, required=True, help="输出目录")
+    batch.add_argument("--monochrome", action="store_true")
+    batch.add_argument("--border", action="store_true")
+    batch.add_argument("--display-width", type=int)
+    batch.add_argument("--keep-receipts", action="store_true")
+    args = parser.parse_args(argv)
     try:
+        if args.command == "batch":
+            if args.request:
+                raise ValueError("batch 只处理已确定图种的图源，按原文核对图种请逐张 render")
+            from browser_runtime import browser_job
+            outputs = [args.out / (source.stem + ".png") for source in args.sources]
+            if len({str(p.resolve()).casefold() for p in outputs}) != len(outputs):
+                raise ValueError("批量输出文件名重复，请先区分同名图源")
+            flags = ["--style", args.style or "standard"]
+            options = [flag for flag, enabled in (("--monochrome", args.monochrome),
+                       ("--border", args.border), ("--keep-receipts", args.keep_receipts)) if enabled]
+            if args.display_width is not None:
+                options.extend(["--display-width", str(args.display_width)])
+            with browser_job():
+                for source, output in zip(args.sources, outputs):
+                    if main([*flags, "render", str(source), "-o", str(output), *options]):
+                        raise ValueError(f"批量绘图停止于 {source}，已完成的文件保留")
+            return 0
         if args.command == "doctor":
             from draw import doctor
             print(json.dumps(doctor(), ensure_ascii=False, indent=2))

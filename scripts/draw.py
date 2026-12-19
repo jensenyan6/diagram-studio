@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 
+from browser_runtime import browser_job, find_browser, is_shell, run_browser, run_renderer
 from logical_layout import arrange
 from semantics import check_graph, choice, SHAPES, GROUP_STYLES
 from release_info import ROOT, mermaid_path, metadata, rough_path
@@ -44,7 +45,7 @@ def delivery_path(path):
 
 
 def retention_options(parser):
-    parser.add_argument("--display-width", type=int, help="预计正文展示宽度（CSS px），仅作可读性提醒")
+    parser.add_argument("--display-width", type=int, help="预计正文展示宽度（CSS px），最小字号低于 10px 时阻止交付")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verify", action="store_true", help="复核已有凭据")
     mode.add_argument("--keep-receipts", action="store_true", help="保留凭据供后续复核")
@@ -66,26 +67,6 @@ def check_sidecars(out, *inputs):
             digest = "png_sha256" if path == proof_path(out) else "artifact_sha256"
             if record.get("version") != 1 or not record.get("skill_version") or not record.get(digest):
                 raise ValueError(f"无法识别已有凭据，不覆盖或清理：{path}")
-
-
-def find_browser():
-    names = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "msedge")
-    candidates = [
-        os.environ.get("CHROME"),
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/Applications/Chromium.app/Contents/MacOS/Chromium",
-        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-        *(shutil.which(name) for name in names),
-    ]
-    if os.name == "nt":
-        candidates.extend(str(Path(os.environ.get(key, "C:/Program Files")) / name)
-                          for key in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")
-                          for name in ("Google/Chrome/Application/chrome.exe",
-                                       "Microsoft/Edge/Application/msedge.exe"))
-    for path in candidates:
-        if path and Path(path).is_file():
-            return path
-    raise ValueError("缺少 Chrome、Chromium 或 Edge，设置 CHROME 后重试")
 
 
 def read_json(path):
@@ -325,6 +306,8 @@ def validate(spec):
         choice(f"{group['id']}.style", group.get("style"), GROUP_STYLES)
     by_id = {n["id"]: n for n in nodes}
     for node in nodes:
+        if "semanticRole" in node and (not isinstance(node["semanticRole"], str) or not node["semanticRole"].strip()):
+            raise ValueError(f"{node['id']}.semanticRole 需要非空角色名称")
         shape = node.get("shape", "box")
         choice(f"{node['id']}.shape", shape, SHAPES, "判定分支用 decision，保留条件出口")
         if shape not in ("initial", "final") and not node["label"].strip():
@@ -352,6 +335,8 @@ def validate(spec):
             raise ValueError("association、include、extend、generalization 只用于用例图")
         if edge["style"] in ("include", "extend") and edge.get("label") != f"«{edge['style']}»":
             raise ValueError(f"用例关系请标注 «{edge['style']}» 并设置 labelAt")
+        if "keepBends" in edge and not isinstance(edge["keepBends"], bool):
+            raise ValueError(f"edges[{index-1}].keepBends 须为布尔值，普通分支请省略")
         if "bundle" in edge and (not isinstance(edge["bundle"], str) or not edge["bundle"].strip()):
             raise ValueError(f"edges[{index-1}].bundle 须为非空的共享线段名")
         if view in {"business-interaction", "service-interaction", "system-context", "change-impact"} and not str(edge.get("label") or "").strip():
@@ -395,7 +380,7 @@ def validate(spec):
 
 
 def browser_run(browser, page, profile, *arguments):
-    result = subprocess.run(
+    result = run_browser(
         [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
          "--virtual-time-budget=6000", f"--user-data-dir={profile}", *arguments, page.as_uri()],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90,
@@ -414,7 +399,9 @@ def fonts():
 
 
 def doctor():
-    return {"browser": find_browser(), "mermaid": str(mermaid_path()),
+    browser = find_browser()
+    return {"browser": browser, "browser_mode": "headless-shell" if is_shell(browser) else "desktop-headless",
+            "mermaid": str(mermaid_path()),
             "rough": str(rough_path()),
             "hand_font": [str(path) for path in fonts()] or "系统字体回退"}
 
@@ -470,6 +457,8 @@ def render_view(spec, style, png, work, allow_repair=True, *, monochrome=False, 
     if not match:
         raise ValueError("浏览器未返回几何检查报告")
     report = json.loads(match.group(1))
+    for note in report.get("review", []):
+        print(f"视觉复核：{note}", file=sys.stderr)
     if report["warnings"]:
         raise ValueError("\n".join(report["warnings"]))
     width, height = report["canvas"]
@@ -495,7 +484,7 @@ def run_script(style, name, *arguments, work, browser=None, monochrome=False, bo
     env["DIAGRAM_STUDIO_LINE_ART"] = "1" if monochrome else "0"
     if browser:
         env["CHROME"] = browser
-    result = subprocess.run(
+    result = run_renderer(
         [sys.executable, "-B", str(script), *map(str, arguments)], env=env,
         stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
     )
@@ -637,7 +626,7 @@ def main(argv=None, *, expected=None):
         if spec and spec.get("type") == "swimlane":
             validate_visual(spec)
         out.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix=".diagram-", dir=out.parent) as path:
+        with tempfile.TemporaryDirectory(prefix=".diagram-", dir=out.parent) as path, browser_job():
             work = Path(path)
             png = work / "diagram.png"
             changes = []
@@ -653,6 +642,8 @@ def main(argv=None, *, expected=None):
             if args.display_width:
                 if layout.get("minFont"):
                     effective = layout["minFont"] * args.display_width / layout["canvas"][0]
+                    if effective < 10:
+                        raise ValueError(f"[UNREADABLE] 按 {args.display_width}px 展示时最小字号仅 {effective:.1f}px，请增加栏宽或拆图")
                     if effective < 12:
                         print(f"可读性提醒：按 {args.display_width}px 展示时最小字号约 {effective:.1f}px，建议扩大栏宽或拆分详图", file=sys.stderr)
                 else:
@@ -677,6 +668,7 @@ def main(argv=None, *, expected=None):
                     ("routeRepairs", "route_repairs"),
                     ("labelRepairs", "label_repairs"),
                     ("merges", "merges"),
+                    ("review", "visual_review"),
                 ):
                     if layout.get(key):
                         record[field] = layout[key]

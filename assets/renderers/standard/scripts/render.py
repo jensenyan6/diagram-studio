@@ -32,14 +32,7 @@ SKILL = HERE.parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(SKILL.parents[2] / "scripts"))
 from release_info import mermaid_path
-CHROME_CANDIDATES = [
-    os.environ.get("CHROME"),
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-    shutil.which("google-chrome"),
-    shutil.which("chromium"),
-]
+from browser_runtime import find_chrome, run_browser
 
 # 页面容器样式（与 references/tokens.md 的「图容器 / 打印」一致）
 PAGE_CSS = """
@@ -198,13 +191,6 @@ function __runChecks(svg){
   return rep;
 }
 """
-
-
-def find_chrome():
-    for c in CHROME_CANDIDATES:
-        if c and pathlib.Path(c).exists():
-            return c
-    return None
 
 
 def split_blocks(text):
@@ -521,7 +507,7 @@ def run_chrome(chrome, url, profile, png, width, height, dump):
         args.append("--dump-dom")
     args.append(url)
     try:
-        p = subprocess.run(args, capture_output=True, text=True, timeout=180)
+        p = run_browser(args, capture_output=True, text=True, timeout=180)
     except subprocess.TimeoutExpired:
         print("Chrome 渲染超时（180s）：图可能过大，或 Chrome 卡住了。\n"
               "  先用 --only N 缩小到单张，或调小 --width 再试；仍不行就停下人工确认。",

@@ -1,6 +1,8 @@
 """Refresh or verify the template PNGs and their source hashes."""
 import argparse
 import json
+from contextlib import redirect_stdout
+import io
 import shutil
 from pathlib import Path
 import subprocess
@@ -10,8 +12,9 @@ import tempfile
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
+from browser_runtime import browser_job
 from draw import fonts, run_cli, sha
-from route import ROOT, STANDARD_ONLY, TEMPLATES, template_sources
+from route import main as route_main, ROOT, STANDARD_ONLY, TEMPLATES, template_sources
 
 MANIFEST = ROOT / "assets/preview-manifest.json"
 
@@ -26,7 +29,7 @@ def preview_inputs():
 def renderer_hashes():
     assets = ROOT / "assets"
     files = [ROOT / "scripts/semantics.py", ROOT / "scripts/logical_layout.py", ROOT / "scripts/entity_relationship.py",
-             ROOT / "scripts/draw.py", ROOT / "scripts/release_info.py", ROOT / "scripts/mermaid_output.py",
+             ROOT / "scripts/browser_runtime.py", ROOT / "scripts/browser_session.py", ROOT / "scripts/draw.py", ROOT / "scripts/release_info.py", ROOT / "scripts/mermaid_output.py",
              ROOT / "scripts/project_views.py", ROOT / "scripts/extended_project.py",
              assets / "frame.js", assets / "edge-layout.js", assets / "project-view.js",
              assets / "extended-project-view.js", assets / "view.js", assets / "mermaid.min.js"]
@@ -64,17 +67,17 @@ def check():
 
 
 def render_previews(folder, *, include_monochrome=False):
-    route = ROOT / "scripts/route.py"
     inputs = [(source, style, name, ()) for source, style, name in preview_inputs()]
     if include_monochrome:
         inputs.extend((source, "standard", f"monochrome/{source.stem}.png", ("--monochrome",))
                       for source in template_sources().values())
-    for source, style, name, flags in inputs:
-        (folder / name).parent.mkdir(parents=True, exist_ok=True)
-        command = [sys.executable, "-B", str(route), "--style", style, "render", str(source),
-                   "-o", str(folder / name), *flags]
-        subprocess.run([*command, "--keep-receipts"], check=True, stdout=subprocess.DEVNULL)
-        subprocess.run([*command, "--verify"], check=True, stdout=subprocess.DEVNULL)
+    with browser_job(), redirect_stdout(io.StringIO()):
+        for source, style, name, flags in inputs:
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            command = ["--style", style, "render", str(source), "-o", str(folder / name), *flags]
+            for mode in ("--keep-receipts", "--verify"):
+                if route_main([*command, mode]):
+                    raise ValueError(f"{name} {mode} 未通过")
     return len(inputs)
 
 

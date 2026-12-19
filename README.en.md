@@ -32,7 +32,7 @@ Installing and updating with `npx` requires Node.js. You can also install the sk
 
 | Local environment | Available features |
 | --- | --- |
-| Python 3 and Chrome, Chromium, or Edge are available | Use the built-in PNG renderer, output checks, and Mermaid render validation. Without Node.js, install manually and use the system font fallback for hand-drawn diagrams. |
+| Python 3 and Chrome Headless Shell, Chrome, Chromium, or Edge are available | Use the built-in PNG renderer, output checks, and Mermaid render validation. Without Node.js, install manually and use the system font fallback for hand-drawn diagrams. |
 | Python 3 is unavailable | Once the agent loads the skill, it can still select a diagram type, draft the diagram, and write Mermaid source. Preview that source in a Markdown tool that supports Mermaid. The built-in PNG renderer and automated validation require Python 3. |
 | Neither Python 3 nor Node.js is available | Install manually to select diagram types, plan diagrams, and write Mermaid source. |
 
@@ -90,7 +90,26 @@ mkdir -p "$HOME/.workbuddy/skills" &&
 
 ### Verify and update
 
-Run `python3 scripts/route.py doctor` from the installed skill directory to check the renderer. If your browser is not detected, set `CHROME` to its executable path. The optional hand-drawn font is available through `npm ci --prefix vendor --ignore-scripts`. The renderer falls back to system fonts.
+Run `python3 -B scripts/route.py doctor` in the installed skill directory to see the executable and `browser_mode`. On macOS, Windows and Linux, the renderer checks PATH and the Puppeteer and Playwright caches for a dedicated `headless-shell` before falling back to a desktop browser in `desktop-headless` mode. No browser is downloaded automatically.
+
+- Set `DIAGRAM_STUDIO_SHELL_ONLY=1` to disable automatic desktop fallback and avoid flashing icons. A missing shell then produces an error.
+- If your AI host provides a Chromium-compatible CLI, set `CHROME` to its executable path. This overrides automatic selection. Invalid paths produce an error. An embedded browser tab alone cannot serve as the CLI.
+
+The optional hand-drawn font is available through `npm ci --prefix vendor --ignore-scripts`. The renderer falls back to system fonts.
+
+#### Batch rendering
+
+PNG checks and screenshots share a browser process within a single command, including batch jobs and template refreshes. Each page loads in an isolated browser context. The browser closes when the command ends.
+
+```sh
+python3 -B scripts/route.py batch assets/templates/sources/flow-layout.json assets/templates/sources/sequence.mmd -o diagrams/png
+```
+
+The command rejects duplicate output names before rendering. It stops on the first failure and keeps completed images. Put `--style hand` before `batch`, or add `--monochrome`, `--display-width N` or `--keep-receipts` after the sources. Use individual `render` or `deliver` commands for per-request type checks or document contracts.
+
+The renderer tries one restart after a browser crash. Incompatible browsers fall back to separate processes. Set `DIAGRAM_STUDIO_REUSE=0` to disable reuse without changing browser selection.
+
+#### Update
 
 Update a project installation from its project directory. Use `--global` for a global installation.
 
@@ -136,7 +155,7 @@ By default, successful rendering publishes the image and keeps its source. Use `
 
 An explicit request such as “draw only a sequence diagram using the architecture diagram’s colors” keeps the requested view. For an unspecified return scenario, use a swimlane for role handoffs, system interaction for requests and events, or a state diagram for refund transitions. Derive the facts from the source material.
 
-Use `scaffold service-interaction-complex` for a multi-service starting point. Structured graphs support optional [logical rows and shared routes](references/logical-layout.md). Pass `--display-width N` to `render` or `deliver` to check readability at the intended column width. Automated checks cover supported geometry and declared constraints. Compare the rendered image with the source material and rerender after corrections.
+Use `scaffold service-interaction-complex` for a multi-service starting point. Structured graphs support optional [logical rows and shared routes](references/logical-layout.md). Pass `--display-width N` to `render` or `deliver` to check readability at the intended column width. Where font metrics are available, text below 12px triggers a warning and text below 10px blocks delivery. Flow and architecture diagrams can share routes for compatible branches and flag locked bends, color inconsistencies and excessive whitespace. Automated checks cover supported geometry and declared constraints. Compare the rendered image with the source material and rerender after corrections.
 
 ## Gallery
 

@@ -2,9 +2,9 @@
   "format": 2,
   "hand_font": "LXGW WenKai",
   "renderers": {
-    "assets/edge-layout.js": "51f98d42740cb869c4c3f59a926cf9500ec30e54a36c66d0a874a90c34c786e1",
+    "assets/edge-layout.js": "9dfe5bd0837724d3e8703d3b31971f4ca81ec5f05f7f558b4c17f65ba7af0b14",
     "assets/extended-project-view.js": "d8d82032cd77d69b1d8ad5bb83e4d54f08b6368dbadf8374b27ace90fe821eb9",
-    "assets/frame.js": "5ee51bf7cb1e3b52054f25b2b002ca910b988163eeb5af3286824bb0980fb41b",
+    "assets/frame.js": "85ed4d18016ba85d723b92b6390e8f8bb91fc2cf27b27b8ce1e3e36d34d8257b",
     "assets/mermaid.min.js": "8d607d7ef1d077a8aa202e18e62212bfa992c68bfeabc5cf45d51a128fe6675d",
     "assets/project-view.js": "f59e290136e82cbdad6f8ee06c1a8f38b0eb2031a6e2eaa2e554f575e26b16ba",
     "assets/renderers/hand/assets/bands.js": "db4f6962598579dd7672fae633ef2a938bac9467dc398562c03b187dc22dce2c",
@@ -17,7 +17,7 @@
     "assets/renderers/hand/assets/swimlane.js": "1e9301b12ece8c92e45ae3ce9be9625c3c804a0059d96bfc6c7e7760d8f45068",
     "assets/renderers/hand/assets/template-mermaid.html": "436a90e538e23a134aa2387a28947b858750c2f5b651c934d5dc1739dfd81d65",
     "assets/renderers/hand/assets/template.html": "6cc05dd0673a2bc2413dd29e34a03cbee4e02b5909888494aa8da21d21dd64cd",
-    "assets/renderers/hand/scripts/render.py": "c4c321a9a3c858bb741a60d4fb7ae117f234316a653a8ff42f526b15df208359",
+    "assets/renderers/hand/scripts/render.py": "93b2dfd41ba829add8c59c6d15d3de3df83904a4a8511e8113b8350036a882bc",
     "assets/renderers/standard/assets/bands.html": "f37e53df1921b94804999e3b3a1fa75fefe03e0d14b9e3d37d2eb5b17f825a91",
     "assets/renderers/standard/assets/bands.js": "d444806d33feb4a60621a9c8e50a39e6df5cf6fcd3da8a4eeaa037b901524604",
     "assets/renderers/standard/assets/er-tables.js": "47cb8c2ea66303a86cec1a3dc2308a903a1153f345beec0171c704d91aaa1607",
@@ -29,20 +29,22 @@
     "assets/renderers/standard/assets/summary.js": "ff8ba14105d4b44371e98735c1498d22eb688724399143d84d6c04a25f26238a",
     "assets/renderers/standard/assets/swimlane.html": "30a539d00b21cb63120809674b70c505523cb7414cb7d5a6fe56c32829e9afa9",
     "assets/renderers/standard/assets/swimlane.js": "1d1dd3461cf61e616788c864fa6d63d4242f79fff1af34aeec758e72e368226f",
-    "assets/renderers/standard/scripts/bands.py": "a01648f0564919bd5592b30bf9e0b0caa8362711336f720bb1f7bb889e1baf75",
+    "assets/renderers/standard/scripts/bands.py": "6dce8843fb97b405a8a7ee8f5bba890096a07649529fb96210d0fea4c59f9570",
     "assets/renderers/standard/scripts/check.py": "4b2b3b7eef48aeb5c28d4aa448fd050666db57a20b7e6c2c3dcca9ba779de288",
     "assets/renderers/standard/scripts/diagram_evidence.py": "8ab9634fee412ce9b38839dd098d005cb0a36ae7fa85c6400475e68dbfbf40df",
-    "assets/renderers/standard/scripts/gantt.py": "b2b2d894ab99b10efd92d6bf0f267f0494f9cab1d8dc5f9286775525c06aa554",
-    "assets/renderers/standard/scripts/interaction.py": "c0863dbdcc7645670c7fbcb915896c22f3c9f446f2528605d99afcd435f8e359",
+    "assets/renderers/standard/scripts/gantt.py": "8ac875c8e2509f571152fedf4fd3c316451f0caba5b822e0a42fada94d34c577",
+    "assets/renderers/standard/scripts/interaction.py": "ea1eeabd6831a25d2cb8fb5ce1c2d4f3d1d194a983eb46248775e2e06a6830a8",
     "assets/renderers/standard/scripts/mk_layered.py": "f139198e49809eb7a36686d8daf9af32a98758de37caad462f03eca261e19070",
-    "assets/renderers/standard/scripts/render.py": "94e435ab65e4364784695837fa1d0a5a2eca569f97dc8625cfba6fdb65254b76",
-    "assets/renderers/standard/scripts/summary.py": "7dadeb3e0ca46a912570b057bab6351b1294cabc3c65451a39c5e31108ce0d76",
-    "assets/renderers/standard/scripts/swimlane.py": "fdda6fb51c7ae1c49c2e35ff2e6c5729c852e8a672a8c5e0a6e366f1a8538b4c",
-    "assets/view.js": "7d370a9d7bce48effd6007b19c9dd6bf03d4cb6043290d2efd0dc57843744282",
-    "scripts/draw.py": "9b8f759ac959fd43244397ce648e63e4dfa466e4b140ceec131a5ae348e51ccf",
+    "assets/renderers/standard/scripts/render.py": "151988382d31d95d8efec9d5475e8bad65fae071395e0c35a64635f239891661",
+    "assets/renderers/standard/scripts/summary.py": "b682932ec4f46a2638ae130403e38032931ba337d4bb97b3883b49a20a0e5d40",
+    "assets/renderers/standard/scripts/swimlane.py": "601dba71b03d3630901ba148dd10170c0b69891e06f63a86beefbc1c8b18b84f",
+    "assets/view.js": "69892f95b5876c24f5ddda6818f2dcf2a669db5a886bbc4782079635173eecce",
+    "scripts/browser_runtime.py": "9c5f648184f0bdb8973d7edd8c3b3987065b1bca6a51cd67049996a8de7248fa",
+    "scripts/browser_session.py": "a7a28c7696134c6e8cb6ee9eef65536d3435af7b9a4875d7a876a4ea21eac01d",
+    "scripts/draw.py": "51348a58cc98257a48d91e522fed38e1e92ab9c484d04693b44acf93c7644d36",
     "scripts/entity_relationship.py": "be6a4d250f93be49fd750528c03b8f69de8beb5a084aaa0c6da12a1324d5b66e",
     "scripts/extended_project.py": "d2d5162ad2420b88557e87c57330a5797796a979df930c8460a983a21ae33655",
-    "scripts/logical_layout.py": "63f56de0a61e3c8d105e25a71c994d6415e1e3b927ca8310934ae7de8a55939b",
+    "scripts/logical_layout.py": "de473b86d0d89d2089cfbb5871d9a55683f1ea6814928cde45a20e37fdcf40cb",
     "scripts/mermaid_output.py": "5af54a07e3bb7b65e835370f50acd7e9d403f573d68606f326274bb6640f9539",
     "scripts/project_views.py": "8749bc2dc38e375c9816c0526573c54edd1282d9898397298f50fc1fd9375db3",
     "scripts/release_info.py": "b3179c1158961afbe39eaf72de48863523d7544d4e433d0db81b89ea883f0e60",
@@ -190,7 +192,7 @@
     "hand/dependency-network.png": {
       "source": "sources/dependency-network.json",
       "source_sha256": "0ca3dd7a3cb3e23a55b09eff1abe64da1f6c712af923161eb478886160ab349d",
-      "png_sha256": "8a21ab69b8bdb51efb44ab9a7a8caf8ab010d53d91c952200a6b9f168986998b"
+      "png_sha256": "bfaeec9c7b22cf4922980648e42ca11f44e27261c57fbcfd3d521aa7c012b7bc"
     },
     "standard/entity-relationship.png": {
       "source": "sources/entity-relationship.mmd",
@@ -229,7 +231,7 @@
     "hand/functional-tree.png": {
       "source": "sources/functional-tree.json",
       "source_sha256": "2c33215194a474869458b37cfeba2abd0e878e2968ef48fd149e6f25cb6f0d76",
-      "png_sha256": "a12a137472ca4249bb3ff0569527613f8a5705dd3d2f7260789a2fdfe554d5b3"
+      "png_sha256": "7ce8f9bcd76945cda79105328989764b805b4415c61eed20854fddb201de68a4"
     },
     "standard/gantt-date.png": {
       "source": "sources/gantt-date.json",
@@ -322,7 +324,7 @@
     "hand/research-framework.png": {
       "source": "sources/research-framework.json",
       "source_sha256": "4a70a472e43ab7708c16da7265d0f584f8b3e5ba859f94bc2559d20ffe580734",
-      "png_sha256": "9d78c007222ce1d52e168b2d520a748e6504c584d5c65ca0e988d8d774f1d55b"
+      "png_sha256": "3592c031d4e9d1ecd49850922b7924d80e1225cb7cc320744abbdef66e4c7b8b"
     },
     "standard/research-roadmap.png": {
       "source": "sources/research-roadmap.json",
@@ -333,7 +335,7 @@
     "hand/research-roadmap.png": {
       "source": "sources/research-roadmap.json",
       "source_sha256": "cb586bab6148a9ee1b5261cc68dc6b6003b409d7e101f8071109f3683ed5d658",
-      "png_sha256": "f4d1346b295a60b60c6c3a190b86ceb6700538cddf4c99756c45b15dd0855e70"
+      "png_sha256": "16e2d0f0b0f90ea08e3962840a33f16e9a5eb24aa802be9c38abff66c9f23e25"
     },
     "standard/sequence.png": {
       "source": "sources/sequence.mmd",
@@ -344,7 +346,7 @@
     "hand/sequence.png": {
       "source": "sources/sequence.mmd",
       "source_sha256": "a67a94c461567f694a829f76ab176c106306f1c85bd0a1fd204373a72fee78d9",
-      "png_sha256": "00e47ee980348ca8695e397f66fc2c16de032c9469a98e446a5efdf87af86431"
+      "png_sha256": "d01fa4a0fad81323a982f644d76632edd46de1e1fe5f053a936c89c828e0c3ef"
     },
     "standard/service-interaction-complex.png": {
       "source": "sources/service-interaction-complex.json",
@@ -388,7 +390,7 @@
     "hand/story-map.png": {
       "source": "sources/story-map.json",
       "source_sha256": "589e2002a2e75dcd1a5051a29d53b246a893e8eda593ec964bbfa53fc701723f",
-      "png_sha256": "c03a67f52cc74dec43332657c858b22e9efbf25a881ef5c05855721af312ddef"
+      "png_sha256": "09d2af29e27c297dd1f0f6ea75769cc4701a2b08da46edf7d891e8ef77acdca0"
     },
     "standard/swimlane.png": {
       "source": "sources/swimlane.json",
@@ -432,7 +434,7 @@
     "hand/wbs.png": {
       "source": "sources/wbs.json",
       "source_sha256": "856ec56168673b8c4685977c1b94d3828bab14fac963779c3946ff2673f98648",
-      "png_sha256": "ce1005def4d022f6797fbf0d910ced4082a098f473f9ac802dea8de1bbad210e"
+      "png_sha256": "1041574cbd756f2ad6d4acd49e65daa5ab7b62480f48551305c06fa59c01466e"
     }
   }
 }

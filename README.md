@@ -41,7 +41,7 @@
 
 | 本机环境 | 可以使用的功能 |
 | --- | --- |
-| 有 Python 3 和 Chrome、Chromium 或 Edge | 可用仓库自带的 PNG 渲染、出图自检和 Mermaid 渲染验收。缺少 Node.js 时，手动安装即可，手绘会使用系统字体。 |
+| 有 Python 3 和 Chrome Headless Shell、Chrome、Chromium 或 Edge | 可用仓库自带的 PNG 渲染、出图自检和 Mermaid 渲染验收。缺少 Node.js 时，手动安装即可，手绘会使用系统字体。 |
 | 缺少 Python 3 | 客户端加载 Skill 后，仍可按场景选图、起稿和编写 Mermaid 源码。可在支持 Mermaid 的 Markdown 工具中预览。仓库的 PNG 渲染和自动验收依赖 Python 3。 |
 | Python 3 和 Node.js 都缺少 | 可手动安装 Skill，使用选图、起稿和 Mermaid 源码工作流。 |
 
@@ -99,7 +99,26 @@ mkdir -p "$HOME/.workbuddy/skills" &&
 
 ### 验证与更新
 
-安装后可在所选目录执行 `python3 scripts/route.py doctor`，检查本机出图环境。找不到浏览器时，用 `CHROME` 指定浏览器可执行文件。可选手绘字体用 `npm ci --prefix vendor --ignore-scripts` 安装，字体缺失时回退到系统字体。
+在安装目录执行 `python3 -B scripts/route.py doctor`，查看浏览器路径和 `browser_mode`。macOS、Windows 和 Linux 优先从 PATH、Puppeteer 和 Playwright 缓存查找专用无头浏览器（`headless-shell`），找不到时才以无头模式启动桌面浏览器（`desktop-headless`）。不会自动下载浏览器。
+
+- 希望避免桌面浏览器图标闪动时，设置环境变量 `DIAGRAM_STUDIO_SHELL_ONLY=1` 禁止自动回退。没有专用浏览器时会提示缺少依赖。
+- 如果 AI 工具提供兼容 Chromium 命令行的可执行文件，可将 `CHROME` 设为它的完整路径。显式指定优先于自动选择，路径无效时会报错。仅提供内置网页标签的工具无法直接接入。
+
+可选手绘字体用 `npm ci --prefix vendor --ignore-scripts` 安装，字体缺失时回退到系统字体。
+
+#### 批量出图
+
+同一批图源可用一条命令输出到指定目录。单图检查和截图、批量出图、模板刷新默认在各自命令内复用浏览器进程。每次加载页面使用独立的浏览器上下文，结束即释放，无常驻服务。
+
+```sh
+python3 -B scripts/route.py batch assets/templates/sources/flow-layout.json assets/templates/sources/sequence.mmd -o diagrams/png
+```
+
+输出沿用图源基名，同名冲突会在启动前拒绝。单张失败时停止，保留已完成的图片。支持在 `batch` 前加 `--style hand`，或在图源后加 `--monochrome`、`--display-width N`、`--keep-receipts`。需要按原始请求核对图种或校验文档合约时，分别使用 `render` 或 `deliver`。
+
+浏览器意外退出会尝试重启一次。管道不兼容时自动回退，设置 `DIAGRAM_STUDIO_REUSE=0` 可主动使用原有的独立进程模式。此设置不改变浏览器选择顺序。
+
+#### 更新安装
 
 项目级安装在原项目目录更新，全局安装用 `--global`：
 
@@ -152,7 +171,7 @@ python3 scripts/route.py deliver my-architecture.json --contract contract.json -
 
 指定图种时，例如“参考架构图配色，只画时序图”，只使用时序视图。未指定时，同一笔退货要看岗位交接可用泳道，要看请求与事件可用系统交互，要看退款状态变化可用状态图。模板提供起点，业务关系以原文为准。
 
-用 `--request "画多服务的系统交互图" scaffold` 可按请求起稿，也可以直接指定 `scaffold service-interaction-complex`。结构化图可选[逻辑行列和共享连线](references/logical-layout.md)。在 `render` 或 `deliver` 后指定 `--display-width N` 可按实际栏宽检查可读性。脚本按可用规则检查图源、几何和已声明的约束。交付前仍需对照原文查看实际图片，修正后重新出图。
+用 `--request "画多服务的系统交互图" scaffold` 可按请求起稿，也可以直接指定 `scaffold service-interaction-complex`。结构化图可选[逻辑行列和共享连线](references/logical-layout.md)。在 `render` 或 `deliver` 后指定 `--display-width N` 可按实际栏宽检查可读性。能测量字号的图在最小字号低于 12px 时提醒，低于 10px 时停止交付。流程图和架构图会尝试合并同语义的普通分支，提示需要复核的固定折点、配色和留白。脚本按可用规则检查图源、几何和已声明的约束。交付前仍需对照原文查看实际图片，修正后重新出图。
 
 ## 图形展示
 
@@ -352,7 +371,7 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 
 ## 环境与兼容性
 
-- Python 3，以及用于 PNG 渲染和 Mermaid 校验的本机 Chrome、Chromium 或 Edge。
+- Python 3，以及用于 PNG 渲染和 Mermaid 校验的本机 Chrome Headless Shell、Chrome、Chromium 或 Edge。
 - Windows 使用 `py -3` 运行示例命令。
 - Node.js 仅用于 Skills CLI 或可选字体安装。
 - 中文手绘字体缺失时回退系统字体，版式会随之调整。

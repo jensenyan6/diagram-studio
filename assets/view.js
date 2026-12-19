@@ -281,7 +281,7 @@
     const preferred=center(from,axis), shift=preferred-center(node,axis);
     if (!shift || Math.abs(shift)>32 || node.keepPosition) return;
     const outgoing=edges.filter(other=>other.from===node.id);
-    if (outgoing.some(other=>other.keepBends || other.style==="return" || other.points.length!==2)) return;
+    if (outgoing.some(other=>other.bundle || other.keepBends || other.style==="return" || other.points.length!==2)) return;
 
     const moved={...node,[origin[axis]]:node[origin[axis]]+shift};
     if (!canMoveNode(node,moved)) return;
@@ -354,6 +354,13 @@
   const adjustable=edge=>!edge.bundle && !edge.keepBends && edge.style!=="return";
   if (repairsEnabled) {
     edges.forEach((edge,i)=>{
+      if (adjustable(edge) && edge.style==="normal" && edge.points.length>2) {
+        const simple=edge.points.filter((p,j,path)=>{
+          if (!j || j===path.length-1) return true;
+          return ![0,1].some(a=>(p[a]-path[j-1][a])*(path[j+1][a]-p[a])>0);
+        });
+        if (simple.length!==edge.points.length) replaceRoute(edge,i,simple,"collinear");
+      }
       if (adjustable(edge) && edge.style!=="async" && edge.points.length>2
         && !(flow && sharedArrival(edge)))
         replaceRoute(edge,i,direct(edge),"straight");
@@ -393,30 +400,21 @@
   }
   const renderedEdges = edges.map(edge=>({points:edge.points,style:edge.style,arrow:edge.style!=="association"}));
   const merges = state ? [] : sharedRoutes(edges,renderedEdges,byId);
-  if (flow && !state && repairsEnabled) for (const [target, incoming] of incomingByNode) {
-    if (incoming.length!==2 || !compatibleRoutes(incoming) || incoming.some(edge=>edge.style!=="normal"
-      || edge.bundle || edge.keepBends || edge.label || edge.points.length!==4)) continue;
-    const [left,right]=incoming.slice().sort((a,b)=>a.points[1][0]-b.points[1][0]);
-    const node=byId.get(target), cx=center(node,0), row=left.points[1][1];
-    const [[lx,ly], [rx,ry]]= [left.points[1],right.points[1]];
-    if (ly!==ry || !(lx<cx && cx<rx) || node.y-row<minimumGap) continue;
-    if (incoming.some(({points:[start,bend,port,tip]})=>
-      start[0]!==bend[0] || start[1]>=row || bend[1]!==port[1]
-      || port[0]!==tip[0] || tip[1]!==node.y)) continue;
-    if (left.points[2][0]>=cx || right.points[2][0]<=cx) continue;
-    const join=[cx,row], tip=[cx,node.y];
-    const newSegments=edgeSegments([[lx,row],join,[rx,row]]).concat(edgeSegments([join,tip]));
-    const others=edges.filter(edge=>!incoming.includes(edge))
-      .flatMap(edge=>edgeSegments(edge.points));
-    if (newSegments.some(line=>others.some(other=>segmentGap(line,lineBox(other))<3)
-      || input.nodes.some(other=>other!==node && segmentGap(line,other)<5))) continue;
-    const indices=[left,right].map(edge=>edges.indexOf(edge));
-    [left,right].forEach((edge,i)=>{
-      renderedEdges[indices[i]]={points:[...edge.points.slice(0,2),join],style:"normal",arrow:false};
-    });
-    renderedEdges.push({points:[join,tip],style:"normal",arrow:true});
-    merges.push({to:target,edges:indices.map(i=>i+1),join,tip});
+  function alignLeaf(node,axis,shift) {
+    const field=origin[axis];
+    const moved={...node,[field]:node[field]+shift};
+    if (node.keepPosition || edges.filter(e=>e.from===node.id || e.to===node.id).length!==1
+        || !canMoveNode(node,moved) || headings.some(h=>segmentGap(
+          {x1:moved.x,y1:moved.y,x2:moved.x+moved.w,y2:moved.y+moved.h},h.box)<4)
+        || [...renderedEdges,...(input.guides||[])].some((e,i)=>edges[i]?.from!==node.id &&
+          edges[i]?.to!==node.id && edgeSegments(e.points).some(line=>segmentGap(line,moved)<5))) return false;
+    alignmentRepairs.push({node:node.id,axis:field,before:node[field],after:moved[field]});
+    node[field]=moved[field];
+    return true;
   }
+  const review=[];
+  if (!state && !useCase) merges.push(...inferBuses(edges,renderedEdges,byId,headings,
+      input.guides||[],repairsEnabled,review,alignLeaf));
   // Keep the orthogonal fallback unless the entire association corridor is clear.
   if (useCase) renderedEdges.forEach((edge,i)=>{
     if (edge.style!=="association" || edges[i].label || edges[i].keepBends || edge.points.length!==4) return;
@@ -430,8 +428,8 @@
   });
   for (const [idx,{points,style,arrow}] of renderedEdges.entries()) {
     const trunk=merges[idx-edges.length];
-    const tones=trunk?.edges.map(i=>edges[i-1].tone);
-    const hue=edges[idx]?.tone ?? (tones && new Set(tones).size===1 ? tones[0] : null) ?? style;
+    const tones=trunk?.bundle ? trunk.edges.map(i=>edges[i-1].tone) : null;
+    const hue=renderedEdges[idx].tone ?? edges[idx]?.tone ?? (tones && new Set(tones).size===1 ? tones[0] : null) ?? style;
     route(points,lineTones[hue],{
       "stroke-width":visual.lineWidth??(deploy?2.15:1.5),
       "marker-end":arrow?`url(#arrow-${hue})`:null,
@@ -439,6 +437,7 @@
     });
   }
   for (const {join:[cx,cy],style="normal"} of merges) el("circle",{cx,cy,r:3,fill:lineTones[style]});
+  const nodeFills=[];
   for (const [index,n] of input.nodes.entries()) {
     const {x,y,w,h,label,tone,note,shape,strong,filled}=n;
     const [light,stroke,,dark]=palette[tone];
@@ -446,6 +445,7 @@
       ?(visual.emphasis?[visual.emphasis,visual.emphasis,"#FFFFFF"]:null)
       :visual.nodeColors?.[tone]);
     const fill=scheme?.[0]??(strong && !lineArt?dark:filled||flow?light:white);
+    nodeFills.push(fill);
     const outline=scheme?.[1]??(strong?dark:stroke);
     const cx=x+w/2, cy=y+h/2;
     if (shape==="initial" || shape==="final") {
@@ -653,8 +653,21 @@
     if (reason) warnings.push(`[EDGE_LABEL_OVERLAP] ${edge.from} → ${edge.to} 边标签${reason}：${edge.label}；请调整 labelAt 或增大节点间距`);
   }
   const canvas=fitDiagramFrame(svg,drawing,paper,lineArt,visual);
+  if (!lineArt && nodeFills.length>=4 && nodeFills.filter(c=>luminance(c)<.2).length>=nodeFills.length*.8)
+    review.push("[EMPHASIS] 深色节点占比过高，请只突出关键步骤或结论");
+  const roles=new Map();
+  for (const n of input.nodes) {
+    if (lineArt || !n.semanticRole) continue;
+    const first=roles.get(n.semanticRole);
+    if (first && first.tone!==n.tone)
+      review.push(`[PALETTE] 同角色「${n.semanticRole}」配色不一致：${first.label} / ${n.label}`);
+    else roles.set(n.semanticRole,n);
+  }
+  const area=input.nodes.reduce((sum,n)=>sum+n.w*n.h,0);
+  if (input.nodes.length>=3 && area<.08*canvas[0]*canvas[1])
+    review.push("[WHITESPACE] 节点面积不足画布的 8%，请复核过长走线、空列与 minWidth");
   const report=el("script",{id:"lint",type:"application/json"},document.body);
-  report.textContent=JSON.stringify({minFont:Math.min(...Array.from(svg.querySelectorAll("text"),t=>parseFloat(getComputedStyle(t).fontSize))),warnings:[...new Set(warnings)],canvas,labelRepairs,routeRepairs,alignmentRepairs,spacingRepairs,merges,nodes:input.nodes.length,edges:(input.edges||[]).length});
+  report.textContent=JSON.stringify({minFont:Math.min(...Array.from(svg.querySelectorAll("text"),t=>parseFloat(getComputedStyle(t).fontSize))),review:[...new Set(review)],warnings:[...new Set(warnings)],canvas,labelRepairs,routeRepairs,alignmentRepairs,spacingRepairs,merges,nodes:input.nodes.length,edges:(input.edges||[]).length});
 })().catch(error=>{
   const diagnostic=document.createElement("pre");
   diagnostic.id="render-error";

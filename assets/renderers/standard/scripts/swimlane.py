@@ -21,19 +21,12 @@ import sys
 import tempfile
 
 from diagram_evidence import evidence_path, perspective_problems, sha256, write_evidence
+from browser_runtime import find_chrome, run_browser
 
 HERE = pathlib.Path(__file__).resolve().parent
 SKILL = HERE.parent
 TEMPLATE = SKILL / "assets" / "swimlane.html"
 SWIM_JS = SKILL / "assets" / "swimlane.js"
-
-CHROME_CANDIDATES = [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-    shutil.which("google-chrome"),
-    shutil.which("chromium"),
-]
 
 KINDS = ("entry", "svc", "core", "mw", "store", "dec", "err", "ok")
 SHAPES = ("box", "decision", "start", "end")
@@ -42,14 +35,6 @@ SHAPES = ("box", "decision", "start", "end")
 def die(msg, code=2):
     print("swimlane: %s" % msg, file=sys.stderr)
     sys.exit(code)
-
-
-def find_chrome():
-    env = os.environ.get("CHROME")
-    for c in ([env] if env else []) + CHROME_CANDIDATES:
-        if c and pathlib.Path(c).exists():
-            return c
-    return None
 
 
 def dwidth(s):
@@ -146,7 +131,7 @@ def run_chrome(chrome, url, profile, png, width, height, dump):
         args.append("--screenshot=%s" % png)
     args.append(url)
     try:
-        p = subprocess.run(args, capture_output=True, text=True,
+        p = run_browser(args, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=180)
     except subprocess.TimeoutExpired:
         die("Chrome 渲染超时（180s）：图可能过大，或 Chrome 卡住了。"
