@@ -151,7 +151,17 @@ def graph(data):
                 note = item.get("note") or item.get("sub")
                 if note:
                     name += "<br/>" + plain_label(note)
-                pair = {"store": ("[(", ")]"), "queue": ("([", "])"), "decision": ("{", "}"), "pill": ("([", "])"),
+                contour = item.get("contour")
+                if not contour and item.get("component"):
+                    from draw import semantic_registry
+                    contour = semantic_registry().get("components", {}).get(item["component"], {}).get("contour")
+                contour_pairs = {
+                    "db": ("[(", ")]"), "channel": ("([", "])"), "loop": ("([", "])"),
+                    "single": ("([", "])"), "bubble": ("([", "])"),
+                    "engine": ("[[", "]]"), "container": ("[[", "]]"), "server": ("[[", "]]"),
+                    "tool": ("[[", "]]"), "cloud": ("[[", "]]"),
+                }
+                pair = contour_pairs.get(contour) or {"store": ("[(", ")]"), "queue": ("([", "])"), "decision": ("{", "}"), "pill": ("([", "])"),
                         "start": ("([", "])"), "end": ("([", "])")}.get(item.get("shape"), ("[", "]"))
                 lines.append(f'{indent}{tag}{pair[0]}"{name}"{pair[1]}')
         return lines
@@ -246,7 +256,7 @@ def convert(source, only):
     return raw.strip() + "\n"
 
 
-ARCHITECTURE_KINDS = {"functional", "business", "application", "tech", "data", "deploy", "layered-architecture"}
+ARCHITECTURE_KINDS = {"functional", "business", "application", "tech", "data", "deploy", "runtime", "layered-architecture"}
 FLOWCHART_KINDS = ARCHITECTURE_KINDS | {
     "flow", "swimlane", "use-case", "system-context", "change-impact", "business-interaction", "service-interaction",
     "wbs", "functional-tree", "release-swimlane",

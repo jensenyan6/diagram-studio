@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### 2026-12-24
+
+#### 新增
+
+- 新增通用全局运行架构视图（`architecture-runtime`）与正式模板，支持不限编程语言、技术栈、框架和业务领域的系统运行机制表达，覆盖自然语言与中英文别名自动路由，并兼容文档交付合约与 Mermaid 导出。
+- 新增跨图种复用的公共语义化组件图形库（`assets/components/semantic-components.json`、`assets/components/semantic-shapes.js`），原生支持 18 种特殊轮廓（含 `cloud`、`docs`、`tool`、`folder`、`db`、`bubble`、`engine`、`loop`、`channel`、`port`、`cards`、`merge`、`bar`、`pool`、`server`、`container`、`stream`、`single`），提供组件语义与轮廓解耦、未知组件自动回退、图源局部扩展、文字安全区及连接锚点计算。
+- 新增可复用的语义化运行架构视觉主题（`semantic-runtime`），支持纯白画布、彩色加粗虚线分区、内部放大子区域（`frames`）及可选离线标题栏与品牌/语言标识，同时完整保留标准版、手绘版和黑白线稿模式。
+- 新增公共语义化组件展示示例（`assets/examples/semantic-components-gallery.json` / `.png`）及按需加载专项规范（[全局运行架构规范](references/runtime-architecture.md)、[语义化组件库规范](references/semantic-components.md)、[AI Agent 运行架构专项规范](references/agent-runtime-rules.md)）。
+
+#### 兼容性
+
+- 原生兼容已有的全局运行架构图源字段（`contour`、`contourSize`、`sectionColors`、`frames`、`brand`、`keepPosition`、`keepBends` 等），无需外部扩展补丁脚本即可直接通过 `route.py` 重绘；未启用新视图、主题或轮廓的既有图源保持原有默认视觉效果不变。
+
 ## [1.1.1] - 2026-12-19
 
 ### 2026-12-19

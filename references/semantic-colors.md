@@ -2,7 +2,9 @@
 
 模板的样例内容用于起稿。坐标原点在左上，`x/y/w/h` 用像素。标准和手绘共用一份 JSON，通过 `--style` 选风格。
 
-- `type` 为 `architecture-view`、`flow-view` 或 `state-view`。架构的 `view` 为 `functional/business/application/tech/data/deploy/service-interaction`，对应 `perspective` 为 `business/business/application/tech/tech/deploy/tech`。另有 `use-case/system-context/change-impact`，对应 `business/application/tech`。流程须声明视角，状态机视角可选。
+- `type` 为 `architecture-view`、`flow-view` 或 `state-view`。架构的 `view` 为 `functional/business/application/tech/data/deploy/runtime/service-interaction`，对应 `perspective` 为 `business/business/application/tech/tech/deploy/runtime/tech`（`runtime` 视图同时兼容 `application/tech/business/deploy` 视角）。另有 `use-case/system-context/change-impact`，对应 `business/application/tech`。流程须声明视角，状态机视角可选。
+- `theme`（或 `profile`）可选 `semantic-runtime`，启用宽松白底、彩色加粗虚线分区与精修语义配色；`sectionColors` 可覆盖各分区 `[#边框色, #标题色]`，`frames` 可绘制内部放大子区域 `[x, y, w, h, label]`。
+- `nodes` 支持公共语义化组件字段：`component`（语义标识，未注册时自动回退为标准形状）、`contour`（18 种原生特殊轮廓，见 [语义化组件库](semantic-components.md)）、`contourSize`、`emphasis`，以及可选顶栏 `role: "header"` 与离线图标 `brands`。图源顶层可用 `components` 声明局部扩展映射。
 - `groups` 包含 `id,label,x,y,w,h,tone,style`。样式为 `rail/header/panel/boundary`。用包含关系表达分层和分组，避免组框部分相交。外层容器可用 `filled: false` 留白，让颜色集中到内部分组。
 - `nodes` 包含唯一 `id`、`label,x,y,w,h,tone`。可加 `note`，节点主标题或备注各最多两行；形状为 `box/pill/store/queue/decision/initial/final`，其中 `store` 是竖向圆柱，`queue` 是横向圆柱，`initial` / `final` 为状态机专用的实心起始圆点与双圈终态圆（`label` 可留空或写简短字放在圆外侧）。缺省节点近白底，`filled: true` 用该色浅底，`strong: true` 用深底白字。组也支持 `strong`。
 - `tone` 只用命名色 `gray/blue/sand/sage/plum/indigo/rust`。颜色对应域、系统职责或流程状态，同一图里用途一致；深色集中用在关键组标题或完成节点。

@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "assets" / "templates"
 ALIASES = {
     "arch": "architecture-business", "architecture": "architecture-business",
+    "runtime": "architecture-runtime", "global-runtime": "architecture-runtime",
     "flow": "flow-layout", "flowchart": "flow-layout",
     "context": "system-context", "impact": "change-impact",
     "er": "entity-relationship", "erd": "entity-relationship",
@@ -34,7 +35,7 @@ SOURCE_NAMES = {
     "functional-tree": "系统功能结构", "release-swimlane": "发布回滚泳道",
     "architecture-functional": "功能架构", "architecture-business": "业务架构",
     "architecture-application": "应用架构", "architecture-tech": "技术架构",
-    "architecture-data": "数据架构", "architecture-deploy": "部署架构",
+    "architecture-data": "数据架构", "architecture-deploy": "部署架构", "architecture-runtime": "全局运行架构",
     "business-interaction": "业务交互", "service-interaction": "服务交互",
     "layered-architecture": "分层架构", "use-case": "用例图", "system-context": "系统上下文",
     "change-impact": "变更影响", "entity-relationship": "实体关系", "sequence": "时序图",

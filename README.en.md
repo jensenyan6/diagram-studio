@@ -317,6 +317,7 @@ Regression tests render the bundled Mermaid templates and examples from both REA
 | Technical architecture | Which components support each layer from access to storage? | [JSON](assets/templates/sources/architecture-tech.json) | [PNG](assets/templates/standard/architecture-tech.png) |
 | Data architecture | Where does data originate and how is it used? | [JSON](assets/templates/sources/architecture-data.json) | [PNG](assets/templates/standard/architecture-data.png) |
 | Deployment architecture | How are traffic and database replicas distributed across zones? | [JSON](assets/templates/sources/architecture-deploy.json) | [PNG](assets/templates/standard/architecture-deploy.png) |
+| Global runtime architecture | How does any system, framework, middleware, database, or business workflow initialize, execute, coordinate components, and recover? Supports the shared semantic component library ([gallery](assets/examples/semantic-components-gallery.png)) and `semantic-runtime` theme. | [JSON](assets/templates/sources/architecture-runtime.json) | [PNG](assets/templates/standard/architecture-runtime.png) |
 | Entity relationships | How do customers, orders and line items relate? | [MMD](assets/templates/sources/entity-relationship.mmd) | [PNG](assets/templates/standard/entity-relationship.png) |
 | Layered architecture scaffold | Start with an unfilled layer structure | [MMD](assets/templates/sources/layered-architecture.mmd) | — |
 
