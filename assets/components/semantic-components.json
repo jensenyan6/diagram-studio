@@ -1,0 +1,414 @@
+{
+  "version": 1,
+  "contours": {
+    "cloud": {
+      "label": "云朵形",
+      "defaultSize": [392, 112],
+      "accent": true,
+      "textOffset": [0, 8],
+      "textInset": [42, 20, 42, 12],
+      "portInset": [56, 26],
+      "description": "模型、远程推理、云端或外部托管智能能力"
+    },
+    "docs": {
+      "label": "多文档叠层形",
+      "defaultSize": [316, 108],
+      "accent": false,
+      "textOffset": [-13, 1],
+      "textInset": [14, 18, 36, 22],
+      "portInset": [24, 18],
+      "description": "文档库、知识检索、证据集合、语料或静态制品"
+    },
+    "tool": {
+      "label": "UML 组件形",
+      "defaultSize": [316, 96],
+      "accent": false,
+      "textOffset": [15, 0],
+      "textInset": [46, 8, 12, 8],
+      "portInset": [28, 14],
+      "description": "可插拔工具、插件、执行能力、扩展组件"
+    },
+    "folder": {
+      "label": "文件夹形",
+      "defaultSize": [316, 96],
+      "accent": false,
+      "textOffset": [0, 11],
+      "textInset": [12, 24, 12, 8],
+      "portInset": [20, 24],
+      "description": "技能库、规程目录、配置集、资源仓库"
+    },
+    "db": {
+      "label": "数据库圆柱形",
+      "defaultSize": [316, 98],
+      "accent": false,
+      "textOffset": [0, 8],
+      "textInset": [14, 24, 14, 16],
+      "portInset": [24, 18],
+      "description": "数据库、长期记忆、持久化存储、索引或对象存储"
+    },
+    "bubble": {
+      "label": "对话气泡形",
+      "defaultSize": [338, 84],
+      "accent": false,
+      "textOffset": [0, 0],
+      "textInset": [16, 8, 16, 16],
+      "portInset": [24, 16],
+      "description": "会话状态、短期记忆、消息上下文、交互载荷"
+    },
+    "port": {
+      "label": "双侧接口形",
+      "defaultSize": [342, 84],
+      "accent": false,
+      "textOffset": [0, 0],
+      "textInset": [22, 8, 22, 8],
+      "portInset": [18, 12],
+      "description": "协议适配器、网关接口、边界端口、连接器"
+    },
+    "cards": {
+      "label": "卡片叠层形",
+      "defaultSize": [316, 96],
+      "accent": false,
+      "textOffset": [-7, 5],
+      "textInset": [12, 20, 26, 8],
+      "portInset": [20, 18],
+      "description": "快照、检查点、多版本状态、批次集合"
+    },
+    "channel": {
+      "label": "横向管道形",
+      "defaultSize": [316, 84],
+      "accent": false,
+      "textOffset": [0, 0],
+      "textInset": [24, 8, 24, 8],
+      "portInset": [24, 12],
+      "description": "消息队列、事件通道、Topic、数据管道"
+    },
+    "merge": {
+      "label": "汇聚形",
+      "defaultSize": [338, 84],
+      "accent": false,
+      "textOffset": [0, -4],
+      "textInset": [28, 6, 28, 18],
+      "portInset": [36, 14],
+      "description": "归并器、汇总节点、Reducer、多路汇聚"
+    },
+    "bar": {
+      "label": "双横栏形",
+      "defaultSize": [338, 92],
+      "accent": false,
+      "textOffset": [0, 0],
+      "textInset": [14, 14, 14, 14],
+      "portInset": [16, 14],
+      "description": "同步屏障、门禁关卡、批处理汇合点、协调栏"
+    },
+    "loop": {
+      "label": "循环胶囊形",
+      "defaultSize": [338, 104],
+      "accent": true,
+      "textOffset": [0, 0],
+      "textInset": [32, 18, 32, 18],
+      "portInset": [42, 18],
+      "description": "事件循环、调度器、主循环控制器、周期驱动"
+    },
+    "pool": {
+      "label": "资源池形",
+      "defaultSize": [316, 84],
+      "accent": false,
+      "textOffset": [0, 0],
+      "textInset": [36, 8, 36, 8],
+      "portInset": [34, 12],
+      "description": "线程池、连接池、工作协程池、算力池"
+    },
+    "server": {
+      "label": "服务器机箱形",
+      "defaultSize": [316, 84],
+      "accent": false,
+      "textOffset": [0, 4],
+      "textInset": [28, 16, 28, 8],
+      "portInset": [20, 16],
+      "description": "应用服务器、主机实例、网络监听服务、Broker"
+    },
+    "container": {
+      "label": "容器形",
+      "defaultSize": [338, 92],
+      "accent": false,
+      "textOffset": [0, 4],
+      "textInset": [22, 16, 22, 14],
+      "portInset": [18, 14],
+      "description": "应用容器、IoC 容器、运行沙箱、Pod 或运行时环境"
+    },
+    "engine": {
+      "label": "引擎形",
+      "defaultSize": [362, 96],
+      "accent": true,
+      "textOffset": [0, 0],
+      "textInset": [34, 10, 34, 10],
+      "portInset": [34, 18],
+      "description": "核心执行引擎、推理/规则/查询/编排引擎"
+    },
+    "stream": {
+      "label": "多重箭头形",
+      "defaultSize": [316, 84],
+      "accent": false,
+      "textOffset": [-21, 0],
+      "textInset": [12, 8, 56, 8],
+      "portInset": [24, 12],
+      "description": "流式输出、连续事件流、增量推送、SSE/WebSocket"
+    },
+    "single": {
+      "label": "胶囊形",
+      "defaultSize": [316, 84],
+      "accent": false,
+      "textOffset": [0, 0],
+      "textInset": [28, 8, 28, 8],
+      "portInset": [36, 12],
+      "description": "单次结果、统一入口、结束态或独立响应"
+    }
+  },
+  "components": {
+    "llm": {
+      "category": "ai",
+      "contour": "cloud",
+      "tone": "indigo",
+      "emphasis": "primary",
+      "description": "大语言模型或外部推理服务"
+    },
+    "rag": {
+      "category": "ai",
+      "contour": "docs",
+      "tone": "sage",
+      "description": "检索增强、知识文档与证据集合"
+    },
+    "docs": {
+      "category": "data",
+      "contour": "docs",
+      "tone": "sage",
+      "description": "多文档资料、知识库或语料"
+    },
+    "tool": {
+      "category": "execution",
+      "contour": "tool",
+      "tone": "gray",
+      "description": "可插拔工具、插件或扩展执行能力"
+    },
+    "skill": {
+      "category": "ai",
+      "contour": "folder",
+      "tone": "plum",
+      "description": "技能库、规程目录或资源文件夹"
+    },
+    "folder": {
+      "category": "data",
+      "contour": "folder",
+      "tone": "plum",
+      "description": "文件目录、配置集或资源库"
+    },
+    "long-memory": {
+      "category": "state",
+      "contour": "db",
+      "tone": "blue",
+      "description": "长期记忆、持久化知识或状态存储"
+    },
+    "short-memory": {
+      "category": "state",
+      "contour": "bubble",
+      "tone": "sand",
+      "description": "短期记忆、会话状态或上下文窗口"
+    },
+    "database": {
+      "category": "data",
+      "contour": "db",
+      "tone": "blue",
+      "description": "关系型、文档型、时序或向量数据库"
+    },
+    "cache": {
+      "category": "data",
+      "contour": "db",
+      "tone": "sand",
+      "description": "内存缓存、本地缓存或分布式缓存"
+    },
+    "session": {
+      "category": "state",
+      "contour": "bubble",
+      "tone": "sand",
+      "description": "会话上下文、请求消息或临时状态"
+    },
+    "message-queue": {
+      "category": "messaging",
+      "contour": "channel",
+      "tone": "plum",
+      "description": "消息队列、主题分区或事件总线"
+    },
+    "event-channel": {
+      "category": "messaging",
+      "contour": "channel",
+      "tone": "plum",
+      "description": "异步事件通道或数据管道"
+    },
+    "execution-engine": {
+      "category": "execution",
+      "contour": "engine",
+      "tone": "indigo",
+      "emphasis": "primary",
+      "description": "核心执行引擎、规则引擎、查询引擎或编排器"
+    },
+    "scheduler": {
+      "category": "execution",
+      "contour": "loop",
+      "tone": "indigo",
+      "emphasis": "primary",
+      "description": "任务调度器、事件循环或运行时调度核"
+    },
+    "event-loop": {
+      "category": "execution",
+      "contour": "loop",
+      "tone": "indigo",
+      "emphasis": "primary",
+      "description": "异步事件循环或持续监听驱动"
+    },
+    "thread-pool": {
+      "category": "execution",
+      "contour": "pool",
+      "tone": "gray",
+      "description": "线程池、工作池或异步执行池"
+    },
+    "connection-pool": {
+      "category": "infrastructure",
+      "contour": "pool",
+      "tone": "blue",
+      "description": "数据库连接池或网络会话池"
+    },
+    "api-gateway": {
+      "category": "ingress",
+      "contour": "port",
+      "tone": "blue",
+      "description": "API 网关、统一接入层或入口代理"
+    },
+    "protocol-adapter": {
+      "category": "communication",
+      "contour": "port",
+      "tone": "blue",
+      "description": "协议适配器、RPC/MCP/HTTP 边界接口"
+    },
+    "server": {
+      "category": "infrastructure",
+      "contour": "server",
+      "tone": "blue",
+      "description": "应用服务器、网络监听节点或 Broker 实例"
+    },
+    "container": {
+      "category": "infrastructure",
+      "contour": "container",
+      "tone": "blue",
+      "description": "应用容器、依赖注入容器或隔离运行环境"
+    },
+    "checkpoint": {
+      "category": "state",
+      "contour": "cards",
+      "tone": "plum",
+      "description": "检查点、状态快照或版本历史"
+    },
+    "snapshot": {
+      "category": "state",
+      "contour": "cards",
+      "tone": "plum",
+      "description": "多版本快照、批次记录或恢复点"
+    },
+    "aggregator": {
+      "category": "control",
+      "contour": "merge",
+      "tone": "sage",
+      "description": "多路结果归并、状态聚合或汇总节点"
+    },
+    "barrier": {
+      "category": "control",
+      "contour": "bar",
+      "tone": "plum",
+      "description": "同步屏障、阶段关卡或并发汇合点"
+    },
+    "stream": {
+      "category": "communication",
+      "contour": "stream",
+      "tone": "sage",
+      "description": "流式输出、增量推送或连续事件流"
+    },
+    "entrypoint": {
+      "category": "ingress",
+      "contour": "single",
+      "tone": "blue",
+      "description": "系统统一入口、请求起点或结果出口"
+    },
+    "controller": {
+      "category": "application",
+      "shape": "box",
+      "tone": "blue",
+      "description": "请求控制器或业务接入处理器"
+    },
+    "service": {
+      "category": "application",
+      "shape": "box",
+      "tone": "blue",
+      "description": "核心业务服务或领域应用组件"
+    },
+    "repository": {
+      "category": "data",
+      "shape": "box",
+      "tone": "sage",
+      "description": "数据访问仓储或持久化适配层"
+    },
+    "load-balancer": {
+      "category": "infrastructure",
+      "contour": "port",
+      "tone": "blue",
+      "description": "负载均衡器或流量分发入口"
+    },
+    "business-rule": {
+      "category": "business",
+      "shape": "box",
+      "tone": "plum",
+      "description": "业务规则、策略校验或风控判定"
+    },
+    "workflow": {
+      "category": "business",
+      "contour": "engine",
+      "tone": "indigo",
+      "emphasis": "primary",
+      "description": "工作流引擎或长链路编排器"
+    },
+    "approval": {
+      "category": "business",
+      "shape": "decision",
+      "tone": "sand",
+      "description": "人工审批、合规复核或策略放行"
+    },
+    "transaction": {
+      "category": "control",
+      "contour": "bar",
+      "tone": "sand",
+      "description": "事务边界、提交协调或一致性控制"
+    },
+    "event": {
+      "category": "messaging",
+      "contour": "bubble",
+      "tone": "plum",
+      "description": "领域事件、触发信号或回调消息"
+    },
+    "monitoring": {
+      "category": "governance",
+      "shape": "box",
+      "tone": "gray",
+      "description": "监控告警、日志追踪、指标与审计治理"
+    },
+    "external-system": {
+      "category": "participant",
+      "contour": "port",
+      "tone": "gray",
+      "description": "外部依赖系统、第三方服务或上下游"
+    },
+    "participant": {
+      "category": "participant",
+      "shape": "pill",
+      "tone": "blue",
+      "description": "用户、管理员、调用方或业务参与者"
+    }
+  }
+}

@@ -13,7 +13,7 @@ from mermaid_output import convert, require_kind
 from project_views import KINDS as PROJECT_KINDS, calendar_spec, diagram_kind, tree_items
 from extended_project import KINDS as EXTENDED_KINDS, prepare_extended
 
-ARCHITECTURES = {"functional", "business", "application", "tech", "data", "deploy", "business-interaction", "service-interaction"}
+ARCHITECTURES = {"functional", "business", "application", "tech", "data", "deploy", "runtime", "business-interaction", "service-interaction"}
 ARCHITECTURES |= LIFECYCLE_VIEWS
 KINDS = sorted(ARCHITECTURES | PROJECT_KINDS | EXTENDED_KINDS | {"flow", "sequence", "swimlane", "state", "entity-relationship",
                                               "release-swimlane"})

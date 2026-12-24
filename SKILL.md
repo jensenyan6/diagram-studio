@@ -18,7 +18,7 @@ metadata:
 
 起稿前从已有材料确定三件事：读者看完要能回答的问题、承载答案的关系、图上必须能指认的事实。例如要解释一次请求的调用先后，应当能沿消息读出发起方、接收方和返回；要解释系统整体，则应当能指出边界、模块职责及关键依赖。从原文独立提取验收依据，保留否定、可选、时限和未知结果。区分现状、计划与推断，勿从成图反推清单。CLI 只提供候选，按原文核对。
 
-选定后只读对应模板和必要规则。流程核对起点、责任、判定和回退目标；时序核对消息两端、动作、返回和标签避让；架构核对边界、职责和依赖；周版和日期版甘特共用一份排期。按本次图种进入[时序](assets/renderers/standard/references/sequence.md)、[架构](references/architecture-rules.md)或[项目计划](references/project-diagrams.md)等专项规则。改绘已有图时保留原文支持的关系，采用的假设在图外说明。
+选定后只读对应模板和必要规则。流程核对起点、责任、判定和回退目标；时序核对消息两端、动作、返回和标签避让；架构核对边界、职责和依赖；全局运行架构核对初始化、运行模型、组件协作、状态变化与异常恢复；周版和日期版甘特共用一份排期。按本次图种进入[时序](assets/renderers/standard/references/sequence.md)、[架构](references/architecture-rules.md)、[全局运行架构](references/runtime-architecture.md)或[项目计划](references/project-diagrams.md)等专项规则；涉及语义化组件轮廓或宽松白底运行主题时按需读[语义化组件库](references/semantic-components.md)；仅在绘制 AI Agent / Harness 运行机制时按需读[Agent 运行规范](references/agent-runtime-rules.md)。改绘已有图时保留原文支持的关系，采用的假设在图外说明。
 
 难以区分时查[按问题选图](references/lifecycle.md#选图)或[路由表](references/routing.md)。CLI 没有匹配时，按上下文判断并显式指定模板。仅在用户挑样式时浏览图库。默认交付回答当前问题的一张主图；用户要求多图时逐张处理。给文档配图时，已有文字或表格足够的段落可保留原表达。
 
@@ -39,7 +39,7 @@ metadata:
 用 `python3 -B scripts/route.py` 运行下列子命令，也可指定脚本绝对路径。
 
 1. 图种明确时，在需求目录运行 `scaffold <模板>`，或用 `scaffold <模板> --name "<基名>"` 指定名称。`-o <图源>` 可指定完整路径。图种不明确、有别名或同时要求多图时，用 `--request "<原始要求>" resolve`。返回 `multiple: true` 时，按要求的张数和 `diagrams` 或 `templates` 拆成单图，逐张出图和验收。
-2. 只读取选中的模板。已有图源可局部修改。需自动排版才读[逻辑行列](references/logical-layout.md)。需要选图时读 [路由表](references/routing.md)，按研发阶段选图时读 [生命周期选图](references/lifecycle.md)。字段或样式有疑问时只读对应规范：[流程](references/flowchart-rules.md)、[架构与交互](references/architecture-rules.md)、[状态机](assets/renderers/standard/references/state-machine.md)、[ER](references/entity-relationship.md)、[字段与配色](references/semantic-colors.md)。流程与状态机 PNG 用 JSON，明确起点、终点、分支和真实回退目标。
+2. 只读取选中的模板。已有图源可局部修改。需自动排版才读[逻辑行列](references/logical-layout.md)。需要选图时读 [路由表](references/routing.md)，按研发阶段选图时读 [生命周期选图](references/lifecycle.md)。字段或样式有疑问时只读对应规范：[流程](references/flowchart-rules.md)、[架构与交互](references/architecture-rules.md)、[全局运行架构](references/runtime-architecture.md)、[语义化组件库](references/semantic-components.md)、[状态机](assets/renderers/standard/references/state-machine.md)、[ER](references/entity-relationship.md)、[字段与配色](references/semantic-colors.md)。流程与状态机 PNG 用 JSON，明确起点、终点、分支和真实回退目标。全局运行架构视图（`architecture-runtime`）与公共语义化组件库不限制编程语言、框架或业务领域，未知组件自动回退为标准图形。
 3. 将这张图的要求作为 `--request "<单图要求>"` 放在子命令前。单张 PNG 用 `render <图源>`，文档配图用 `deliver <图源> --contract -`，通过标准输入提供 [验收清单](references/document-delivery.md)。PNG 沿用图源基名，或用 `-o <成图>` 指定路径。已核对图种且无需逐图合约的同风格 PNG 可用 `batch <图源1> <图源2> -o diagrams/png` 复用浏览器，仍须逐张自检。
 
 PNG 默认采用标准风格。模板配色供参考，架构图按分层和职责选色，流程图按路径和状态选色，优先遵循用户指定的配色。说「流程图不配色」等指令时，只对指定图种使用白底、深色文字和线条的黑白线稿 PNG，所有色块用白底，也可显式加 `--monochrome`。选手绘时在子命令前加 `--style hand`。Markdown 默认引用 PNG，图名放在正文。

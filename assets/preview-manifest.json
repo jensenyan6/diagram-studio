@@ -2,6 +2,8 @@
   "format": 2,
   "hand_font": "LXGW WenKai",
   "renderers": {
+    "assets/components/semantic-components.json": "207b34711a95228f4e31d6065e3ad2b86c02669d5320e20defdac9dace188a9d",
+    "assets/components/semantic-shapes.js": "71d470da406d2862deeac7df857a461a3befa73dbb863dc37f312e8d494aee57",
     "assets/edge-layout.js": "9dfe5bd0837724d3e8703d3b31971f4ca81ec5f05f7f558b4c17f65ba7af0b14",
     "assets/extended-project-view.js": "d8d82032cd77d69b1d8ad5bb83e4d54f08b6368dbadf8374b27ace90fe821eb9",
     "assets/frame.js": "85ed4d18016ba85d723b92b6390e8f8bb91fc2cf27b27b8ce1e3e36d34d8257b",
@@ -38,14 +40,15 @@
     "assets/renderers/standard/scripts/render.py": "151988382d31d95d8efec9d5475e8bad65fae071395e0c35a64635f239891661",
     "assets/renderers/standard/scripts/summary.py": "b682932ec4f46a2638ae130403e38032931ba337d4bb97b3883b49a20a0e5d40",
     "assets/renderers/standard/scripts/swimlane.py": "601dba71b03d3630901ba148dd10170c0b69891e06f63a86beefbc1c8b18b84f",
-    "assets/view.js": "69892f95b5876c24f5ddda6818f2dcf2a669db5a886bbc4782079635173eecce",
+    "assets/themes/semantic-runtime.json": "85b8ed915ae4d6f15d6637b9d8e97664ce8d0bc48ebb36bc39cd3bd67e178e2e",
+    "assets/view.js": "1633661cf43fa81d472cd0eef3bb93ee962a41f8ab890e013c8923e16605e4f8",
     "scripts/browser_runtime.py": "9c5f648184f0bdb8973d7edd8c3b3987065b1bca6a51cd67049996a8de7248fa",
     "scripts/browser_session.py": "a7a28c7696134c6e8cb6ee9eef65536d3435af7b9a4875d7a876a4ea21eac01d",
-    "scripts/draw.py": "51348a58cc98257a48d91e522fed38e1e92ab9c484d04693b44acf93c7644d36",
+    "scripts/draw.py": "91f91d7e019e242a65e16839707542616f90b9f0fee51871758c9f3cdde5c0ed",
     "scripts/entity_relationship.py": "be6a4d250f93be49fd750528c03b8f69de8beb5a084aaa0c6da12a1324d5b66e",
     "scripts/extended_project.py": "d2d5162ad2420b88557e87c57330a5797796a979df930c8460a983a21ae33655",
     "scripts/logical_layout.py": "de473b86d0d89d2089cfbb5871d9a55683f1ea6814928cde45a20e37fdcf40cb",
-    "scripts/mermaid_output.py": "5af54a07e3bb7b65e835370f50acd7e9d403f573d68606f326274bb6640f9539",
+    "scripts/mermaid_output.py": "5e9ce0e005066d930065cff5fc2c77525d8faecd6b6ca908e713eb4b6f1ccfd8",
     "scripts/project_views.py": "8749bc2dc38e375c9816c0526573c54edd1282d9898397298f50fc1fd9375db3",
     "scripts/release_info.py": "b3179c1158961afbe39eaf72de48863523d7544d4e433d0db81b89ea883f0e60",
     "scripts/semantics.py": "940f9e67421b42a4a8a19537b1ad02f1a6d75ac7394048a322080fd0d2a4c3af"
@@ -105,6 +108,16 @@
       "source": "sources/architecture-functional.json",
       "source_sha256": "9d9bf2fd3ffda884867946a51a3a8a145c17a587f3499eba713d31cb6d777baf",
       "png_sha256": "ce5bafd45ff751c01eb1add804fb1c76a2636b0211b0d024d7655b12d8aa689d"
+    },
+    "standard/architecture-runtime.png": {
+      "source": "sources/architecture-runtime.json",
+      "source_sha256": "ee3678fb59f2fe0ae5dad989c83e68d63b2023357ca6d3ad2d35a6e62d844cc6",
+      "png_sha256": "a10e354f6cec161700e6663701c98c7642e54cc50d3c14ef92158fd2a3877636"
+    },
+    "hand/architecture-runtime.png": {
+      "source": "sources/architecture-runtime.json",
+      "source_sha256": "ee3678fb59f2fe0ae5dad989c83e68d63b2023357ca6d3ad2d35a6e62d844cc6",
+      "png_sha256": "d4281e4284f29d0f030e343f99d3342dbbc0a4aecc8f116c9f2d56b4605264a5"
     },
     "standard/architecture-tech.png": {
       "source": "sources/architecture-tech.json",
@@ -346,7 +359,7 @@
     "hand/sequence.png": {
       "source": "sources/sequence.mmd",
       "source_sha256": "a67a94c461567f694a829f76ab176c106306f1c85bd0a1fd204373a72fee78d9",
-      "png_sha256": "d01fa4a0fad81323a982f644d76632edd46de1e1fe5f053a936c89c828e0c3ef"
+      "png_sha256": "f0a7432b3f786240145e48fce389d04d553f883339fb119e4970b9783f0cde60"
     },
     "standard/service-interaction-complex.png": {
       "source": "sources/service-interaction-complex.json",

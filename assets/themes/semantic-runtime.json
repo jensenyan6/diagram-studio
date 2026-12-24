@@ -1,0 +1,50 @@
+{
+  "name": "semantic-runtime",
+  "label": "语义化运行架构风格",
+  "paper": "#FFFFFF",
+  "nodeColors": {
+    "plum": ["#F3EFFB", "#AB94CF", "#74519B"],
+    "sand": ["#DFF4FA", "#2388A8", "#095C7A"],
+    "blue": ["#ECF4FF", "#7DA4D2", "#285580"],
+    "indigo": ["#413EA4", "#33328D", "#FFFFFF"],
+    "sage": ["#E3F7F4", "#53A398", "#11645C"],
+    "gray": ["#FFF0DA", "#D17A20", "#884405"],
+    "rust": ["#FFF2ED", "#D98872", "#A53B27"]
+  },
+  "sectionColors": [
+    ["#417AB8", "#275888"],
+    ["#774BAF", "#67459B"],
+    ["#218479", "#12695E"],
+    ["#BD781E", "#965615"],
+    ["#577593", "#415D78"],
+    ["#8A539E", "#643778"],
+    ["#2E7D6F", "#1B5E52"],
+    ["#B85D43", "#8E3F29"]
+  ],
+  "groupStyle": {
+    "fill": "#FFFFFF",
+    "strokeWidth": 1.8,
+    "strokeDasharray": "8 5",
+    "labelSize": 22,
+    "labelOffsetY": 38,
+    "labelOffsetX": 20
+  },
+  "frameStyle": {
+    "fill": "none",
+    "stroke": "#7952AD",
+    "strokeWidth": 1.8,
+    "strokeDasharray": "7 4",
+    "labelColor": "#61448A",
+    "labelSize": 16
+  },
+  "visual": {
+    "titleSize": 18,
+    "noteSize": 14,
+    "edgeSize": 14,
+    "decisionSize": 16,
+    "groupSize": 19,
+    "lineWidth": 2.0,
+    "borderWidth": 1.8,
+    "noteColor": "#193854"
+  }
+}

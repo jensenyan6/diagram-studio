@@ -18,6 +18,7 @@
 | 技术实现由哪些层和组件组成 | `architecture-tech` |
 | 数据从哪来、怎样加工、去了哪里 | `architecture-data` |
 | 应用与存储部署在哪些网络或可用区 | `architecture-deploy` |
+| 系统、框架、中间件、数据库或业务从初始化、运行协作、状态变化到输出恢复的完整运行机制 | `architecture-runtime`（不限语言、框架与领域；按需搭配 `theme: "semantic-runtime"` 与[语义化组件库](semantic-components.md)，Agent 场景再按需读[Agent 运行规范](agent-runtime-rules.md)） |
 | 两端事实不一致时凭什么查证，怎样补偿并确认收敛 | `flow-layout`，按[一致性与补偿](solution-views.md#一致性与补偿)起稿 |
 | 两个独立约束的组合适用哪种方案 | 方案适用边界矩阵用 `architecture-tech` 的分组和节点；有先后依赖的条件用 `flow-layout` 决策树。见[方案适用边界](solution-views.md#方案适用边界) |
 | 实例在哪运行，发生指定故障后新流量到哪里 | `architecture-deploy`，见[运行时部署拓扑](solution-views.md#运行时部署拓扑) |

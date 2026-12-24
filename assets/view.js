@@ -4,7 +4,12 @@
   const svg = document.getElementById("canvas");
   const ns = "http://www.w3.org/2000/svg";
   const hand = document.body.dataset.style === "hand";
-  const visual=input.visual||{};
+  const semantic = window.SemanticShapes || null;
+  const semanticTheme = semantic && semantic.isSemanticTheme(input);
+  const themeDef = semanticTheme ? (input._semanticTheme || {}) : {};
+  const visual = semanticTheme
+    ? { ...(themeDef.visual || {}), ...(input.visual || {}), nodeColors: { ...(themeDef.nodeColors || {}), ...(input.visual?.nodeColors || {}) } }
+    : (input.visual || {});
   const architecture = input.type === "architecture-view";
   const state = input.type === "state-view";
   const flow = input.type === "flow-view" || state;
@@ -34,7 +39,7 @@
   const interaction=input.view==="service-interaction";
   const largeService=n=>interaction && n.w>=250 && n.h>=110;
   const largeInteraction=interaction && input.nodes.every(largeService);
-  const infrastructure=["application","deploy"].includes(input.view);
+  const infrastructure=["application","deploy","runtime"].includes(input.view);
   const useCase=input.view==="use-case";
   const detailed=infrastructure || interaction || ["business-interaction","change-impact","release-swimlane","use-case"].includes(input.view) || flow;
   if (detailed) Object.assign(palette,{
@@ -168,7 +173,10 @@
   const headerSurfaces=[];
   for (const [index,group] of (input.groups||[]).entries()) {
     const {x,y,w,h,label,tone,style,strong}=group;
-    const scheme=colors?.groups[index];
+    const sectionPalette = semanticTheme && !lineArt
+      ? (input.sectionColors?.[index] || themeDef.sectionColors?.[index % (themeDef.sectionColors?.length || 1)])
+      : null;
+    const scheme = sectionPalette ? ["#FFFFFF", ...sectionPalette] : colors?.groups[index];
     const [,stroke,head,dark,panel]=palette[tone];
     const headerFill=strong && !lineArt
       ?visual.headerColors?.[tone]??(input.view==="release-swimlane"?"#193854":dark):head;
@@ -177,6 +185,14 @@
     const surface=style==="rail"?headerFill:group.filled===false?white:scheme?.[0]??(!lineArt&&visual.panelColor||panel);
     const frame=rect(x,y,w,h,surface,scheme?.[1]??stroke,8,style==="boundary" && !["use-case","business-interaction"].includes(input.view));
     if (deploy) frame.setAttribute("stroke-width",style==="boundary"?1.55:1.3);
+    if (semanticTheme) {
+      const legacyHeavy = Boolean(input.sectionColors && input.view === "application");
+      const groupStrokeWidth = lineArt ? 1.4 : (legacyHeavy ? 3.6 : (themeDef.groupStyle?.strokeWidth ?? 1.8));
+      const groupDash = legacyHeavy ? "14 7" : (themeDef.groupStyle?.strokeDasharray ?? "8 5");
+      frame.setAttribute("stroke-width", groupStrokeWidth);
+      frame.setAttribute("stroke-dasharray", groupDash);
+      if (lineArt) frame.setAttribute("stroke", "#767676");
+    }
     if (!label) continue;
     const options={weight:700,color:strong && !lineArt?"#FFFFFF":scheme?.[2]??dark,heading:true};
     if (style==="rail") {
@@ -196,11 +212,22 @@
       continue;
     }
     const centered=hasHeader && group.centered || visual.centerGroups;
-    text(label,centered?x+w/2:x+14,y+(hasHeader?headerHeight/2+7:deploy&&style==="boundary"||visual.centerGroups?34:25),{...options,anchor:centered?"middle":"start",size:deploy&&style==="boundary"?(tone==="gray"?23:21):hasHeader&&headerHeight>37?21:infrastructure?17:16,fit:{...group,w:w-12},
+    const leftPad = semanticTheme
+      ? (input.sectionColors && (input.groups || []).length === 8 ? 76 : (themeDef.groupStyle?.labelOffsetX ?? 22))
+      : 14;
+    const labelY = hasHeader ? headerHeight/2+7
+      : deploy && style==="boundary" || visual.centerGroups ? 34
+      : semanticTheme ? (themeDef.groupStyle?.labelOffsetY ?? 44) : 25;
+    const labelSize = deploy && style==="boundary" ? (tone==="gray"?23:21)
+      : hasHeader && headerHeight>37 ? 21
+      : semanticTheme ? (input.sectionColors && input.view==="application" ? 17 : (visual.groupSize ?? 22))
+      : infrastructure ? 17 : 16;
+    text(label,centered?x+w/2:x+leftPad,y+labelY,{...options,anchor:centered?"middle":"start",size:labelSize,fit:{...group,w:w-12},
       background:hasHeader?headerFill:surface});
   }
   const headings=textBoxes.filter(entry=>entry.heading)
     .map(entry=>({label:entry.label,box:edgeLabelBox(entry.node)}));
+  if (semantic) semantic.renderFrames(el, text, input, lineArt);
   const edges = input.edges || [];
   const routeRepairs = [];
   const byId = new Map(input.nodes.map(node=>[node.id,node]));
@@ -213,6 +240,8 @@
   const crossAxis = (a,b)=>a[0]===b[0]?0:1;
   const queueCap = width=>Math.min(16,width/5);
   const portRange = (node,axis)=>{
+    const customRange = semantic ? semantic.contourPortRange(node, axis, input) : null;
+    if (customRange) return customRange;
     const size=node[span[axis]];
     let inset=7;
     if (node.shape==="pill") inset=Math.min(node.w,node.h)/2;
@@ -439,14 +468,17 @@
   for (const {join:[cx,cy],style="normal"} of merges) el("circle",{cx,cy,r:3,fill:lineTones[style]});
   const nodeFills=[];
   for (const [index,n] of input.nodes.entries()) {
-    const {x,y,w,h,label,tone,note,shape,strong,filled}=n;
+    const resolved = semantic ? semantic.resolveSemanticNode(n, input) : { contour: null, shape: n.shape || "box", accent: false, header: false, compat: {} };
+    const {x,y,w,h,label,tone,note,strong,filled}=n;
+    const shape = resolved.shape;
     const [light,stroke,,dark]=palette[tone];
     const scheme=colors?.nodes[index]??(lineArt?null:strong
       ?(visual.emphasis?[visual.emphasis,visual.emphasis,"#FFFFFF"]:null)
       :visual.nodeColors?.[tone]);
-    const fill=scheme?.[0]??(strong && !lineArt?dark:filled||flow?light:white);
+    const accentDark = resolved.accent && !lineArt && !scheme && !filled;
+    const fill=scheme?.[0]??(strong && !lineArt?dark:accentDark?dark:filled||flow?light:white);
     nodeFills.push(fill);
-    const outline=scheme?.[1]??(strong?dark:stroke);
+    const outline=scheme?.[1]??(strong||accentDark?dark:stroke);
     const cx=x+w/2, cy=y+h/2;
     if (shape==="initial" || shape==="final") {
       const r=Math.min(w,h)/2;
@@ -510,35 +542,58 @@
           roughness:.4,bowing:.45,disableMultiStroke:true};
         drawing.appendChild(shape==="decision"?roughSkin.polygon(corners,options)
           :roughSkin.path(roundedPath(x,y,w,h,r),options));
+      } else if (resolved.contour && semantic) {
+        semantic.renderContourShape({ el, node: n, resolved, fill, outline, lineArt, hand, roughSkin, drawing });
       } else if (shape==="decision") {
         el("polygon",{points:corners.map(p=>p.join(",")).join(" "),fill,stroke:outline,"stroke-width":sw});
       } else {
         el("rect",{x,y,width:w,height:h,rx:r,fill,stroke:outline,"stroke-width":sw});
       }
     }
+    const textLayout = semantic ? semantic.contourTextLayout(n, resolved, input) : null;
     const inset=shape==="queue"?queueCap(w)*2+4:state?12:7;
-    const fit={x:x+inset,y:y+2,w:w-inset*2,h:h-4};
-    const baseline=cy+(shape==="store"?4:0);
+    const fit=textLayout?.fit ?? {x:x+inset,y:y+2,w:w-inset*2,h:h-4};
+    const tx=textLayout?.tx ?? cx;
+    const baseline=cy+(textLayout ? textLayout.dy : (shape==="store"?4:0));
     const fallbackSize=deploy&&w>=150?(strong?21:shape==="store"?19:20):largeService(n)?(["store","queue"].includes(shape)?25:29)
       :interaction&&w>=180?21:useCase?20:state?16
       :detailed&&w>=180&&shape!=="decision"?20:flow?17:15;
-    const size=(shape==="decision"?visual.decisionSize:
+    const contourBaseSize = resolved.header ? (semanticTheme ? (h >= 100 ? 42 : 28) : 36)
+      : (resolved.compat.primaryModelBoost || (resolved.contour === "cloud" && resolved.emphasis === "primary" && h >= 125)) ? (semanticTheme ? 31 : 26)
+      : (n.contourSize && resolved.contour === "stream") ? (semanticTheme ? 22 : 19)
+      : (n.contourSize && (resolved.contour === "tool" || resolved.contour === "bar")) ? (semanticTheme ? 23 : 20)
+      : null;
+    const size=contourBaseSize ?? ((shape==="decision"?visual.decisionSize:
       ["queue","store"].includes(shape)?visual.componentSize??visual.titleSize:
-      deploy&&strong?undefined:visual.titleSize)??fallbackSize;
-    const title=text(label,cx,baseline,{anchor:"middle",size,weight:hand?700:600,
-      color:scheme?.[2]??(strong && !lineArt?"#FFFFFF":technical?ink:dark),fit,background:fill});
-    const subtitle=note ? text(note,cx,baseline,{anchor:"middle",size:visual.noteSize??(largeService(n)?20:state?14:useCase||detailed&&w>=180&&h>=75?16:12),fit,background:fill,
-      color:strong && !lineArt?"#EDF3FE":!lineArt&&visual.noteColor||muted}) : null;
+      deploy&&strong?undefined:visual.titleSize)??fallbackSize);
+    if (resolved.header && semantic) {
+      semantic.renderHeaderBrands(el, n, label, cx, cy, size, lineArt);
+    }
+    const isDarkSurface = !lineArt && luminance(fill) < 0.2;
+    const titleColor = scheme?.[2] ?? ((strong || isDarkSurface) && !lineArt ? "#FFFFFF" : technical ? ink : dark);
+    const noteColor = (resolved.accent && isDarkSurface) ? "#FFFFFF"
+      : (strong || isDarkSurface) && !lineArt ? "#EDF3FE"
+      : (!lineArt && visual.noteColor) || muted;
+    const noteSize = n.contourSize && resolved.contour === "tool" && w > (semanticTheme ? 390 : 316)
+      ? (semanticTheme ? 20 : 17)
+      : (visual.noteSize ?? (largeService(n)?20:state?14:useCase||detailed&&w>=180&&h>=75?16:12));
+    const title=text(label,tx,baseline,{anchor:"middle",size,weight:hand?700:600,
+      color:titleColor,fit,background:fill});
+    const subtitle=note ? text(note,tx,baseline,{anchor:"middle",size:noteSize,fit,background:fill,
+      color:noteColor}) : null;
     const maxWidth=shape==="decision"?Math.min(fit.w,w*.74):fit.w;
     const main=wrapText(title,label,maxWidth);
     const detail=subtitle ? wrapText(subtitle,note,maxWidth) : [];
     if (main.length>2 || detail.length>2) warnings.push(`标签换行超过两行：${label}`);
     const step=size+4;
     const extra=(main.length-1)*step+Math.max(0,detail.length-1)*15;
-    const gap=largeService(n)&&shape!=="store"?40:(state || useCase) && subtitle ? 24 : detailed&&h>=75&&subtitle?30:20;
+    const gap=resolved.header ? 34
+      : largeService(n)&&shape!=="store"?40
+      : (state || useCase) && subtitle ? 24
+      : detailed&&h>=75&&subtitle ? (semanticTheme ? (h >= 100 ? 35 : h >= 86 ? 26 : 22) : 30) : 20;
     const titleY=baseline+(subtitle?-(gap/2-6):5.5)-extra/2;
-    placeLines(title,main,cx,titleY,step);
-    if (subtitle) placeLines(subtitle,detail,cx,titleY+(main.length-1)*step+gap,15);
+    placeLines(title,main,tx,titleY,step);
+    if (subtitle) placeLines(subtitle,detail,tx,titleY+(main.length-1)*step+gap,15);
   }
   const edgeLabels = [];
   for (const [index,e] of (input.edges||[]).entries()) if (e.label) {
@@ -593,8 +648,10 @@
   }
   const segments=renderedEdges.flatMap((edge,i)=>edgeSegments(edge.points).map(line=>({...line,i})));
   const guides=(input.guides||[]).flatMap(guide=>edgeSegments(guide.points));
-  const borders=(input.groups||[]).flatMap(({x,y,w,h})=>
-    edgeSegments([[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]));
+  const borders=[...(input.groups||[]).flatMap(({x,y,w,h})=>
+    edgeSegments([[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]])),
+    ...(input.frames||[]).flatMap(([x,y,w,h])=>
+      edgeSegments([[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]))];
   const arrowheads=renderedEdges.filter(edge=>edge.arrow).map(({points})=>edgeArrowBox(points[points.length-1],points[points.length-2]));
   for (const {label,box} of headings) {
     if ([...segments,...guides].some(line=>segmentGap(line,box)<2.5)
@@ -604,6 +661,12 @@
       warnings.push(`节点遮挡分组标题：${label}`);
   }
   for (const [i,a] of segments.entries()) {
+    for (const border of borders) {
+      const sameLine=a.h===border.h && (a.h ? Math.abs(a.y1-border.y1)<=2 : Math.abs(a.x1-border.x1)<=2);
+      const shared=a.h ? Math.min(a.x2,border.x2)-Math.max(a.x1,border.x1)
+        : Math.min(a.y2,border.y2)-Math.max(a.y1,border.y1);
+      if (sameLine && shared>4) warnings.push(`连线与分组边框重叠：${a.i+1}，请为连线留出独立走线通道`);
+    }
     for (const n of input.nodes) {
       if(a.h ? a.y1>n.y+1&&a.y1<n.y+n.h-1&&a.x2>n.x+1&&a.x1<n.x+n.w-1
         : a.x1>n.x+1&&a.x1<n.x+n.w-1&&a.y2>n.y+1&&a.y1<n.y+n.h-1)
@@ -666,6 +729,18 @@
   const area=input.nodes.reduce((sum,n)=>sum+n.w*n.h,0);
   if (input.nodes.length>=3 && area<.08*canvas[0]*canvas[1])
     review.push("[WHITESPACE] 节点面积不足画布的 8%，请复核过长走线、空列与 minWidth");
+  if (input.view==="runtime") {
+    const bodyNodes=input.nodes.filter(n=>!(semantic && semantic.isHeaderNode(n)));
+    for (let i=0;i<bodyNodes.length;i++) {
+      for (let j=i+1;j<bodyNodes.length;j++) {
+        const a=bodyNodes[i], b=bodyNodes[j];
+        const dx=Math.max(a.x-(b.x+b.w), b.x-(a.x+a.w), 0);
+        const dy=Math.max(a.y-(b.y+b.h), b.y-(a.y+a.h), 0);
+        if ((dx===0 && dy>0 && dy<28) || (dy===0 && dx>0 && dx<28))
+          review.push(`[SPACING] 节点间距偏紧（<28px）：${a.label} / ${b.label}，建议扩大画布与组件净距`);
+      }
+    }
+  }
   const report=el("script",{id:"lint",type:"application/json"},document.body);
   report.textContent=JSON.stringify({minFont:Math.min(...Array.from(svg.querySelectorAll("text"),t=>parseFloat(getComputedStyle(t).fontSize))),review:[...new Set(review)],warnings:[...new Set(warnings)],canvas,labelRepairs,routeRepairs,alignmentRepairs,spacingRepairs,merges,nodes:input.nodes.length,edges:(input.edges||[]).length});
 })().catch(error=>{

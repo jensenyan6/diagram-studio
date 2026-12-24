@@ -12,6 +12,8 @@ MERMAID_TO_IMAGE = (
     rf"(?:绘制成|画成|转成|转换成|转为|导出为|渲染成|渲染为|输出为|生成)\s*(?:{PNG}|图片|图像)"
 )
 STANDARD = r"标准(?:线稿|版|的?图|(?=(?:功能|业务|应用|技术|数据|部署)?(?:架构|流程|泳道|时序)))"
+SEMANTIC_THEME = r"宽松白底(?:架构)?风格|彩色虚线分区|语义化运行架构风格|semantic[- ]runtime"
+SEMANTIC_COMPONENTS = r"语义化组件(?:图形|库)?|特殊组件轮廓|核心组件使用不同形状|公共语义化组件(?:图形|库)?"
 NEGATED = re.compile(
     r"(?:不要|不使用|不用|不需要|无需|不是|不画|不出|(?<!分)别|拒绝|取消|禁止)"
     r"(?:\s*(?:绘制|画|生成|输出|使用|用|采用|转成|做成|出|任何|成|的|为))*[\s「『“‘`]*$"
@@ -30,7 +32,8 @@ ENGLISH = {
     "system-context": "system context diagram", "architecture-deploy": "deployment diagram",
     "architecture-business": "business architecture", "architecture-functional": "functional architecture",
     "architecture-application": "application architecture", "architecture-tech": "technical architecture",
-    "architecture-data": "data architecture", "use-case": "use case diagram",
+    "architecture-data": "data architecture", "architecture-runtime": "global runtime architecture(?: diagram)?|runtime architecture(?: overview| diagram)?",
+    "use-case": "use case diagram",
     "service-interaction": "(?:system|service) interaction diagram", "business-interaction": "business interaction diagram",
     "functional-tree": "functional tree", "change-impact": "change impact diagram",
 }
@@ -57,9 +60,10 @@ TYPES = (
     ("entity-relationship", r"数据库(?:表)?关系(?:图)?|数据表关系图|表关系图|实体关系图|(?:er|e-r)\s*(?:图|d\b|diagram\b)"),
     ("architecture-data", r"(?:数据模型|权限模型)演进图|数据架构(?:图)?"),
     ("architecture-deploy", r"(?:运行时)?部署(?:架构|拓扑|图)(?:图)?|运行时拓扑图"),
+    ("architecture-runtime", r"(?:全局|整体|完整|系统全局|全生命周期)运行(?:流程)?(?:架构|机制)(?:全景)?(?:图)?|运行时架构全景(?:图)?|框架运行全景(?:图)?|全局组件运行交互(?:图)?|(?<!部署)(?<!拓扑)运行架构(?:全景)?(?:图)?"),
     ("swimlane", r"泳道(?:图)?|跨角色(?:流程|交接)"),
     ("sequence", r"时序(?:图)?|顺序图|调用时序"),
-    ("state-machine", r"状态机(?:图)?|状态转换图|状态图"),
+    ("state-machine", r"状态机(?:图)?|状态(?:转换|迁移)图|状态图"),
     ("flow-layout", r"(?:数据一致性[与和]|一致性[与和]?|退款|数据)?补偿图|方案(?:选型|适用边界)决策树"),
     ("flow-sequence", r"(?:顺序|线性|单线)流程(?:图)?"),
 )
@@ -147,6 +151,7 @@ SCENE_CUES = (
     ("migration-cutover", r"切流|切换主写|双写|镜像核对", r"关停旧|关闭旧|下线旧|旧(?:库|服务|入口|通道)下线"),
     ("sequence", r"请求|消息|服务调用", r"调用先后|调用顺序|先发给谁|谁先请求|谁先响应"),
     ("architecture-deploy", r"可用区|机房|故障域", r"接管流量|流量切到|摘除实例|部署在哪"),
+    ("architecture-runtime", r"运行机制|生命周期|调度器|执行引擎|内核|运行时", r"初始化.*执行|接收.*处理.*释放|全生命周期|运行全景|组件协作"),
     ("research-framework", r"假设|研究问题", r"(?:方法|证据|实验).*逐项对应|分别用什么方法|如何取证"),
     ("story-map", r"用户旅程|用户活动|从注册到|从邀请到", r"首版|版本切片|分几版"),
     ("dependency-network", r"任务|工作包", r"哪些.*并行|哪些.*阻塞|前置依赖"),
@@ -158,7 +163,7 @@ SCENE_CUES = (
 def templates_for(text, infer=False):
     text = NAMED_REFERENCE.sub("", text)
     templates = [name for name, pattern in TYPES if requested(text, pattern)]
-    for specific, general in (("functional-tree", "architecture-functional"), ("release-swimlane", "swimlane")):
+    for specific, general in (("functional-tree", "architecture-functional"), ("release-swimlane", "swimlane"), ("architecture-deploy", "architecture-runtime")):
         if specific in templates and general in templates:
             templates.remove(general)
     if requested(text, GANTT):
@@ -277,6 +282,11 @@ def resolve(request="", style=None, output_format=None, *, monochrome=False, bor
     for item in plan.get("diagrams") or [plan]:
         if item.get("format") == "png" and overrides.get(item.get("template") or next(iter(names), None), border):
             item["border"] = True
+    raw_target = target_text(request)
+    if requested(raw_target, SEMANTIC_THEME, ignore_references=True):
+        plan["theme"] = "semantic-runtime"
+    if requested(raw_target, SEMANTIC_COMPONENTS, ignore_references=True):
+        plan["semantic_components"] = True
     return plan
 
 

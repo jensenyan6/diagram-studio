@@ -32,7 +32,9 @@ def renderer_hashes():
              ROOT / "scripts/browser_runtime.py", ROOT / "scripts/browser_session.py", ROOT / "scripts/draw.py", ROOT / "scripts/release_info.py", ROOT / "scripts/mermaid_output.py",
              ROOT / "scripts/project_views.py", ROOT / "scripts/extended_project.py",
              assets / "frame.js", assets / "edge-layout.js", assets / "project-view.js",
-             assets / "extended-project-view.js", assets / "view.js", assets / "mermaid.min.js"]
+             assets / "extended-project-view.js", assets / "view.js", assets / "mermaid.min.js",
+             assets / "components/semantic-components.json", assets / "components/semantic-shapes.js",
+             assets / "themes/semantic-runtime.json"]
     for path in (assets / "renderers").rglob("*"):
         if path.suffix in (".py", ".js", ".html") and path.parent.name in ("scripts", "assets"):
             files.append(path)

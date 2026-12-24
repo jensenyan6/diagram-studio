@@ -335,6 +335,7 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 | 技术架构图 | 从接入到存储，各层使用哪些组件 | [JSON](assets/templates/sources/architecture-tech.json) | [PNG](assets/templates/standard/architecture-tech.png) |
 | 数据架构图 | 数据从哪里来，如何加工和使用 | [JSON](assets/templates/sources/architecture-data.json) | [PNG](assets/templates/standard/architecture-data.png) |
 | 部署架构图 | 流量如何分发，主备数据库如何部署 | [JSON](assets/templates/sources/architecture-deploy.json) | [PNG](assets/templates/standard/architecture-deploy.png) |
+| 全局运行架构图 | 任意系统、框架、中间件、数据库或业务从初始化、运行协作到结果恢复的完整机制（支持公共语义化组件库与 `semantic-runtime` 主题，[组件库展示](assets/examples/semantic-components-gallery.png)） | [JSON](assets/templates/sources/architecture-runtime.json) | [PNG](assets/templates/standard/architecture-runtime.png) |
 | 实体关系图 | 客户、订单和明细如何关联 | [MMD](assets/templates/sources/entity-relationship.mmd) | [PNG](assets/templates/standard/entity-relationship.png) |
 | 分层架构骨架 | 从空白分层结构起稿 | [MMD](assets/templates/sources/layered-architecture.mmd) | — |
 

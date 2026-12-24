@@ -24,12 +24,31 @@ from extended_project import KINDS as EXTENDED_TYPES, prepare_extended
 ASSETS = ROOT / "assets"
 RENDERERS = ASSETS / "renderers"
 VIEWS = {"functional": "business", "business": "business", "application": "application", "tech": "tech",
-         "data": "tech", "deploy": "deploy", "business-interaction": "business", "service-interaction": "tech",
+         "data": "tech", "deploy": "deploy", "runtime": "runtime",
+         "business-interaction": "business", "service-interaction": "tech",
          "use-case": "business", "system-context": "application", "change-impact": "tech"}
+RUNTIME_PERSPECTIVES = {"runtime", "application", "tech", "business", "deploy"}
 LIFECYCLE_VIEWS = {"use-case", "system-context", "change-impact"}
 TONES = ("gray", "blue", "sand", "sage", "plum", "indigo", "rust")
 USE_CASE_LINKS = ("association", "include", "extend", "generalization")
 ROUTES = ("normal", "async", "negative", "return", *USE_CASE_LINKS)
+SEMANTIC_REGISTRY_PATH = ASSETS / "components" / "semantic-components.json"
+SEMANTIC_THEMES_DIR = ASSETS / "themes"
+
+
+def semantic_registry():
+    if SEMANTIC_REGISTRY_PATH.is_file():
+        return json.loads(SEMANTIC_REGISTRY_PATH.read_text(encoding="utf-8"))
+    return {"version": 1, "contours": {}, "components": {}}
+
+
+def semantic_theme(name):
+    if not name:
+        return None
+    path = SEMANTIC_THEMES_DIR / f"{name}.json"
+    if not path.is_file():
+        raise ValueError(f"未知主题：{name}")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def sha(path):
@@ -278,13 +297,49 @@ def validate(spec):
     if spec["type"] == "architecture-view":
         view = spec.get("view")
         choice("view", view, VIEWS)
-        if spec.get("perspective") != VIEWS[view]:
+        if view == "runtime":
+            if spec.get("perspective") not in (None, *RUNTIME_PERSPECTIVES):
+                raise ValueError(f"全局运行架构图的 perspective 无效，可用 {' | '.join(sorted(RUNTIME_PERSPECTIVES))}")
+        elif spec.get("perspective") != VIEWS[view]:
             raise ValueError(f"架构图的 view 与 perspective 不匹配，{view} 需要 {VIEWS[view]}")
     elif spec["type"] == "state-view":
         if spec.get("perspective") is not None and spec.get("perspective") not in VIEWS.values():
             raise ValueError("状态图的 perspective 无效")
     elif spec.get("perspective") not in VIEWS.values():
         raise ValueError("流程图须声明 perspective，可用 business | application | tech | deploy")
+    registry = semantic_registry()
+    valid_contours = set(registry.get("contours", {}))
+    custom_components = spec.get("components")
+    if custom_components is not None:
+        if not isinstance(custom_components, dict) or any(not isinstance(v, dict) for v in custom_components.values()):
+            raise ValueError("components 必须是组件名到配置对象的映射")
+        for cname, cdef in custom_components.items():
+            if "contour" in cdef and cdef["contour"] not in valid_contours:
+                raise ValueError(f"components.{cname}.contour 无效，合法值 {' | '.join(sorted(valid_contours))}")
+            if "tone" in cdef:
+                choice(f"components.{cname}.tone", cdef["tone"], TONES)
+    merged_components = {**registry.get("components", {}), **(custom_components or {})}
+    theme_name = spec.get("theme") or spec.get("profile")
+    if theme_name is not None:
+        if not isinstance(theme_name, str) or not theme_name.strip():
+            raise ValueError("theme / profile 必须是非空主题名")
+        semantic_theme(theme_name)
+    if "sectionColors" in spec:
+        sc = spec["sectionColors"]
+        if not isinstance(sc, list) or any(
+            not isinstance(pair, list) or len(pair) != 2 or not all(isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in pair)
+            for pair in sc
+        ):
+            raise ValueError("sectionColors 须为 [#边框色, #标题色] 二元组数组")
+    if "frames" in spec:
+        frames = spec["frames"]
+        if not isinstance(frames, list) or any(
+            not isinstance(item, list) or len(item) not in (4, 5)
+            or not all(number(v) for v in item[:4])
+            or (len(item) == 5 and not isinstance(item[4], str))
+            for item in frames
+        ):
+            raise ValueError("frames 须为 [x, y, w, h, label?] 数组")
     groups = checked_items(spec, "groups")
     nodes = checked_items(spec, "nodes")
     edges = checked_items(spec, "edges")
@@ -297,10 +352,17 @@ def validate(spec):
             raise ValueError(f"框的 id 缺失或重复：{key!r}")
         seen.add(key)
         label = block.get("label")
-        if not isinstance(label, str) or len(label) > 48:
+        is_header = block.get("role") == "header" or block.get("header") is True or key == "header"
+        max_len = 80 if is_header else 48
+        if not isinstance(label, str) or len(label) > max_len:
             raise ValueError(f"{key}.label 缺失或过长")
         if any(not number(block.get(k)) for k in ("x", "y", "w", "h")) or min(block["w"], block["h"]) < 16:
             raise ValueError(f"{key} 的坐标无效，框宽高须至少 16 px")
+        comp_def = merged_components.get(block.get("component")) if isinstance(block.get("component"), str) else None
+        if block.get("tone") is None and comp_def and comp_def.get("tone"):
+            block["tone"] = comp_def["tone"]
+        elif block.get("tone") is None and block.get("component") is not None:
+            block["tone"] = "blue"
         choice(f"{key}.tone", block.get("tone"), TONES)
     for group in groups:
         choice(f"{group['id']}.style", group.get("style"), GROUP_STYLES)
@@ -308,6 +370,20 @@ def validate(spec):
     for node in nodes:
         if "semanticRole" in node and (not isinstance(node["semanticRole"], str) or not node["semanticRole"].strip()):
             raise ValueError(f"{node['id']}.semanticRole 需要非空角色名称")
+        if "component" in node and (not isinstance(node["component"], str) or not node["component"].strip()):
+            raise ValueError(f"{node['id']}.component 需要非空组件标识")
+        if "contour" in node and node["contour"] is not None:
+            if not isinstance(node["contour"], str) or node["contour"] not in valid_contours:
+                raise ValueError(f"[INVALID_CONTOUR] {node['id']}.contour 无效，收到 {node['contour']!r}，合法值 {' | '.join(sorted(valid_contours))}")
+        if "contourSize" in node and node["contourSize"] is not None:
+            cs = node["contourSize"]
+            if not isinstance(cs, list) or len(cs) != 2 or not all(number(v) and v > 0 for v in cs):
+                raise ValueError(f"{node['id']}.contourSize 需要 [宽, 高] 正数数组")
+        if "brands" in node and node["brands"] is not None:
+            if not isinstance(node["brands"], list) or any(not isinstance(b, str) for b in node["brands"]):
+                raise ValueError(f"{node['id']}.brands 需要字符串数组")
+        if "brand" in node and node["brand"] is not None and not isinstance(node["brand"], str):
+            raise ValueError(f"{node['id']}.brand 需要字符串")
         shape = node.get("shape", "box")
         choice(f"{node['id']}.shape", shape, SHAPES, "判定分支用 decision，保留条件出口")
         if shape not in ("initial", "final") and not node["label"].strip():
@@ -416,7 +492,11 @@ def render_view(spec, style, png, work, allow_repair=True, *, monochrome=False, 
         spec = normalized
         renderers = ("frame.js", "project-view.js")
     else:
-        renderers = ("frame.js", "edge-layout.js", "view.js")
+        renderers = ("frame.js", "edge-layout.js", "components/semantic-shapes.js", "view.js")
+        spec = dict(spec, _semanticRegistry=semantic_registry())
+        theme_name = spec.get("theme") or spec.get("profile") or ("semantic-runtime" if spec.get("sectionColors") else None)
+        if theme_name:
+            spec["_semanticTheme"] = semantic_theme(theme_name)
     hand = style == "hand"
     scripts = [ASSETS / name for name in renderers]
     css_files = fonts() if hand else []
