@@ -1,313 +1,463 @@
 {
   "type": "architecture-view",
   "view": "runtime",
-  "perspective": "runtime",
   "theme": "semantic-runtime",
+  "perspective": "runtime",
   "visual": {
     "minWidth": 1320,
-    "minHeight": 860,
-    "titleSize": 18,
-    "noteSize": 14,
-    "edgeSize": 14,
-    "groupSize": 18,
-    "decisionSize": 16,
-    "lineWidth": 2.0,
-    "borderWidth": 1.8
+    "minHeight": 786,
+    "titleSize": 21,
+    "noteSize": 16,
+    "edgeSize": 16,
+    "groupSize": 20,
+    "lineWidth": 2,
+    "borderWidth": 1.7
   },
-  "groups": [
-    {
-      "id": "g_init",
-      "label": "01  初始化与装配",
-      "x": 24,
-      "y": 24,
-      "w": 1272,
-      "h": 156,
-      "tone": "blue",
-      "style": "panel"
-    },
-    {
-      "id": "g_ingress",
-      "label": "02  接入、校验与上下文准备",
-      "x": 24,
-      "y": 204,
-      "w": 1272,
-      "h": 164,
-      "tone": "plum",
-      "style": "panel"
-    },
-    {
-      "id": "g_core",
-      "label": "03  核心执行、协作与状态变化",
-      "x": 24,
-      "y": 392,
-      "w": 1272,
-      "h": 244,
-      "tone": "sage",
-      "style": "panel"
-    },
-    {
-      "id": "g_out",
-      "label": "04  结果输出、异常恢复与治理",
-      "x": 24,
-      "y": 660,
-      "w": 1272,
-      "h": 176,
-      "tone": "sand",
-      "style": "panel"
-    }
-  ],
   "nodes": [
     {
-      "id": "cfg",
+      "id": "api",
+      "label": "API 网关",
+      "note": "校验身份与下单参数",
+      "x": 58,
+      "y": 84,
+      "w": 288,
+      "h": 96,
       "shape": "box",
-      "filled": true,
-      "label": "配置与规则加载",
-      "note": "读取静态配置、路由策略与限额",
-      "x": 64,
-      "y": 82,
-      "w": 276,
-      "h": 76,
-      "tone": "plum",
-      "keepPosition": true
-    },
-    {
-      "id": "bootstrap",
-      "shape": "box",
-      "filled": true,
-      "label": "组件装配与注册",
-      "note": "初始化依赖、扩展点与连接资源",
-      "x": 494,
-      "y": 82,
-      "w": 284,
-      "h": 76,
       "tone": "blue",
-      "keepPosition": true
-    },
-    {
-      "id": "ready",
-      "shape": "box",
       "filled": true,
-      "label": "就绪监听入口",
-      "note": "开始接收请求、事件或周期任务",
-      "x": 968,
-      "y": 82,
-      "w": 276,
-      "h": 76,
-      "tone": "blue",
       "keepPosition": true
     },
     {
-      "id": "ingress",
+      "id": "orders",
+      "label": "订单服务",
+      "note": "按请求号去重，提交后写缓存",
+      "x": 516,
+      "y": 84,
+      "w": 288,
+      "h": 96,
       "shape": "box",
-      "filled": true,
-      "label": "接入鉴权与路由",
-      "note": "解析输入载荷、权限校验与限流",
-      "x": 64,
-      "y": 266,
-      "w": 276,
-      "h": 78,
-      "tone": "blue",
-      "keepPosition": true
-    },
-    {
-      "id": "ctx",
-      "component": "session",
-      "label": "运行时上下文",
-      "note": "组装会话状态、追踪标识与预算",
-      "x": 494,
-      "y": 266,
-      "w": 284,
-      "h": 78,
-      "tone": "sand",
-      "keepPosition": true
-    },
-    {
-      "id": "queue",
-      "component": "event-channel",
-      "label": "任务与事件通道",
-      "note": "缓冲异步任务或削峰排队",
-      "x": 968,
-      "y": 266,
-      "w": 276,
-      "h": 78,
-      "tone": "plum",
-      "keepPosition": true
-    },
-    {
-      "id": "ext",
-      "component": "tool",
-      "label": "外部能力与扩展",
-      "note": "调用下游服务、插件或外部资源",
-      "x": 64,
-      "y": 462,
-      "w": 276,
-      "h": 88,
-      "tone": "gray",
-      "keepPosition": true
-    },
-    {
-      "id": "engine",
-      "component": "execution-engine",
-      "label": "核心执行引擎",
-      "note": "编排步骤、调度计算与状态流转",
-      "x": 476,
-      "y": 456,
-      "w": 320,
-      "h": 98,
       "tone": "indigo",
-      "keepPosition": true
-    },
-    {
-      "id": "store",
-      "component": "database",
-      "label": "持久化状态存储",
-      "note": "读写业务数据、快照或检查点",
-      "x": 968,
-      "y": 462,
-      "w": 276,
-      "h": 88,
-      "tone": "blue",
-      "keepPosition": true
-    },
-    {
-      "id": "gate",
-      "shape": "decision",
-      "label": "执行结果判定",
-      "note": "",
-      "x": 546,
-      "y": 716,
-      "w": 180,
-      "h": 84,
-      "tone": "sand",
-      "keepPosition": true
-    },
-    {
-      "id": "output",
-      "shape": "box",
       "filled": true,
-      "label": "结果输出与释放",
-      "note": "返回响应、增量推送并回收资源",
-      "x": 64,
-      "y": 718,
-      "w": 276,
-      "h": 80,
+      "keepPosition": true
+    },
+    {
+      "id": "cache",
+      "label": "Redis",
+      "note": "缓存请求号与订单号的映射",
+      "x": 974,
+      "y": 68,
+      "w": 288,
+      "h": 128,
       "tone": "sage",
+      "keepPosition": true,
+      "component": "cache"
+    },
+    {
+      "id": "retry",
+      "label": "定时重试",
+      "note": "按退避间隔重新安排投递",
+      "x": 58,
+      "y": 319,
+      "w": 288,
+      "h": 96,
+      "shape": "box",
+      "tone": "rust",
+      "filled": true,
       "keepPosition": true
     },
     {
-      "id": "recover",
+      "id": "db",
+      "label": "订单库 · MySQL",
+      "note": "同一事务写入订单与待发事件",
+      "x": 516,
+      "y": 301,
+      "w": 288,
+      "h": 132,
+      "tone": "blue",
+      "keepPosition": true,
+      "component": "database"
+    },
+    {
+      "id": "relay",
+      "label": "事件投递任务",
+      "note": "轮询到期事件，等待发送确认",
+      "x": 974,
+      "y": 319,
+      "w": 288,
+      "h": 96,
       "shape": "box",
+      "tone": "blue",
       "filled": true,
-      "label": "异常处理与恢复",
-      "note": "重试、降级补偿或断点接管",
-      "x": 968,
-      "y": 718,
-      "w": 276,
-      "h": 80,
-      "tone": "rust",
       "keepPosition": true
+    },
+    {
+      "id": "topic",
+      "label": "RocketMQ",
+      "note": "订单创建事件",
+      "x": 974,
+      "y": 616,
+      "w": 288,
+      "h": 96,
+      "tone": "plum",
+      "keepPosition": true,
+      "component": "message-queue"
+    },
+    {
+      "id": "consumer",
+      "label": "履约服务",
+      "note": "按事件 ID 去重，创建履约单",
+      "x": 516,
+      "y": 616,
+      "w": 288,
+      "h": 96,
+      "shape": "box",
+      "tone": "blue",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "shipdb",
+      "label": "履约库 · MySQL",
+      "note": "同一事务保存履约单与事件 ID",
+      "x": 58,
+      "y": 598,
+      "w": 288,
+      "h": 132,
+      "tone": "sage",
+      "keepPosition": true,
+      "component": "database"
     }
   ],
   "edges": [
     {
-      "from": "cfg",
-      "to": "bootstrap",
+      "points": [
+        [
+          346,
+          114
+        ],
+        [
+          516,
+          114
+        ]
+      ],
+      "label": "提交订单",
+      "labelAt": [
+        431,
+        99
+      ],
+      "keepBends": true,
       "style": "normal",
-      "label": "加载配置",
-      "points": [[340, 120], [494, 120]],
-      "labelAt": [417, 108]
+      "tone": "blue",
+      "to": "orders",
+      "from": "api"
     },
     {
-      "from": "bootstrap",
-      "to": "ready",
+      "points": [
+        [
+          516,
+          150
+        ],
+        [
+          346,
+          150
+        ]
+      ],
+      "label": "返回订单号",
+      "labelAt": [
+        431,
+        167
+      ],
+      "keepBends": true,
       "style": "normal",
-      "label": "启动就绪",
-      "points": [[778, 120], [968, 120]],
-      "labelAt": [873, 108]
+      "tone": "sage",
+      "to": "api",
+      "from": "orders"
     },
     {
-      "from": "ingress",
-      "to": "ctx",
+      "points": [
+        [
+          804,
+          114
+        ],
+        [
+          974,
+          114
+        ]
+      ],
+      "label": "按请求号查询",
+      "labelAt": [
+        889,
+        99
+      ],
+      "keepBends": true,
       "style": "normal",
-      "label": "校验通过",
-      "points": [[340, 305], [494, 305]],
-      "labelAt": [417, 293]
+      "tone": "blue",
+      "to": "cache",
+      "from": "orders"
     },
     {
-      "from": "queue",
-      "to": "ctx",
-      "style": "async",
-      "label": "异步触发",
-      "points": [[968, 305], [778, 305]],
-      "labelAt": [873, 293]
-    },
-    {
-      "from": "ctx",
-      "to": "engine",
+      "points": [
+        [
+          974,
+          150
+        ],
+        [
+          804,
+          150
+        ]
+      ],
+      "label": "命中返回订单号",
+      "labelAt": [
+        889,
+        167
+      ],
+      "keepBends": true,
       "style": "normal",
-      "label": "进入执行",
-      "points": [[636, 344], [636, 456]],
-      "labelAt": [686, 404]
+      "tone": "sage",
+      "to": "orders",
+      "from": "cache"
     },
     {
-      "from": "engine",
-      "to": "ext",
+      "points": [
+        [
+          622,
+          180
+        ],
+        [
+          622,
+          301
+        ]
+      ],
+      "label": "未命中则写入",
+      "labelAt": [
+        543,
+        245
+      ],
+      "keepBends": true,
       "style": "normal",
-      "label": "调用能力",
-      "points": [[476, 490], [340, 490]],
-      "labelAt": [408, 478],
-      "keepBends": true
+      "tone": "blue",
+      "to": "db",
+      "from": "orders"
     },
     {
-      "from": "ext",
-      "to": "engine",
-      "style": "async",
-      "label": "回填结果",
-      "points": [[340, 526], [476, 526]],
-      "labelAt": [408, 548],
-      "keepBends": true
-    },
-    {
-      "from": "engine",
-      "to": "store",
+      "points": [
+        [
+          698,
+          301
+        ],
+        [
+          698,
+          180
+        ]
+      ],
+      "label": "提交成功",
+      "labelAt": [
+        747,
+        245
+      ],
+      "keepBends": true,
       "style": "normal",
-      "label": "写入状态",
-      "points": [[796, 490], [968, 490]],
-      "labelAt": [882, 478],
-      "keepBends": true
+      "tone": "sage",
+      "to": "orders",
+      "from": "db"
     },
     {
-      "from": "store",
-      "to": "engine",
-      "style": "async",
-      "label": "读取快照",
-      "points": [[968, 526], [796, 526]],
-      "labelAt": [882, 548],
-      "keepBends": true
-    },
-    {
-      "from": "engine",
-      "to": "gate",
-      "style": "normal",
-      "label": "产出结果",
-      "points": [[636, 554], [636, 716]],
-      "labelAt": [686, 636]
-    },
-    {
-      "from": "gate",
-      "to": "output",
-      "style": "normal",
-      "label": "正常完成",
-      "points": [[546, 758], [340, 758]],
-      "labelAt": [443, 744]
-    },
-    {
-      "from": "gate",
-      "to": "recover",
+      "points": [
+        [
+          516,
+          349
+        ],
+        [
+          346,
+          349
+        ]
+      ],
+      "label": "超时未确认",
+      "labelAt": [
+        431,
+        334
+      ],
+      "keepBends": true,
       "style": "return",
-      "label": "异常或中断",
-      "points": [[726, 758], [968, 758]],
-      "labelAt": [847, 744]
+      "tone": "rust",
+      "to": "retry",
+      "from": "db"
+    },
+    {
+      "points": [
+        [
+          346,
+          385
+        ],
+        [
+          516,
+          385
+        ]
+      ],
+      "label": "更新重试时间",
+      "labelAt": [
+        431,
+        402
+      ],
+      "keepBends": true,
+      "style": "return",
+      "tone": "rust",
+      "to": "db",
+      "from": "retry"
+    },
+    {
+      "points": [
+        [
+          804,
+          349
+        ],
+        [
+          974,
+          349
+        ]
+      ],
+      "label": "到期待发事件",
+      "labelAt": [
+        889,
+        334
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "blue",
+      "to": "relay",
+      "from": "db"
+    },
+    {
+      "points": [
+        [
+          974,
+          385
+        ],
+        [
+          804,
+          385
+        ]
+      ],
+      "label": "确认后标记已发",
+      "labelAt": [
+        889,
+        402
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "sage",
+      "to": "db",
+      "from": "relay"
+    },
+    {
+      "points": [
+        [
+          1080,
+          415
+        ],
+        [
+          1080,
+          616
+        ]
+      ],
+      "label": "发布订单事件",
+      "labelAt": [
+        1017,
+        498
+      ],
+      "keepBends": true,
+      "style": "async",
+      "tone": "plum",
+      "to": "topic",
+      "from": "relay"
+    },
+    {
+      "points": [
+        [
+          1156,
+          616
+        ],
+        [
+          1156,
+          415
+        ]
+      ],
+      "label": "发送确认",
+      "labelAt": [
+        1206,
+        498
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "sage",
+      "to": "relay",
+      "from": "topic"
+    },
+    {
+      "points": [
+        [
+          974,
+          664
+        ],
+        [
+          804,
+          664
+        ]
+      ],
+      "label": "消费订单事件",
+      "labelAt": [
+        889,
+        648
+      ],
+      "keepBends": true,
+      "style": "async",
+      "tone": "plum",
+      "to": "consumer",
+      "from": "topic"
+    },
+    {
+      "points": [
+        [
+          516,
+          664
+        ],
+        [
+          346,
+          664
+        ]
+      ],
+      "label": "事务写入",
+      "labelAt": [
+        431,
+        648
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "blue",
+      "to": "shipdb",
+      "from": "consumer"
+    }
+  ],
+  "groups": [
+    {
+      "id": "sync",
+      "x": 24,
+      "y": 24,
+      "w": 1272,
+      "h": 440,
+      "label": "同步下单与可靠投递",
+      "tone": "blue",
+      "style": "panel"
+    },
+    {
+      "id": "async",
+      "x": 24,
+      "y": 535,
+      "w": 1272,
+      "h": 227,
+      "label": "异步履约",
+      "tone": "sage",
+      "style": "panel"
     }
   ]
 }

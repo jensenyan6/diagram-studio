@@ -1,0 +1,196 @@
+{
+  "type": "architecture-view",
+  "view": "service-interaction",
+  "perspective": "tech",
+  "groups": [],
+  "visual": {
+    "titleSize": 21,
+    "edgeSize": 17,
+    "lineWidth": 2.1,
+    "borderWidth": 1.65,
+    "minWidth": 1200,
+    "minHeight": 470
+  },
+  "nodes": [
+    {
+      "id": "desk",
+      "label": "客服工作台",
+      "x": 36,
+      "y": 188,
+      "w": 244,
+      "h": 94,
+      "shape": "box",
+      "tone": "blue",
+      "filled": true,
+      "strong": false,
+      "keepPosition": true
+    },
+    {
+      "id": "service",
+      "label": "售后助手",
+      "x": 478,
+      "y": 188,
+      "w": 244,
+      "h": 94,
+      "shape": "box",
+      "tone": "blue",
+      "filled": true,
+      "strong": true,
+      "keepPosition": true
+    },
+    {
+      "id": "cloud",
+      "label": "云端推理模型",
+      "x": 920,
+      "y": 36,
+      "w": 244,
+      "h": 94,
+      "tone": "indigo",
+      "filled": true,
+      "strong": true,
+      "keepPosition": true,
+      "contour": "cloud"
+    },
+    {
+      "id": "docs",
+      "label": "售后知识库",
+      "x": 920,
+      "y": 188,
+      "w": 244,
+      "h": 94,
+      "tone": "sage",
+      "filled": true,
+      "strong": false,
+      "keepPosition": true,
+      "contour": "docs"
+    },
+    {
+      "id": "rules",
+      "label": "规则目录",
+      "x": 920,
+      "y": 340,
+      "w": 244,
+      "h": 94,
+      "tone": "plum",
+      "filled": true,
+      "strong": false,
+      "keepPosition": true,
+      "contour": "folder"
+    }
+  ],
+  "edges": [
+    {
+      "style": "normal",
+      "points": [
+        [
+          280,
+          214
+        ],
+        [
+          478,
+          214
+        ]
+      ],
+      "label": "提交问题",
+      "labelAt": [
+        379,
+        199
+      ],
+      "keepBends": true,
+      "from": "desk",
+      "to": "service"
+    },
+    {
+      "style": "normal",
+      "points": [
+        [
+          478,
+          256
+        ],
+        [
+          280,
+          256
+        ]
+      ],
+      "label": "返回建议",
+      "labelAt": [
+        379,
+        281
+      ],
+      "keepBends": true,
+      "from": "service",
+      "to": "desk"
+    },
+    {
+      "style": "normal",
+      "points": [
+        [
+          600,
+          188
+        ],
+        [
+          600,
+          83
+        ],
+        [
+          920,
+          83
+        ]
+      ],
+      "label": "请求生成答复",
+      "labelAt": [
+        789,
+        68
+      ],
+      "keepBends": true,
+      "from": "service",
+      "to": "cloud"
+    },
+    {
+      "style": "normal",
+      "points": [
+        [
+          722,
+          235
+        ],
+        [
+          920,
+          235
+        ]
+      ],
+      "label": "检索售后条款",
+      "labelAt": [
+        821,
+        220
+      ],
+      "keepBends": true,
+      "from": "service",
+      "to": "docs"
+    },
+    {
+      "style": "normal",
+      "points": [
+        [
+          600,
+          282
+        ],
+        [
+          600,
+          387
+        ],
+        [
+          920,
+          387
+        ]
+      ],
+      "label": "读取退款规则",
+      "labelAt": [
+        789,
+        372
+      ],
+      "keepBends": true,
+      "from": "service",
+      "to": "rules"
+    }
+  ]
+}

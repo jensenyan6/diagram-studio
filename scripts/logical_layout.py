@@ -2,6 +2,8 @@
 from copy import deepcopy
 from unicodedata import east_asian_width
 
+from semantics import prepare_components
+
 
 def width(text, size):
     return max((sum(size if east_asian_width(c) in "WFA" else .68*size for c in line)
@@ -132,9 +134,10 @@ def arrange_bundles(spec, nodes, obstacles, used):
 
 
 def arrange(data):
-    if "layout" not in data or data.get("type") not in {"flow-view","state-view","architecture-view"}:
+    if data.get("type") not in {"flow-view","state-view","architecture-view"}:
         return data
-    if not isinstance(data["layout"], dict) or "rows" not in data["layout"]:
+    data = prepare_components(data)
+    if not isinstance(data.get("layout"), dict) or "rows" not in data["layout"]:
         return data
     spec = deepcopy(data)
     rows = spec.pop("layout")["rows"]
@@ -157,6 +160,12 @@ def arrange(data):
         size = max(width(n["label"],18), width(n.get("note",""),13))
         w = max(160, min(420, round(size)+48))
         h = 68 + 28*int(bool(n.get("note"))) + 24*int(size>w-32 or "\n" in n["label"])
+        if shape == "subprocess":
+            w += 26
+        if shape == "document":
+            h += 20
+        if shape == "folder":
+            h += 12
         if shape == "decision":
             w, h = round(w*1.45), h+40
         if shape in ("initial","final"):

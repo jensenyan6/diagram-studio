@@ -106,7 +106,7 @@
       "w": 222,
       "h": 60,
       "tone": "blue",
-      "shape": "box",
+      "shape": "subprocess",
       "strong": false,
       "filled": true,
       "keepPosition": true
@@ -162,7 +162,7 @@
       "w": 222,
       "h": 60,
       "tone": "blue",
-      "shape": "box",
+      "shape": "subprocess",
       "strong": false,
       "filled": true,
       "keepPosition": true

@@ -30,14 +30,14 @@
     },
     {
       "id": "mq",
-      "label": "消息队列",
+      "label": "导入主题",
       "x": 648,
       "y": 151,
       "w": 204,
       "h": 120,
       "tone": "plum",
       "shape": "queue",
-      "note": "投递导入事件",
+      "note": "RocketMQ",
       "filled": true
     },
     {

@@ -21,13 +21,16 @@
     {
       "id": "customer",
       "label": "客户",
-      "x": 42,
-      "y": 172,
-      "w": 162,
-      "h": 62,
+      "x": 94,
+      "y": 166,
+      "w": 52,
+      "h": 74,
       "tone": "gray",
       "note": "提交售后请求",
-      "filled": true
+      "filled": true,
+      "keepPosition": true,
+      "shape": "actor",
+      "actorScale": 0.94
     },
     {
       "id": "refund-system",
@@ -58,7 +61,7 @@
       "to": "refund-system",
       "points": [
         [
-          204,
+          146,
           203
         ],
         [
@@ -69,7 +72,7 @@
       "style": "normal",
       "label": "提交退款申请",
       "labelAt": [
-        308,
+        273,
         190
       ]
     },

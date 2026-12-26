@@ -374,8 +374,9 @@
       "y": 605,
       "w": 171.66666666666666,
       "h": 52,
-      "label": "Kafka 事件总线",
-      "tone": "indigo"
+      "label": "RocketMQ",
+      "tone": "indigo",
+      "shape": "queue"
     },
     {
       "id": "n17",
@@ -431,7 +432,8 @@
       "h": 62,
       "label": "对象存储",
       "tone": "sage",
-      "shape": "store"
+      "shape": "store",
+      "storageKind": "object"
     },
     {
       "id": "n23",

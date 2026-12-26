@@ -520,7 +520,7 @@ class DiagramDeliveryTests(unittest.TestCase):
 
             set_version("2.0.0")
             verify_args = (("render", diagram, "-o", out), deliver_args)
-            for version in ("1.0.0", "1.1.0", "1.1.5", "1.2.0", "9.9.9"):
+            for version in ("1.0.0", "1.1.0", "1.1.1", "1.1.5", "1.2.0", "9.9.9"):
                 for path, record in receipts.items():
                     path.write_text(json.dumps(dict(record, skill_version=version)), encoding="utf-8")
                 for args in verify_args:

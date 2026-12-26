@@ -1,0 +1,493 @@
+{
+  "type": "architecture-view",
+  "view": "runtime",
+  "theme": "semantic-runtime",
+  "perspective": "runtime",
+  "visual": {
+    "minWidth": 1320,
+    "minHeight": 872,
+    "titleSize": 21,
+    "noteSize": 16,
+    "edgeSize": 16,
+    "groupSize": 20,
+    "lineWidth": 2,
+    "borderWidth": 1.7
+  },
+  "nodes": [
+    {
+      "id": "api",
+      "label": "API 网关",
+      "note": "校验身份与下单参数",
+      "x": 58,
+      "y": 84,
+      "w": 288,
+      "h": 96,
+      "shape": "box",
+      "tone": "blue",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "orders",
+      "label": "订单服务",
+      "note": "按请求号去重，提交后写缓存",
+      "x": 516,
+      "y": 84,
+      "w": 288,
+      "h": 96,
+      "shape": "box",
+      "tone": "indigo",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "cache",
+      "label": "Redis",
+      "note": "缓存请求号与订单号的映射",
+      "x": 974,
+      "y": 68,
+      "w": 288,
+      "h": 128,
+      "tone": "sage",
+      "keepPosition": true,
+      "component": "cache"
+    },
+    {
+      "id": "retry",
+      "label": "定时重试",
+      "note": "按退避间隔重新安排投递",
+      "x": 58,
+      "y": 319,
+      "w": 288,
+      "h": 96,
+      "shape": "box",
+      "tone": "rust",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "db",
+      "label": "订单库 · MySQL",
+      "note": "同一事务写入订单与待发事件",
+      "x": 516,
+      "y": 301,
+      "w": 288,
+      "h": 132,
+      "tone": "blue",
+      "keepPosition": true,
+      "component": "database"
+    },
+    {
+      "id": "relay",
+      "label": "事件投递任务",
+      "note": "轮询到期事件，等待发送确认",
+      "x": 974,
+      "y": 319,
+      "w": 288,
+      "h": 96,
+      "shape": "box",
+      "tone": "blue",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "topic",
+      "label": "RocketMQ",
+      "note": "订单创建事件",
+      "x": 974,
+      "y": 702,
+      "w": 288,
+      "h": 96,
+      "tone": "plum",
+      "keepPosition": true,
+      "component": "message-queue"
+    },
+    {
+      "id": "consumer",
+      "label": "履约服务",
+      "note": "按事件 ID 去重，创建履约单",
+      "x": 516,
+      "y": 702,
+      "w": 288,
+      "h": 96,
+      "shape": "box",
+      "tone": "blue",
+      "filled": true,
+      "keepPosition": true
+    },
+    {
+      "id": "shipdb",
+      "label": "履约库 · MySQL",
+      "note": "同一事务保存履约单与事件 ID",
+      "x": 58,
+      "y": 684,
+      "w": 288,
+      "h": 132,
+      "tone": "sage",
+      "keepPosition": true,
+      "component": "database"
+    }
+  ],
+  "edges": [
+    {
+      "points": [
+        [
+          346,
+          114
+        ],
+        [
+          516,
+          114
+        ]
+      ],
+      "label": "提交订单",
+      "labelAt": [
+        431,
+        99
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "blue",
+      "to": "orders",
+      "from": "api"
+    },
+    {
+      "points": [
+        [
+          516,
+          150
+        ],
+        [
+          346,
+          150
+        ]
+      ],
+      "label": "返回订单号",
+      "labelAt": [
+        431,
+        167
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "sage",
+      "to": "api",
+      "from": "orders"
+    },
+    {
+      "points": [
+        [
+          804,
+          100
+        ],
+        [
+          974,
+          100
+        ]
+      ],
+      "label": "按请求号查询",
+      "labelAt": [
+        889,
+        86
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "blue",
+      "to": "cache",
+      "from": "orders"
+    },
+    {
+      "points": [
+        [
+          974,
+          136
+        ],
+        [
+          804,
+          136
+        ]
+      ],
+      "label": "命中返回订单号",
+      "labelAt": [
+        889,
+        122
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "sage",
+      "to": "orders",
+      "from": "cache"
+    },
+    {
+      "points": [
+        [
+          622,
+          180
+        ],
+        [
+          622,
+          301
+        ]
+      ],
+      "label": "未命中则写入",
+      "labelAt": [
+        543,
+        245
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "blue",
+      "to": "db",
+      "from": "orders"
+    },
+    {
+      "points": [
+        [
+          698,
+          301
+        ],
+        [
+          698,
+          180
+        ]
+      ],
+      "label": "提交成功",
+      "labelAt": [
+        747,
+        245
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "sage",
+      "to": "orders",
+      "from": "db"
+    },
+    {
+      "points": [
+        [
+          1010,
+          415
+        ],
+        [
+          1010,
+          484
+        ],
+        [
+          202,
+          484
+        ],
+        [
+          202,
+          415
+        ]
+      ],
+      "label": "发送超时未确认",
+      "labelAt": [
+        606,
+        468
+      ],
+      "keepBends": true,
+      "style": "return",
+      "tone": "rust",
+      "to": "retry",
+      "from": "relay"
+    },
+    {
+      "points": [
+        [
+          346,
+          367
+        ],
+        [
+          516,
+          367
+        ]
+      ],
+      "label": "更新重试时间",
+      "labelAt": [
+        431,
+        352
+      ],
+      "keepBends": true,
+      "style": "return",
+      "tone": "rust",
+      "to": "db",
+      "from": "retry"
+    },
+    {
+      "points": [
+        [
+          804,
+          349
+        ],
+        [
+          974,
+          349
+        ]
+      ],
+      "label": "到期待发或重投",
+      "labelAt": [
+        889,
+        334
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "blue",
+      "to": "relay",
+      "from": "db"
+    },
+    {
+      "points": [
+        [
+          974,
+          385
+        ],
+        [
+          804,
+          385
+        ]
+      ],
+      "label": "确认后标记已发",
+      "labelAt": [
+        889,
+        402
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "sage",
+      "to": "db",
+      "from": "relay"
+    },
+    {
+      "points": [
+        [
+          1080,
+          415
+        ],
+        [
+          1080,
+          702
+        ]
+      ],
+      "label": "发布订单事件",
+      "labelAt": [
+        1017,
+        584
+      ],
+      "keepBends": true,
+      "style": "async",
+      "tone": "plum",
+      "to": "topic",
+      "from": "relay"
+    },
+    {
+      "points": [
+        [
+          1156,
+          702
+        ],
+        [
+          1156,
+          415
+        ]
+      ],
+      "label": "发送确认",
+      "labelAt": [
+        1206,
+        584
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "sage",
+      "to": "relay",
+      "from": "topic"
+    },
+    {
+      "points": [
+        [
+          974,
+          750
+        ],
+        [
+          804,
+          750
+        ]
+      ],
+      "label": "消费订单事件",
+      "labelAt": [
+        889,
+        734
+      ],
+      "keepBends": true,
+      "style": "async",
+      "tone": "plum",
+      "to": "consumer",
+      "from": "topic"
+    },
+    {
+      "points": [
+        [
+          516,
+          750
+        ],
+        [
+          346,
+          750
+        ]
+      ],
+      "label": "事务写入",
+      "labelAt": [
+        431,
+        734
+      ],
+      "keepBends": true,
+      "style": "normal",
+      "tone": "blue",
+      "to": "shipdb",
+      "from": "consumer"
+    },
+    {
+      "from": "orders",
+      "to": "cache",
+      "label": "提交后写入映射",
+      "points": [
+        [
+          804,
+          170
+        ],
+        [
+          974,
+          170
+        ]
+      ],
+      "labelAt": [
+        889,
+        156
+      ],
+      "style": "normal",
+      "tone": "blue",
+      "keepBends": true
+    }
+  ],
+  "groups": [
+    {
+      "id": "sync",
+      "x": 24,
+      "y": 24,
+      "w": 1272,
+      "h": 526,
+      "label": "同步下单与可靠投递",
+      "tone": "blue",
+      "style": "panel"
+    },
+    {
+      "id": "async",
+      "x": 24,
+      "y": 621,
+      "w": 1272,
+      "h": 227,
+      "label": "异步履约",
+      "tone": "sage",
+      "style": "panel"
+    }
+  ]
+}

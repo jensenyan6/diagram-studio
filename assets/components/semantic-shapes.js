@@ -55,7 +55,7 @@
     const legacySpacious = Boolean(input.sectionColors && input.sectionColors.length);
     return {
       toolNodeShift: node.id === "tool" && label.startsWith("ToolNode"),
-      primaryModelBoost: node.contour === "cloud" && node.id === "model",
+      primaryModelBoost: !node.component && node.contour === "cloud" && node.id === "model",
       legacySpacious,
       legacyGroupIndent: legacySpacious && (input.groups || []).length === 8
     };
@@ -64,7 +64,7 @@
   function resolveSemanticNode(node, input) {
     const registry = getRegistry(input);
     const compDef = node.component ? registry.components[node.component] : null;
-    const contour = node.contour || compDef?.contour || null;
+    const contour = node.contour || (node.shape && node.shape !== "box" ? null : compDef?.contour) || null;
     const contourDef = contour ? registry.contours[contour] : null;
     const shape = node.shape || compDef?.shape || "box";
     const emphasis = node.emphasis || compDef?.emphasis || null;
@@ -302,11 +302,13 @@
       bar("M15 27V69 M347 27V69", accentLine("#B7BBFF"));
     }
 
+    if (!g.childElementCount) throw new Error("组件未绘制：" + f);
     if (hand && roughSkin && drawing) {
       // Subtle sketch outline accent for hand-drawn mode without obscuring contour legibility.
       g.setAttribute("stroke-dasharray", "none");
       g.setAttribute("opacity", "0.98");
     }
+    return f;
   }
 
   function renderFrames(el, text, input, lineArt) {

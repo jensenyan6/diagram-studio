@@ -3,7 +3,6 @@ import argparse
 import json
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,20 +10,39 @@ import tempfile
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
-from intent import VARIANTS, MERMAID_ALIASES, MERMAID_TO_IMAGE, is_multiple_request, requested, resolve, template_kind
+from intent import (VARIANTS, MERMAID_ALIASES, MERMAID_TO_IMAGE, KNOWLEDGE_ASSISTANT,
+                    is_multiple_request, knowledge_interaction, preferences, requested, resolve, template_kind,
+                    target_text, sections_for)
 from mermaid_output import publish
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "assets" / "templates"
 ALIASES = {
     "arch": "architecture-business", "architecture": "architecture-business",
-    "runtime": "architecture-runtime", "global-runtime": "architecture-runtime",
+    "runtime-lifecycle": "architecture-runtime-lifecycle",
+    "agent-runtime": "architecture-runtime-agent", "runtime": "architecture-runtime", "global-runtime": "architecture-runtime",
     "flow": "flow-layout", "flowchart": "flow-layout",
     "context": "system-context", "impact": "change-impact",
     "er": "entity-relationship", "erd": "entity-relationship",
     "seq": "sequence", "layered": "layered-architecture", "state": "state-machine", "gantt": "gantt-week",
 }
+# Older approved editions remain addressable by file path. Drafts use the
+# annotated editions; the output name stays compatible with existing projects.
+DRAFT_EDITIONS = {
+    "architecture-runtime": "architecture-runtime-order",
+    "architecture-runtime-agent": "architecture-runtime-agent-resume",
+    "architecture-tech": "architecture-tech-messaging",
+    "service-interaction": "service-interaction-import",
+}
 SOURCE_NAMES = {
+    "architecture-tech-matrix": "方案适用边界矩阵",
+    "architecture-runtime-lifecycle": "完整生命周期运行架构",
+    "architecture-runtime-order": "订单运行架构",
+    "architecture-runtime-agent-resume": "Agent运行与恢复",
+    "architecture-tech-messaging": "技术架构与消息总线",
+    "service-interaction-import": "衣物导入交互",
+    "architecture-runtime-agent": "Agent运行架构",
+    "service-interaction-knowledge": "知识助手交互",
     "service-interaction-complex": "复杂系统交互", "business-interaction-hub": "采购协调",
     "business-interaction-returns": "破损退货协调", "business-interaction-settlement": "跨组织采购结算",
     "business-interaction-fulfillment": "跨组织履约", "incident-timeline-order": "事件顺序",
@@ -48,10 +66,17 @@ FORMATS = (
 STANDARD_ONLY = {"layered-architecture", "entity-relationship"}
 
 
-def select_variant(family, request):
+def select_variant(family, request, plan=None):
     """Only choose a layout within an already selected family."""
+    request = target_text(request)
+    options = plan if plan is not None else preferences(family, request)
+    if options.get("variant") and VARIANTS.get(options["variant"]) == family:
+        return options["variant"]
+    if family == "architecture-runtime":
+        options = plan if plan is not None else resolve(request)
+        return options.get("variant", "architecture-runtime-lifecycle" if options.get("startup") else family)
     layouts = (
-        ("service-interaction-complex", r"复杂交互|网状|多服务|多条链路|多个中间件"),
+        ("service-interaction-knowledge", KNOWLEDGE_ASSISTANT + r"|(?:客服|售后)助手.*(?:知识库|条款|规则目录)"),
         ("business-interaction-settlement", r"跨组织.*结算|跨企业.*付款"),
         ("business-interaction-fulfillment", r"跨组织.*履约|跨企业.*交付"),
         ("business-interaction-returns", r"破损退货|退货协调"),
@@ -61,6 +86,8 @@ def select_variant(family, request):
     for name, pattern in layouts:
         if family == VARIANTS[name] and requested(request, pattern, ignore_references=True):
             return name
+    if family == "service-interaction" and knowledge_interaction(request):
+        return "service-interaction-knowledge"
     return family
 
 
@@ -75,6 +102,33 @@ def template_sources():
 
 
 
+def runtime_section(spec, startup_only=False):
+    """Keep a requested section of the bundled runtime drafts only."""
+    startup, *groups = spec["groups"]
+    if startup_only:
+        bottom = startup["y"] + startup["h"]
+        spec["groups"] = [startup]
+        spec["nodes"] = [n for n in spec["nodes"] if n["y"] < bottom]
+        ids = {n["id"] for n in spec["nodes"]}
+        spec["edges"] = [e for e in spec["edges"] if e["from"] in ids and e["to"] in ids]
+        spec["visual"]["minHeight"] = bottom + 24
+        return (json.dumps(spec, ensure_ascii=False, indent=2) + "\n").encode()
+    offset = groups[0]["y"] - startup["y"]
+    spec["groups"] = groups
+    spec["nodes"] = [n for n in spec["nodes"] if n["y"] >= groups[0]["y"]]
+    ids = {n["id"] for n in spec["nodes"]}
+    spec["edges"] = [e for e in spec["edges"] if e["from"] in ids and e["to"] in ids]
+    for index, group in enumerate(groups, 1):
+        group["label"] = re.sub(r"^\d+", f"{index:02}", group["label"])
+    for box in groups + spec["nodes"]:
+        box["y"] -= offset
+    for edge in spec["edges"]:
+        for point in edge["points"] + [edge["labelAt"]]:
+            point[1] -= offset
+    spec["visual"]["minHeight"] -= offset
+    return (json.dumps(spec, ensure_ascii=False, indent=2) + "\n").encode()
+
+
 def scaffold(template, out, plan, force=False):
     name = ALIASES.get(template, template)
     sources = template_sources()
@@ -82,24 +136,32 @@ def scaffold(template, out, plan, force=False):
         raise ValueError(f"未知模板：{template}；用 scaffold --list 查看")
     if plan["style"] == "hand" and name in STANDARD_ONLY:
         raise ValueError(f"{name} 只支持标准 PNG 或 Mermaid 输出")
-    source = sources[name]
+    source = sources[DRAFT_EDITIONS.get(name, name)]
     if out.suffix.lower() != source.suffix:
         raise ValueError(f"{name} 源码请保存为 {source.suffix} 文件")
     out.parent.mkdir(parents=True, exist_ok=True)
-    if source.resolve() == out.resolve():
+    if out.resolve() in {path.resolve() for path in sources.values()}:
         raise ValueError("起稿路径应为独立文件")
+    data = source.read_bytes()
+    if plan.get("startup_only") and name in {"architecture-runtime-agent", "architecture-runtime-agent-resume", "architecture-runtime-lifecycle"}:
+        data = runtime_section(json.loads(data), startup_only=True)
+    elif name in {"architecture-runtime-agent", "architecture-runtime-agent-resume"} and plan.get("startup") is False:
+        data = runtime_section(json.loads(data))
+    if source.suffix == ".json" and (plan.get("require_products") or plan.get("exclude_products")):
+        from intent_review import adapt_products
+        data = adapt_products(data, plan)
     if force:
         with tempfile.TemporaryDirectory(prefix=".scaffold-", dir=out.parent) as work:
             draft = Path(work) / source.name
-            shutil.copyfile(source, draft)
+            draft.write_bytes(data)
             draft.replace(out)
     else:
         try:
             with out.open("xb") as draft:
-                draft.write(source.read_bytes())
+                draft.write(data)
         except FileExistsError:
             raise ValueError(f"起稿文件已存在：{out}；确需替换时使用 --force") from None
-    print(f"已从 {name} 起稿：{out}")
+    print(f"已从 {source.stem} 起稿：{out}")
 
 
 def default_source(template, name):
@@ -156,6 +218,7 @@ def main(argv=None):
     retention_options(delivery)
     delivery.add_argument("--monochrome", action="store_true", help="交付白底黑白线稿 PNG")
     for command in (render, delivery):
+        command.add_argument("--baseline", type=Path, help="仅改样式时，核对同格式旧图源的文字和关系")
         command.add_argument("--border", action=argparse.BooleanOptionalAction, default=None,
                              help="为 PNG 增加装饰边框，--no-border 显式关闭")
     batch = commands.add_parser("batch", help="按顺序渲染多个图源并复用浏览器")
@@ -206,14 +269,29 @@ def main(argv=None):
                     print(path.name)
             elif args.template or not is_multiple_request(args.request, plan) and len(plan["templates"]) == 1:
                 name = args.template or plan["templates"][0]
-                if not args.template:
-                    name = select_variant(name, args.request)
-                family = VARIANTS.get(name, ALIASES.get(name, name))
+                name = ALIASES.get(name, name)
+                family = VARIANTS.get(name, name)
                 if plan["templates"] and family not in plan["templates"]:
                     raise ValueError(f"起稿模板 {name} 与请求不符，请选 {' | '.join(plan['templates'])}")
                 choices = [item for item in plan.get("diagrams", []) if item["template"] == family]
+                if family == "architecture-runtime" and len(choices) > 1:
+                    agent = name in {"architecture-runtime-agent", "architecture-runtime-agent-resume"}
+                    choices = [item for item in choices if (item.get("variant") == "architecture-runtime-agent") == agent]
+                options = choices[0] if len(choices) == 1 else plan
+                if len(choices) > 1:
+                    raise ValueError("同一图种有多个不同要求，请逐张传入对应的 --request")
+                if name == family:
+                    request = args.request
+                    if len(plan["templates"]) > 1:
+                        request = ",".join(part for t, part in sections_for(target_text(request), plan["templates"])
+                                           if t == family)
+                    name = select_variant(family, request, options)
+                elif family == "architecture-runtime" and plan["templates"]:
+                    agent = name in {"architecture-runtime-agent", "architecture-runtime-agent-resume"}
+                    if agent != (options.get("variant") == "architecture-runtime-agent"):
+                        raise ValueError("运行主体与请求不符，请区分通用与 Agent 模板")
                 out = args.out if args.out is not None else default_source(name, args.name)
-                scaffold(name, out, choices[0] if len(choices) == 1 else plan, args.force)
+                scaffold(name, out, options, args.force)
             else:
                 parser.error("scaffold 需要一个图种，或使用 --list")
         else:
@@ -222,6 +300,16 @@ def main(argv=None):
             expected = template_kind(plan["templates"][0], args.request) if plan["templates"] else None
             if args.request and not expected and args.command == "render":
                 print("未识别图种，未核对请求类型，请按原文确认视图", file=sys.stderr)
+            if args.request and (expected == "runtime" or plan.get("variant") or
+                                 any(k in plan for k in ("require_products", "exclude_products", "require_text", "exclude_text"))):
+                from intent_review import check_request
+                check_request(args.source, args.only, plan, expected, args.request)
+            if args.baseline is not None:
+                from content_review import compare_sources
+                for output in (args.out, getattr(args, "preview", None)):
+                    if output and output.resolve() == args.baseline.resolve():
+                        raise ValueError("输出路径不能覆盖 --baseline 旧图源")
+                compare_sources(args.baseline, args.source)
             if args.out is None:
                 if plan["format"] == "mermaid":
                     raise ValueError("Mermaid 输出需要指定 -o 文件.mmd，或 -o -")

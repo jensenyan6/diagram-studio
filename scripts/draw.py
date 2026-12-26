@@ -17,7 +17,7 @@ import tempfile
 
 from browser_runtime import browser_job, find_browser, is_shell, run_browser, run_renderer
 from logical_layout import arrange
-from semantics import check_graph, choice, SHAPES, GROUP_STYLES
+from semantics import check_graph, choice, SHAPES, GROUP_STYLES, TONES, semantic_registry, check_rendered_symbols
 from release_info import ROOT, mermaid_path, metadata, rough_path
 from project_views import TYPES as PROJECT_TYPES, prepare_project
 from extended_project import KINDS as EXTENDED_TYPES, prepare_extended
@@ -29,17 +29,9 @@ VIEWS = {"functional": "business", "business": "business", "application": "appli
          "use-case": "business", "system-context": "application", "change-impact": "tech"}
 RUNTIME_PERSPECTIVES = {"runtime", "application", "tech", "business", "deploy"}
 LIFECYCLE_VIEWS = {"use-case", "system-context", "change-impact"}
-TONES = ("gray", "blue", "sand", "sage", "plum", "indigo", "rust")
 USE_CASE_LINKS = ("association", "include", "extend", "generalization")
 ROUTES = ("normal", "async", "negative", "return", *USE_CASE_LINKS)
-SEMANTIC_REGISTRY_PATH = ASSETS / "components" / "semantic-components.json"
 SEMANTIC_THEMES_DIR = ASSETS / "themes"
-
-
-def semantic_registry():
-    if SEMANTIC_REGISTRY_PATH.is_file():
-        return json.loads(SEMANTIC_REGISTRY_PATH.read_text(encoding="utf-8"))
-    return {"version": 1, "contours": {}, "components": {}}
 
 
 def semantic_theme(name):
@@ -307,18 +299,6 @@ def validate(spec):
             raise ValueError("状态图的 perspective 无效")
     elif spec.get("perspective") not in VIEWS.values():
         raise ValueError("流程图须声明 perspective，可用 business | application | tech | deploy")
-    registry = semantic_registry()
-    valid_contours = set(registry.get("contours", {}))
-    custom_components = spec.get("components")
-    if custom_components is not None:
-        if not isinstance(custom_components, dict) or any(not isinstance(v, dict) for v in custom_components.values()):
-            raise ValueError("components 必须是组件名到配置对象的映射")
-        for cname, cdef in custom_components.items():
-            if "contour" in cdef and cdef["contour"] not in valid_contours:
-                raise ValueError(f"components.{cname}.contour 无效，合法值 {' | '.join(sorted(valid_contours))}")
-            if "tone" in cdef:
-                choice(f"components.{cname}.tone", cdef["tone"], TONES)
-    merged_components = {**registry.get("components", {}), **(custom_components or {})}
     theme_name = spec.get("theme") or spec.get("profile")
     if theme_name is not None:
         if not isinstance(theme_name, str) or not theme_name.strip():
@@ -358,11 +338,6 @@ def validate(spec):
             raise ValueError(f"{key}.label 缺失或过长")
         if any(not number(block.get(k)) for k in ("x", "y", "w", "h")) or min(block["w"], block["h"]) < 16:
             raise ValueError(f"{key} 的坐标无效，框宽高须至少 16 px")
-        comp_def = merged_components.get(block.get("component")) if isinstance(block.get("component"), str) else None
-        if block.get("tone") is None and comp_def and comp_def.get("tone"):
-            block["tone"] = comp_def["tone"]
-        elif block.get("tone") is None and block.get("component") is not None:
-            block["tone"] = "blue"
         choice(f"{key}.tone", block.get("tone"), TONES)
     for group in groups:
         choice(f"{group['id']}.style", group.get("style"), GROUP_STYLES)
@@ -370,11 +345,6 @@ def validate(spec):
     for node in nodes:
         if "semanticRole" in node and (not isinstance(node["semanticRole"], str) or not node["semanticRole"].strip()):
             raise ValueError(f"{node['id']}.semanticRole 需要非空角色名称")
-        if "component" in node and (not isinstance(node["component"], str) or not node["component"].strip()):
-            raise ValueError(f"{node['id']}.component 需要非空组件标识")
-        if "contour" in node and node["contour"] is not None:
-            if not isinstance(node["contour"], str) or node["contour"] not in valid_contours:
-                raise ValueError(f"[INVALID_CONTOUR] {node['id']}.contour 无效，收到 {node['contour']!r}，合法值 {' | '.join(sorted(valid_contours))}")
         if "contourSize" in node and node["contourSize"] is not None:
             cs = node["contourSize"]
             if not isinstance(cs, list) or len(cs) != 2 or not all(number(v) and v > 0 for v in cs):
@@ -386,6 +356,10 @@ def validate(spec):
             raise ValueError(f"{node['id']}.brand 需要字符串")
         shape = node.get("shape", "box")
         choice(f"{node['id']}.shape", shape, SHAPES, "判定分支用 decision，保留条件出口")
+        if "actorScale" in node:
+            scale = node["actorScale"]
+            if shape != "actor" or not number(scale) or scale <= 0 or 40 * scale > node["w"]:
+                raise ValueError(f"{node['id']}.actorScale 仅用于 actor，须为正数，人物宽度 40 × 缩放值不得超出节点")
         if shape not in ("initial", "final") and not node["label"].strip():
             raise ValueError(f"{node['id']} 需要有效的 label 和 note")
         if not isinstance(node.get("note", ""), str):
@@ -537,6 +511,8 @@ def render_view(spec, style, png, work, allow_repair=True, *, monochrome=False, 
     if not match:
         raise ValueError("浏览器未返回几何检查报告")
     report = json.loads(match.group(1))
+    if spec["type"] in {"architecture-view", "flow-view", "state-view"}:
+        check_rendered_symbols(spec, report)
     for note in report.get("review", []):
         print(f"视觉复核：{note}", file=sys.stderr)
     if report["warnings"]:

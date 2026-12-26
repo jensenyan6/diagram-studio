@@ -8,7 +8,7 @@ import tempfile
 
 from draw import (LIFECYCLE_VIEWS, check_finalize, check_sidecars, delivery_path,
                   metadata, proof_path, read_json, sha, verify_png)
-from semantics import fact_match, check_labels
+from semantics import fact_match, check_labels, node_symbol
 from mermaid_output import convert, require_kind
 from project_views import KINDS as PROJECT_KINDS, calendar_spec, diagram_kind, tree_items
 from extended_project import KINDS as EXTENDED_KINDS, prepare_extended
@@ -196,6 +196,16 @@ def graph_rules(source, contract, kind):
         check_graph(spec)
     nodes = {node["id"]: node for node in spec.get("nodes", [])}
     check_labels(nodes, contract)
+    if "notes" in contract or "facts" in contract:
+        from content_review import check_content
+        check_content(nodes, contract, swimlane=kind == "swimlane")
+    symbols = contract.get("symbols", {})
+    if not isinstance(symbols, dict):
+        raise ValueError("symbols 需要节点 ID 到约定形状的映射")
+    for key, expected_symbol in symbols.items():
+        actual = node_symbol(nodes[key]) if key in nodes else None
+        if not isinstance(expected_symbol, str) or not expected_symbol or actual != expected_symbol:
+            raise ValueError(f"[REQUIRED_SYMBOL] {key} 应为 {expected_symbol!r}，实际为 {actual or '缺少节点'}")
     tones = contract.get("tones", {})
     if not isinstance(tones, dict):
         raise ValueError("tones 需要节点 ID 到语义色的映射")
@@ -233,6 +243,22 @@ def graph_rules(source, contract, kind):
                 for axis, size in (("x", "w"), ("y", "h"))):
             raise ValueError(f"节点不在约定分组：{rule['node']} → {rule['group']}")
     edges = spec.get("edges", [])
+    # Bind a fragment from the cited passage to the specific visible object.
+    # Validate independently of exact_connections so evidence never adds an edge.
+    for ref in contract.get("references", []):
+        if "bind" not in ref:
+            continue
+        from content_review import check_content
+        for link in items(ref, "bind", required=True):
+            if not isinstance(link, dict) or set(link) not in ({"node", "contains"}, {"from", "to", "contains"}):
+                raise ValueError("[BIND] 需要 node 或 from/to，并提供 contains 原文片段")
+            phrase = fragment(link)
+            if not fact_match(fragment(ref), phrase):
+                raise ValueError(f"[BIND] {phrase!r} 在引用的正文片段中缺失或被否定")
+            if "node" in link:
+                check_content(nodes, {"facts": {link["node"]: [phrase]}}, swimlane=kind == "swimlane")
+            elif not any(connection_matches(edge, link) for edge in edges):
+                raise ValueError(f"[BIND] {link['from']} → {link['to']} 未表达 {phrase!r}")
     exact = contract.get("exact_connections", False)
     if not isinstance(exact, bool):
         raise ValueError("exact_connections 须为布尔值")
@@ -295,7 +321,7 @@ def contract_state(source, spec_path, only, reference_root):
     kind = contract["kind"]
     if kind not in KINDS:
         raise ValueError(f"未知交付图种：{kind}")
-    graph_fields = {"tones", "nodes", "boundaries", "membership", "connections", "exact_connections", "forbidden_connections"}
+    graph_fields = {"notes", "facts", "tones", "nodes", "boundaries", "membership", "connections", "exact_connections", "forbidden_connections"}
     rule_fields = {
         "sequence": {"messages", "exclusive"},
         "state": {"transitions"},
@@ -311,12 +337,16 @@ def contract_state(source, spec_path, only, reference_root):
     }.get(kind, graph_fields)
     if kind not in {"entity-relationship", "sequence", "state"}:
         rule_fields = rule_fields | {"labels"}
+    if kind in ARCHITECTURES | {"flow", "release-swimlane"}:
+        rule_fields = rule_fields | {"symbols"}
     if kind == "gantt":
         rule_fields = rule_fields | {"scale"}
     unknown = contract.keys() - {"kind", "references"} - rule_fields
     if unknown:
         raise ValueError(f"未知交付字段：{'、'.join(sorted(unknown))}")
     for reference in items(contract, "references", required=True):
+        if "bind" in reference and kind not in ARCHITECTURES | {"flow", "swimlane", "release-swimlane"}:
+            raise ValueError("[BIND] 此图种请使用对应的消息、状态、实体或项目验收字段")
         path = reference_root / reference["file"]
         if not fact_match(path.read_text(encoding="utf-8"), fragment(reference)):
             raise ValueError(f"正文引用已变更或找不到：{reference['file']} · {fragment(reference)}")
@@ -400,7 +430,7 @@ def deliver_contract(args, plan, entry, spec, reference_root, expected):
             raise ValueError("缺少交付凭据，请先使用 --keep-receipts 出图")
         existing = read_json(receipt)
         version = existing.get("skill_version")
-        if version not in {record["skill_version"], "1.0.0", "1.1.0", "1.1.3", "1.1.5", "1.2.0"} or existing != dict(
+        if version not in {record["skill_version"], "1.0.0", "1.1.0", "1.1.1", "1.1.3", "1.1.5", "1.2.0"} or existing != dict(
                 record, skill_version=version, artifact_sha256=sha(out)):
             raise ValueError("交付凭据不匹配，请按当前正文约束重新交付")
         if fmt == "png":

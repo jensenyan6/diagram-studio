@@ -21,24 +21,30 @@
     {
       "id": "customer",
       "label": "客户",
-      "x": 28,
-      "y": 146,
-      "w": 164,
-      "h": 78,
+      "x": 87,
+      "y": 148,
+      "w": 42,
+      "h": 74,
       "tone": "gray",
       "note": "发起售后",
-      "filled": true
+      "filled": true,
+      "keepPosition": true,
+      "shape": "actor",
+      "actorScale": 0.935
     },
     {
       "id": "operator",
       "label": "客服",
-      "x": 28,
-      "y": 298,
-      "w": 164,
-      "h": 78,
+      "x": 87,
+      "y": 300,
+      "w": 42,
+      "h": 74,
       "tone": "gray",
       "note": "审核申请",
-      "filled": true
+      "filled": true,
+      "keepPosition": true,
+      "shape": "actor",
+      "actorScale": 0.935
     },
     {
       "id": "submit",
@@ -80,12 +86,12 @@
       "to": "submit",
       "points": [
         [
-          192,
-          170
+          129,
+          181
         ],
         [
           240,
-          170
+          181
         ],
         [
           240,
@@ -103,12 +109,12 @@
       "to": "track",
       "points": [
         [
-          192,
-          200
+          129,
+          189
         ],
         [
           240,
-          200
+          189
         ],
         [
           240,
@@ -126,7 +132,7 @@
       "to": "review",
       "points": [
         [
-          192,
+          129,
           337
         ],
         [

@@ -1,0 +1,135 @@
+{
+  "type": "architecture-view",
+  "view": "tech",
+  "perspective": "tech",
+  "title": "文件上传方案适用边界",
+  "groups": [],
+  "nodes": [
+    {
+      "id": "axes",
+      "x": 24,
+      "y": 24,
+      "w": 214,
+      "h": 76,
+      "label": "文件大小 × 网络质量",
+      "tone": "indigo",
+      "shape": "box",
+      "filled": true,
+      "strong": true
+    },
+    {
+      "id": "col0",
+      "x": 258,
+      "y": 24,
+      "w": 332,
+      "h": 76,
+      "label": "网络稳定",
+      "tone": "blue",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "col1",
+      "x": 610,
+      "y": 24,
+      "w": 332,
+      "h": 76,
+      "label": "网络易中断",
+      "tone": "blue",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "row0",
+      "x": 24,
+      "y": 120,
+      "w": 214,
+      "h": 116,
+      "label": "小文件",
+      "tone": "blue",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "row1",
+      "x": 24,
+      "y": 256,
+      "w": 214,
+      "h": 116,
+      "label": "大文件",
+      "tone": "blue",
+      "shape": "box",
+      "filled": true
+    },
+    {
+      "id": "cell0",
+      "x": 258,
+      "y": 120,
+      "w": 332,
+      "h": 116,
+      "label": "直接上传",
+      "tone": "sage",
+      "shape": "box",
+      "filled": true,
+      "note": "单次传输开销小"
+    },
+    {
+      "id": "cell1",
+      "x": 610,
+      "y": 120,
+      "w": 332,
+      "h": 116,
+      "label": "直接上传并有限重试",
+      "tone": "sage",
+      "shape": "box",
+      "filled": true,
+      "note": "失败后重传成本低"
+    },
+    {
+      "id": "cell2",
+      "x": 258,
+      "y": 256,
+      "w": 332,
+      "h": 116,
+      "label": "并行分片上传",
+      "tone": "plum",
+      "shape": "box",
+      "filled": true,
+      "note": "多路传输缩短等待时间"
+    },
+    {
+      "id": "cell3",
+      "x": 610,
+      "y": 256,
+      "w": 332,
+      "h": 116,
+      "label": "分片上传并断点续传",
+      "tone": "plum",
+      "shape": "box",
+      "filled": true,
+      "note": "网络恢复后只补传缺失分片"
+    }
+  ],
+  "edges": [],
+  "matrix": {
+    "axes": "axes",
+    "rows": [
+      "row0",
+      "row1"
+    ],
+    "columns": [
+      "col0",
+      "col1"
+    ],
+    "cells": [
+      [
+        "cell0",
+        "cell1"
+      ],
+      [
+        "cell2",
+        "cell3"
+      ]
+    ]
+  }
+}
