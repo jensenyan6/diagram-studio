@@ -1,6 +1,6 @@
 # Agent 绘图评估
 
-运行 `python3 -B -m unittest discover -s tests -p test_quality.py` 可复现路由与校验测试。它不启动其他模型。
+运行 `python3 -B -m unittest discover -s tests -p test_quality.py` 可复现路由与校验测试。补充运行 `python3 -B -m unittest discover -s tests -p test_intent_consistency.py` 检查交叉场景、组件职责、正文绑定及错误图源的发布保护。两组测试均不启动其他模型。
 
 真实 Agent 评估时，每行开一个干净会话，只提供 request 与必要业务材料，隐藏其余列。按下列方式抽取第 N 行任务（从 1 开始）。
 

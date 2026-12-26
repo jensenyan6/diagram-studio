@@ -99,11 +99,14 @@ def graph(data):
     edges = data.get("edges", [])
     if any(edge["from"] not in ids or edge["to"] not in ids for edge in edges):
         raise ValueError("Mermaid 转换要求连线引用真实节点")
-    from semantics import check_graph, choice, SHAPES
+    from semantics import check_graph, choice, SHAPES, node_symbol, symbol_advice
     if data["type"] in {"architecture-view", "flow-view"}:
         for node in nodes:
             choice(f"{node['id']}.shape", node.get("shape", "box"), SHAPES, "判断请用 decision")
     check_graph(data)
+    for node in nodes:
+        if warning := symbol_advice(data, node, node_symbol(node)):
+            print("视觉复核：" + warning, file=sys.stderr)
     if data.get("view") == "use-case" and any(e.get("style") in ("include","extend","generalization") for e in edges):
         from draw import validate
         validate(data)
@@ -152,16 +155,14 @@ def graph(data):
                 if note:
                     name += "<br/>" + plain_label(note)
                 contour = item.get("contour")
-                if not contour and item.get("component"):
-                    from draw import semantic_registry
-                    contour = semantic_registry().get("components", {}).get(item["component"], {}).get("contour")
                 contour_pairs = {
                     "db": ("[(", ")]"), "channel": ("([", "])"), "loop": ("([", "])"),
                     "single": ("([", "])"), "bubble": ("([", "])"),
                     "engine": ("[[", "]]"), "container": ("[[", "]]"), "server": ("[[", "]]"),
                     "tool": ("[[", "]]"), "cloud": ("[[", "]]"),
                 }
-                pair = contour_pairs.get(contour) or {"store": ("[(", ")]"), "queue": ("([", "])"), "decision": ("{", "}"), "pill": ("([", "])"),
+                pair = contour_pairs.get(contour) or {"store": ("[(", ")]"), "queue": ("([", "])"),
+                        "subprocess": ("[[", "]]"), "decision": ("{", "}"), "pill": ("([", "])"),
                         "start": ("([", "])"), "end": ("([", "])")}.get(item.get("shape"), ("[", "]"))
                 lines.append(f'{indent}{tag}{pair[0]}"{name}"{pair[1]}')
         return lines
@@ -172,7 +173,22 @@ def graph(data):
         template = f"architecture-{view}" if view in ARCHITECTURE_KINDS else view
         lines.append(f"%% diagram-studio: {template}")
     lines.append("flowchart " + ("TB" if view in {"swimlane", "release-swimlane", "tech"} else "LR"))
-    lines.extend(render_group(None, "    "))
+    if matrix := data.get("matrix"):
+        # Preserve both axes even if the Mermaid host reorders row groups.
+        index = {n["id"]: n for n in nodes}
+        def caption(key):
+            n = index[key]
+            return "<br/>".join(plain_label(t) for t in (n["label"], n.get("note")) if t)
+        lines.append(f'    subgraph Matrix["{caption(matrix["axes"])}"]')
+        for i, (row, cells) in enumerate(zip(matrix["rows"], matrix["cells"])):
+            lines.append(f'        subgraph Row{i}["{caption(row)}"]')
+            for col, key in zip(matrix["columns"], cells):
+                lines.append(f'            {ids[key]}["{caption(col)}<br/>{caption(key)}"]')
+            lines.append("        end")
+        lines.append("    end")
+        nodes = [index[key] for row in matrix["cells"] for key in row]
+    else:
+        lines.extend(render_group(None, "    "))
     if view == "deploy":
         for i, group in enumerate(groups, 1):
             if group.get("label") and items[group["id"]] and deployment_colors(group):
@@ -196,6 +212,8 @@ def graph(data):
 
 def state_graph(data):
     from draw import validate_flow
+    from semantics import prepare_components
+    data = prepare_components(data)
     nodes = data["nodes"]
     if not nodes:
         raise ValueError("Mermaid 图至少需要一个节点")

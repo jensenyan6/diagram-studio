@@ -1,0 +1,194 @@
+{
+  "type": "architecture-view",
+  "view": "application",
+  "perspective": "application",
+  "visual": {
+    "titleSize": 21,
+    "noteSize": 17,
+    "groupSize": 21,
+    "decisionSize": 19,
+    "borderWidth": 1.6
+  },
+  "groups": [
+    {
+      "id": "actions",
+      "label": "步骤、条件与交付物",
+      "x": 24,
+      "y": 24,
+      "w": 1152,
+      "h": 298,
+      "tone": "blue",
+      "style": "panel",
+      "filled": false
+    },
+    {
+      "id": "resources",
+      "label": "存储、消息与参与者",
+      "x": 24,
+      "y": 346,
+      "w": 1152,
+      "h": 298,
+      "tone": "sage",
+      "style": "panel",
+      "filled": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "process",
+      "label": "处理步骤 · box",
+      "x": 56,
+      "y": 92,
+      "w": 328,
+      "h": 84,
+      "keepPosition": true,
+      "component": "service",
+      "filled": true,
+      "note": "校验订单信息"
+    },
+    {
+      "id": "terminal",
+      "label": "流程起止 · pill",
+      "x": 436,
+      "y": 92,
+      "w": 328,
+      "h": 84,
+      "keepPosition": true,
+      "shape": "pill",
+      "tone": "sage",
+      "filled": true,
+      "note": "提交申请"
+    },
+    {
+      "id": "check",
+      "label": "判定 · decision",
+      "x": 828,
+      "y": 80,
+      "w": 304,
+      "h": 108,
+      "keepPosition": true,
+      "component": "approval",
+      "filled": true
+    },
+    {
+      "id": "sub",
+      "label": "子流程 · subprocess",
+      "x": 56,
+      "y": 208,
+      "w": 328,
+      "h": 84,
+      "keepPosition": true,
+      "component": "subprocess",
+      "filled": true,
+      "note": "寄回商品并验收"
+    },
+    {
+      "id": "report",
+      "label": "报表 · document",
+      "x": 436,
+      "y": 205,
+      "w": 328,
+      "h": 92,
+      "keepPosition": true,
+      "component": "document",
+      "filled": true,
+      "note": "每日对账单"
+    },
+    {
+      "id": "catalog",
+      "label": "目录 · folder",
+      "x": 816,
+      "y": 204,
+      "w": 328,
+      "h": 92,
+      "keepPosition": true,
+      "component": "data-catalog",
+      "filled": true,
+      "note": "数据目录"
+    },
+    {
+      "id": "db",
+      "label": "数据库 · store",
+      "x": 56,
+      "y": 406,
+      "w": 328,
+      "h": 94,
+      "keepPosition": true,
+      "shape": "store",
+      "tone": "sage",
+      "note": "订单库 / Redis 缓存"
+    },
+    {
+      "id": "queue",
+      "label": "消息主题 · queue",
+      "x": 436,
+      "y": 411,
+      "w": 328,
+      "h": 84,
+      "keepPosition": true,
+      "shape": "queue",
+      "tone": "plum",
+      "filled": true,
+      "note": "RocketMQ"
+    },
+    {
+      "id": "bucket",
+      "label": "对象存储 · store",
+      "x": 816,
+      "y": 406,
+      "w": 328,
+      "h": 94,
+      "keepPosition": true,
+      "component": "object-storage",
+      "note": "storageKind = object"
+    },
+    {
+      "id": "role",
+      "label": "客户 · actor",
+      "x": 194,
+      "y": 530,
+      "w": 52,
+      "h": 66,
+      "keepPosition": true,
+      "component": "actor",
+      "actorScale": 0.93
+    },
+    {
+      "id": "goal",
+      "label": "用例 · ellipse",
+      "x": 436,
+      "y": 525,
+      "w": 328,
+      "h": 92,
+      "keepPosition": true,
+      "component": "use-case",
+      "filled": true,
+      "note": "查询退款进度"
+    },
+    {
+      "id": "start",
+      "label": "初态 · initial",
+      "x": 834,
+      "y": 557,
+      "w": 28,
+      "h": 28,
+      "keepPosition": true,
+      "shape": "initial",
+      "tone": "gray",
+      "labelSide": "right"
+    },
+    {
+      "id": "end",
+      "label": "终态 · final",
+      "x": 1000,
+      "y": 557,
+      "w": 28,
+      "h": 28,
+      "keepPosition": true,
+      "shape": "final",
+      "tone": "gray",
+      "labelSide": "right"
+    }
+  ],
+  "edges": []
+}

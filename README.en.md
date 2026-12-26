@@ -20,6 +20,8 @@ Diagram Studio is an Agent Skill for project management and the software develop
 
 ### Choosing and checking a diagram
 
+For a service that saves a request and publishes an event, choose a runtime view to explain commits and retries, or an interaction view to show publishers and subscribers. Scope each diagram separately. A document contract can [bind a source passage to a node or directed edge](references/document-delivery.md#将正文片段绑定到可见对象).
+
 “Use the architecture diagram’s colors for a sequence diagram” requests one sequence diagram. “Who takes over after a failed release and who checks recovery?” calls for swimlanes. Reuse names and role colors across views and load only the relevant rules.
 
 - `render` checks rendering and supported structural and geometry rules. Supply `--request` to check the selected view. Architecture, flow and state JSON support [optional row layout](references/logical-layout.md). Use `--display-width` to estimate text size at a known column width.
@@ -135,8 +137,8 @@ Run these commands from the repository root.
 PNGs have 24 px of padding and no decorative border by default. Say “with a border” or pass `--border` to `render` or `deliver`. Use `--no-border` to override a request. System boundaries, swimlanes and table outlines remain visible.
 
 ```sh
-python3 scripts/route.py render assets/templates/sources/architecture-tech.json -o architecture.png
-python3 scripts/route.py render assets/templates/sources/architecture-tech.json --monochrome -o architecture-line.png
+python3 scripts/route.py render assets/templates/sources/architecture-tech-messaging.json -o architecture.png
+python3 scripts/route.py render assets/templates/sources/architecture-tech-messaging.json --monochrome -o architecture-line.png
 python3 scripts/route.py --style hand render assets/templates/sources/sequence.mmd -o sequence.png
 python3 scripts/route.py render assets/templates/sources/sequence.mmd --format mermaid --preview sequence-preview.svg -o -
 ```
@@ -193,9 +195,9 @@ Select an image for the full-size PNG or open its JSON or MMD source. The approv
 
 <a href="assets/templates/standard/architecture-application.png"><img src="assets/templates/standard/architecture-application.png" width="760" alt="Application architecture · E-commerce platform"></a>
 
-**Technical architecture · E-commerce platform** · [JSON](assets/templates/sources/architecture-tech.json)
+**Technical architecture · E-commerce platform** · [JSON](assets/templates/sources/architecture-tech-messaging.json)
 
-<a href="assets/templates/standard/architecture-tech.png"><img src="assets/templates/standard/architecture-tech.png" width="760" alt="Technical architecture · E-commerce platform"></a>
+<a href="assets/templates/standard/architecture-tech-messaging.png"><img src="assets/templates/standard/architecture-tech-messaging.png" width="760" alt="Technical architecture · E-commerce platform"></a>
 
 **Deployment architecture · Two availability zones** · [JSON](assets/templates/sources/architecture-deploy.json)
 
@@ -211,9 +213,9 @@ Select an image for the full-size PNG or open its JSON or MMD source. The approv
 
 <a href="assets/templates/standard/business-interaction-settlement.png"><img src="assets/templates/standard/business-interaction-settlement.png" width="700" alt="Business interactions · Intercompany settlement"></a>
 
-**Service interactions · Garment import** · [JSON](assets/templates/sources/service-interaction.json)
+**Service interactions · Garment import** · [JSON](assets/templates/sources/service-interaction-import.json)
 
-<a href="assets/templates/standard/service-interaction.png"><img src="assets/templates/standard/service-interaction.png" width="760" alt="Service interactions · Garment import"></a>
+<a href="assets/templates/standard/service-interaction-import.png"><img src="assets/templates/standard/service-interaction-import.png" width="760" alt="Service interactions · Garment import"></a>
 
 **Multi-service interactions · E-commerce transactions** · [JSON](assets/templates/sources/service-interaction-complex.json)
 
@@ -283,7 +285,9 @@ Regression tests render the bundled Mermaid templates and examples from both REA
 
 ## Diagram templates
 
-[Editable sources](assets/templates/sources/) · [Standard previews](assets/templates/standard/) · [Hand-drawn previews](assets/templates/hand/)
+[Editable sources](assets/templates/sources/) · [Standard previews](assets/templates/standard/) · [Hand-drawn previews](assets/templates/hand/) · [Component guide (中文)](references/semantic-components.md) · [Standard symbols](assets/examples/standard-symbols-gallery.png) · [Component contours](assets/examples/semantic-components-gallery.png)
+
+For visual edits, keep a separate copy of the old source and use `--baseline old.json` with `render` or `deliver` to check captions and relationships. Document contracts can also [require notes and facts](references/document-delivery.md).
 
 **Requirements and planning**
 
@@ -314,10 +318,13 @@ Regression tests render the bundled Mermaid templates and examples from both REA
 | Functional architecture | Which features belong to each user group? | [JSON](assets/templates/sources/architecture-functional.json) | [PNG](assets/templates/standard/architecture-functional.png) |
 | System function tree | How do functions break down into subfunctions? | [JSON](assets/templates/sources/functional-tree.json) | [PNG](assets/templates/standard/functional-tree.png) |
 | Application architecture | How do channels, applications and external systems interact? | [JSON](assets/templates/sources/architecture-application.json) | [PNG](assets/templates/standard/architecture-application.png) |
-| Technical architecture | Which components support each layer from access to storage? | [JSON](assets/templates/sources/architecture-tech.json) | [PNG](assets/templates/standard/architecture-tech.png) |
+| Technical architecture | Which components support each layer from access to storage? | [JSON](assets/templates/sources/architecture-tech-messaging.json) | [PNG](assets/templates/standard/architecture-tech-messaging.png) |
+| Solution selection matrix | How do file size and network reliability affect upload strategy? | [JSON](assets/templates/sources/architecture-tech-matrix.json) | [PNG](assets/templates/standard/architecture-tech-matrix.png) |
 | Data architecture | Where does data originate and how is it used? | [JSON](assets/templates/sources/architecture-data.json) | [PNG](assets/templates/standard/architecture-data.png) |
 | Deployment architecture | How are traffic and database replicas distributed across zones? | [JSON](assets/templates/sources/architecture-deploy.json) | [PNG](assets/templates/standard/architecture-deploy.png) |
-| Global runtime architecture | How does any system, framework, middleware, database, or business workflow initialize, execute, coordinate components, and recover? Supports the shared semantic component library ([gallery](assets/examples/semantic-components-gallery.png)) and `semantic-runtime` theme. | [JSON](assets/templates/sources/architecture-runtime.json) | [PNG](assets/templates/standard/architecture-runtime.png) |
+| Runtime architecture | Synchronous order creation, reliable event delivery and asynchronous fulfillment. Include startup only when relevant. | [JSON](assets/templates/sources/architecture-runtime-order.json) | [PNG](assets/templates/standard/architecture-runtime-order.png) |
+| Full lifecycle architecture | Startup, request handling, state changes, resource release and recovery | [JSON](assets/templates/sources/architecture-runtime-lifecycle.json) | [PNG](assets/templates/standard/architecture-runtime-lifecycle.png) |
+| Agent runtime architecture | How a support agent initializes, reasons, calls tools and resumes a session. Execution-only views omit startup. | [JSON](assets/templates/sources/architecture-runtime-agent-resume.json) | [PNG](assets/templates/standard/architecture-runtime-agent-resume.png) |
 | Entity relationships | How do customers, orders and line items relate? | [MMD](assets/templates/sources/entity-relationship.mmd) | [PNG](assets/templates/standard/entity-relationship.png) |
 | Layered architecture scaffold | Start with an unfilled layer structure | [MMD](assets/templates/sources/layered-architecture.mmd) | — |
 
@@ -330,8 +337,9 @@ Regression tests render the bundled Mermaid templates and examples from both REA
 | Damaged goods returns | How do parties coordinate a return after damage? | [JSON](assets/templates/sources/business-interaction-returns.json) | [PNG](assets/templates/standard/business-interaction-returns.png) |
 | Business interactions · Intercompany settlement | What do buyers, suppliers and banks exchange? | [JSON](assets/templates/sources/business-interaction-settlement.json) | [PNG](assets/templates/standard/business-interaction-settlement.png) |
 | Cross-company fulfillment | How do organizations coordinate delivery? | [JSON](assets/templates/sources/business-interaction-fulfillment.json) | [PNG](assets/templates/standard/business-interaction-fulfillment.png) |
-| Service interactions | How does a queued import report progress and store results? | [JSON](assets/templates/sources/service-interaction.json) | [PNG](assets/templates/standard/service-interaction.png) |
+| Service interactions | How does a queued import report progress and store results? | [JSON](assets/templates/sources/service-interaction-import.json) | [PNG](assets/templates/standard/service-interaction-import.png) |
 | Multi-service interactions | How do order, payment, inventory, fulfillment and returns services exchange events? | [JSON](assets/templates/sources/service-interaction-complex.json) | [PNG](assets/templates/standard/service-interaction-complex.png) |
+| Knowledge assistant interactions | How does the support assistant call a model, search the knowledge base and read the returns policy? | [JSON](assets/templates/sources/service-interaction-knowledge.json) | [PNG](assets/templates/standard/service-interaction-knowledge.png) |
 
 **Workflows and states**
 

@@ -238,7 +238,7 @@
   const span = ["w","h"];
   const center = (node,axis)=>node[origin[axis]]+node[span[axis]]/2;
   const crossAxis = (a,b)=>a[0]===b[0]?0:1;
-  const queueCap = width=>Math.min(16,width/5);
+  const queueCap = n=>Math.min(n.w*.082,n.h*.21);
   const portRange = (node,axis)=>{
     const customRange = semantic ? semantic.contourPortRange(node, axis, input) : null;
     if (customRange) return customRange;
@@ -246,7 +246,7 @@
     let inset=7;
     if (node.shape==="pill") inset=Math.min(node.w,node.h)/2;
     if (node.shape==="store") inset=Math.min(8,node.h/6);
-    if (node.shape==="queue") inset=queueCap(node.w);
+    if (node.shape==="queue") inset=queueCap(node);
     if (["decision","initial","final","ellipse"].includes(node.shape) || (node.shape==="store" && axis===0)
       || (node.shape==="queue" && axis===1)) inset=size/2;
     inset=Math.min(size/2,inset);
@@ -467,6 +467,75 @@
   }
   for (const {join:[cx,cy],style="normal"} of merges) el("circle",{cx,cy,r:3,fill:lineTones[style]});
   const nodeFills=[];
+  // Record the branch that drew the symbol, independently of the requested shape.
+  const symbols=Object.create(null);
+  // Actor captions extend past the ports and must participate in collision checks.
+  const actorCaptions=[];
+  function drawActor(n,paint,light) {
+    const scale=n.actorScale??Math.min(1,n.w/40,n.h/74);
+    const cx=n.x+n.w/2, cy=n.y+n.h/2;
+    const mark=el("g",{transform:`translate(${cx} ${cy}) scale(${scale})`,
+      stroke:paint,"stroke-width":2.15,"stroke-linecap":"round",fill:"none"});
+    el("circle",{cx:0,cy:-23,r:11.5,fill:light},mark);
+    el("path",{d:"M0 -11V12 M-20 0H20 M-17 32L0 12L17 32"},mark);
+    const caption=(value,dy,size,color,weight)=>{
+      const node=text(value,cx,cy+dy*scale,{size:size*scale,color,anchor:"middle",weight,background:white});
+      actorCaptions.push({owner:n,node});
+    };
+    caption(n.label,54,19,paint,650);
+    if (n.note) caption(n.note,75,15,muted,450);
+  }
+
+  // Native diagram symbols use the same geometry in all three output modes.
+  function symbol(n,shape,fill,outline,light) {
+    const {x,y,w,h,tone,note}=n;
+    const sw=visual.borderWidth??1.35;
+    const line=(d,paint="none")=>el("path",{d,fill:paint,stroke:outline,
+      "stroke-width":sw,"stroke-linejoin":"round","stroke-linecap":"round"});
+    if (shape==="store") {
+      const bucket=n.storageKind==="object";
+      // Preserve the plain technical-layer cylinders alongside the tapered bucket.
+      const simple=technical && !bucket;
+      const r=simple ? Math.min(17,h/7) : h*(note ? .108 : .136);
+      const q=bucket?w*.106:0;
+      const body=`M${x} ${y+r} A${w/2} ${r} 0 0 1 ${x+w} ${y+r} L${x+w-q} ${y+h-r}
+        A${w/2-q} ${r} 0 0 1 ${x+q} ${y+h-r}Z`;
+      if (simple) {
+        el("path",{d:body,fill,stroke:outline,"stroke-width":1.25});
+        el("path",{d:`M${x} ${y+r} A${w/2} ${r} 0 0 0 ${x+w} ${y+r}`,fill:"none",stroke:outline});
+      } else {
+        line(body,fill);
+        el("ellipse",{cx:x+w/2,cy:y+r,rx:w/2,ry:r,fill:technical?white:light,stroke:outline,"stroke-width":sw*.87});
+      }
+      symbols[n.id]=bucket?"object-storage":"store";
+      return {dx:0,dy:note && h<80?3:4,pad:bucket?q+4:7,top:2*r,bottom:0};
+    }
+    if (shape==="queue") {
+      const r=queueCap(n), right=x+w-r;
+      line(`M${x+r} ${y}H${right}a${r} ${h/2} 0 0 1 0 ${h}H${x+r}a${r} ${h/2} 0 0 1 0 -${h}Z`,fill);
+      el("ellipse",{cx:right,cy:y+h/2,rx:r,ry:h/2,fill:technical?light:palette[tone][2],stroke:outline,"stroke-width":sw*.88});
+      symbols[n.id]="queue";
+      return {dx:-Math.min(6,h*.063),dy:0,pad:2*r+4,top:2,bottom:2};
+    }
+    if (shape==="subprocess") {
+      rect(x,y,w,h,fill,outline,5).setAttribute("stroke-width",sw);
+      for (const pos of [x+13,x+w-13]) line(`M${pos} ${y}v${h}`);
+      symbols[n.id]="subprocess";
+      return {dx:0,dy:0,pad:18,top:2,bottom:2};
+    }
+    if (shape==="document") {
+      line(`M${x} ${y}h${w}v${h*.89}c${-w*.33} ${-h*.34} ${-w*.62} ${h*.34} ${-w} 0Z`,fill);
+      symbols[n.id]="document";
+      return {dx:0,dy:-7,pad:7,top:2,bottom:h*.21};
+    }
+    if (shape==="folder") {
+      line(`M${x} ${y+5}q0 -5 5 -5h${w*.27}l10 10H${x+w-5}q5 0 5 5V${y+h-5}q0 5 -5 5H${x+5}q-5 0 -5 -5Z`,fill);
+      line(`M${x} ${y+10}h${w}`);
+      symbols[n.id]="folder";
+      return {dx:0,dy:5,pad:7,top:11,bottom:2};
+    }
+    return null;
+  }
   for (const [index,n] of input.nodes.entries()) {
     const resolved = semantic ? semantic.resolveSemanticNode(n, input) : { contour: null, shape: n.shape || "box", accent: false, header: false, compat: {} };
     const {x,y,w,h,label,tone,note,strong,filled}=n;
@@ -481,6 +550,7 @@
     const outline=scheme?.[1]??(strong||accentDark?dark:stroke);
     const cx=x+w/2, cy=y+h/2;
     if (shape==="initial" || shape==="final") {
+      symbols[n.id]=shape;
       const r=Math.min(w,h)/2;
       const mark=ink;
       if (shape==="initial") {
@@ -508,7 +578,14 @@
       }
       continue;
     }
+    const layout=symbol(n,shape,fill,outline,light);
+    if (shape==="actor" && (note || n.actorScale!=null)) {
+      drawActor(n,scheme?.[2]??dark,light);
+      symbols[n.id]="actor";
+      continue;
+    }
     if (shape==="actor") {
+      symbols[n.id]="actor";
       const radius=Math.min(w/5,h/9), top=y+h*.12;
       el("circle",{cx,cy:top,r:radius,fill,stroke:outline,"stroke-width":2});
       const arm=y+.38*h, hip=y+.57*h;
@@ -517,33 +594,20 @@
       text(label,cx,y+h-4,{anchor:"middle",size:15,weight:600,color:dark,fit:n});
       continue;
     } else if (shape==="ellipse") {
+      symbols[n.id]="ellipse";
       el("ellipse",{cx,cy,rx:w/2,ry:h/2,fill,stroke:outline,"stroke-width":1.4});
-    } else if (shape==="store") {
-      const r=Math.min(17,h/7), taper=n.storageKind==="object"?w*.1:0;
-      el("path",{d:`M${x} ${y+r} A${w/2} ${r} 0 0 1 ${x+w} ${y+r} L${x+w-taper} ${y+h-r}
-        A${w/2-taper} ${r} 0 0 1 ${x+taper} ${y+h-r} Z`,fill,stroke:outline,"stroke-width":deploy?1.6:1.25});
-      if (interaction) {
-        el("ellipse",{cx,cy:y+r,rx:w/2,ry:r,fill:lineArt?white:light,stroke:outline});
-        if (!taper) el("path",{d:`M${x} ${y+h-r*2} q${w/2} ${2*r} ${w} 0`,fill:"none",stroke:outline});
-      } else el("path",{d:`M${x} ${y+r} A${w/2} ${r} 0 0 0 ${x+w} ${y+r}`,fill:"none",stroke:outline});
-    } else if (shape==="queue") {
-      const cap=queueCap(w);
-      el("path",{d:`M${x+cap} ${y} H${x+w-cap} A${cap} ${h/2} 0 0 1 ${x+w-cap} ${y+h}
-        H${x+cap} A${cap} ${h/2} 0 0 1 ${x+cap} ${y} Z`,fill,stroke:outline,"stroke-width":deploy?1.6:1.25});
-      if (interaction) el("ellipse",{cx:x+w-cap,cy,rx:cap,ry:h/2,fill:lineArt?white:palette[tone][2],stroke:outline});
-      el("path",{d:`M${x+cap} ${y} A${cap} ${h/2} 0 0 1 ${x+cap} ${y+h}`,
-        fill:"none",stroke:outline,"stroke-width":1.25});
-    } else {
+    } else if (!layout) {
       const corners=[[cx,y],[x+w,cy],[cx,y+h],[x,cy]];
       const r=shape==="pill"?Math.min(w,h)/2:state?8:7;
       const sw=visual.borderWidth??(state?1.6:deploy?1.5:1.2);
-      if (roughSkin) {
+      symbols[n.id]=shape==="decision"?"decision":shape==="pill"?"pill":"box";
+      if (resolved.contour && semantic) {
+        symbols[n.id]=semantic.renderContourShape({ el, node: n, resolved, fill, outline, lineArt, hand, roughSkin, drawing });
+      } else if (roughSkin) {
         const options={fill,fillStyle:"solid",stroke:outline,strokeWidth:sw,seed:seed++,
           roughness:.4,bowing:.45,disableMultiStroke:true};
         drawing.appendChild(shape==="decision"?roughSkin.polygon(corners,options)
           :roughSkin.path(roundedPath(x,y,w,h,r),options));
-      } else if (resolved.contour && semantic) {
-        semantic.renderContourShape({ el, node: n, resolved, fill, outline, lineArt, hand, roughSkin, drawing });
       } else if (shape==="decision") {
         el("polygon",{points:corners.map(p=>p.join(",")).join(" "),fill,stroke:outline,"stroke-width":sw});
       } else {
@@ -551,10 +615,11 @@
       }
     }
     const textLayout = semantic ? semantic.contourTextLayout(n, resolved, input) : null;
-    const inset=shape==="queue"?queueCap(w)*2+4:state?12:7;
-    const fit=textLayout?.fit ?? {x:x+inset,y:y+2,w:w-inset*2,h:h-4};
-    const tx=textLayout?.tx ?? cx;
-    const baseline=cy+(textLayout ? textLayout.dy : (shape==="store"?4:0));
+    const inset=layout?.pad??(state?12:7);
+    const top=layout?.top??2, bottom=layout?.bottom??2;
+    const tx=textLayout?.tx ?? cx+(layout?.dx??0);
+    const fit=textLayout?.fit ?? {x:tx-w/2+inset,y:y+top,w:w-inset*2,h:h-top-bottom};
+    const baseline=cy+(textLayout?.dy??layout?.dy??0);
     const fallbackSize=deploy&&w>=150?(strong?21:shape==="store"?19:20):largeService(n)?(["store","queue"].includes(shape)?25:29)
       :interaction&&w>=180?21:useCase?20:state?16
       :detailed&&w>=180&&shape!=="decision"?20:flow?17:15;
@@ -587,7 +652,9 @@
     if (main.length>2 || detail.length>2) warnings.push(`标签换行超过两行：${label}`);
     const step=size+4;
     const extra=(main.length-1)*step+Math.max(0,detail.length-1)*15;
-    const gap=resolved.header ? 34
+    const gap=shape==="subprocess" && note ? 24
+      : shape==="store" && note && h<80 ? 18
+      : resolved.header ? 34
       : largeService(n)&&shape!=="store"?40
       : (state || useCase) && subtitle ? 24
       : detailed&&h>=75&&subtitle ? (semanticTheme ? (h >= 100 ? 35 : h >= 86 ? 26 : 22) : 30) : 20;
@@ -653,6 +720,15 @@
     ...(input.frames||[]).flatMap(([x,y,w,h])=>
       edgeSegments([[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]))];
   const arrowheads=renderedEdges.filter(edge=>edge.arrow).map(({points})=>edgeArrowBox(points[points.length-1],points[points.length-2]));
+  for (const {owner,node} of actorCaptions) {
+    const box=edgeLabelBox(node);
+    if (input.nodes.some(n=>n!==owner && overlap(n,box))
+        || actorCaptions.some(c=>c.owner!==owner && overlap(edgeLabelBox(c.node),box))
+        || headings.some(h=>overlap(h.box,box))
+        || [...segments,...guides,...borders].some(line=>segmentGap(line,box)<2)
+        || arrowheads.some(head=>overlap(head,box)))
+      warnings.push(`[ACTOR_CAPTION] 角色「${owner.label}」文字与其他图元冲突，请为角色下方预留空间`);
+  }
   for (const {label,box} of headings) {
     if ([...segments,...guides].some(line=>segmentGap(line,box)<2.5)
         || arrowheads.some(head=>overlap(head,box)))
@@ -729,8 +805,23 @@
   const area=input.nodes.reduce((sum,n)=>sum+n.w*n.h,0);
   if (input.nodes.length>=3 && area<.08*canvas[0]*canvas[1])
     review.push("[WHITESPACE] 节点面积不足画布的 8%，请复核过长走线、空列与 minWidth");
+  // Role-specific symbols (decisions, actors, use cases, terminals) carry
+  // required notation. Only compare optional outlines with regular steps.
+  const densityLimit=input.type==="flow-view" ? .50 :
+    ({runtime:.75, "service-interaction":.70, application:.60, tech:.60, deploy:.75, data:.80})[input.view];
+  if (densityLimit && input.edges?.length) {
+    const optional=input.nodes.filter(n=>!semantic?.isHeaderNode(n)
+      && !["decision","pill","actor","ellipse","initial","final"].includes(n.shape));
+    const special=optional.filter(n=>symbols[n.id]!=="box");
+    if (optional.length>=4 && special.length>=optional.length*densityLimit)
+      review.push(`[CONTOURS] 特殊轮廓占比高（${special.length}/${optional.length}），请核对普通动作和服务能否保留矩形`);
+  }
   if (input.view==="runtime") {
     const bodyNodes=input.nodes.filter(n=>!(semantic && semantic.isHeaderNode(n)));
+    const linked=new Set((input.edges||[]).flatMap(e=>[e.from,e.to]));
+    const isolated=bodyNodes.filter(n=>!linked.has(n.id));
+    if (isolated.length)
+      review.push("[RUNTIME_ISOLATED] 核对未连接组件的运行职责："+isolated.map(n=>n.label).join("、"));
     for (let i=0;i<bodyNodes.length;i++) {
       for (let j=i+1;j<bodyNodes.length;j++) {
         const a=bodyNodes[i], b=bodyNodes[j];
@@ -742,7 +833,7 @@
     }
   }
   const report=el("script",{id:"lint",type:"application/json"},document.body);
-  report.textContent=JSON.stringify({minFont:Math.min(...Array.from(svg.querySelectorAll("text"),t=>parseFloat(getComputedStyle(t).fontSize))),review:[...new Set(review)],warnings:[...new Set(warnings)],canvas,labelRepairs,routeRepairs,alignmentRepairs,spacingRepairs,merges,nodes:input.nodes.length,edges:(input.edges||[]).length});
+  report.textContent=JSON.stringify({symbols,minFont:Math.min(...Array.from(svg.querySelectorAll("text"),t=>parseFloat(getComputedStyle(t).fontSize))),review:[...new Set(review)],warnings:[...new Set(warnings)],canvas,labelRepairs,routeRepairs,alignmentRepairs,spacingRepairs,merges,nodes:input.nodes.length,edges:(input.edges||[]).length});
 })().catch(error=>{
   const diagnostic=document.createElement("pre");
   diagnostic.id="render-error";

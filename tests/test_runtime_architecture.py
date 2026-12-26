@@ -1,16 +1,28 @@
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import draw
 import intent
 import mermaid_output
 import route
 
 
 class RuntimeArchitectureTests(unittest.TestCase):
+    def test_runtime_checklist_covers_the_full_lifecycle(self):
+        reference = Path(__file__).resolve().parents[1] / "references/runtime-architecture.md"
+        section = reference.read_text(encoding="utf-8").split("## 1. 起稿前分析清单", 1)[1].split("\n##", 1)[0]
+        checks = re.findall(r"^(\d+)\. (.+)$", section, re.MULTILINE)
+        topics = ("主体", "边界", "启动", "初始化", "入口", "触发", "核心组件", "职责", "控制权",
+                  "数据", "持久化", "下游", "恢复", "补偿", "结果", "释放", "治理")
+        self.assertEqual([int(i) for i, _ in checks], list(range(1, len(topics) + 1)))
+        for (_, question), topic in zip(checks, topics):
+            self.assertIn(topic, question)
+
     def test_natural_language_routing_for_runtime_architecture(self):
         cases = [
             "画 Spring MVC 全局运行架构图",
@@ -88,6 +100,72 @@ class RuntimeArchitectureTests(unittest.TestCase):
             src.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
             self.assertEqual(route.main(["--request", "画操作系统调度全局运行架构图", "render", str(src), "-o", str(out)]), 0)
             self.assertTrue(out.is_file())
+
+
+class RuntimeScenarioTests(unittest.TestCase):
+    def test_agent_only_when_the_subject_runs_an_agent(self):
+        for request in ("画通用运行架构，Agent 运行架构保留之前确认的版本",
+                        "不要 Agent 运行架构图，画订单运行时架构图",
+                        "画监控 Agent 运行架构图", "画 Spring 启动与初始化运行架构图",
+                        "画订单服务如何接收请求、写入订单并异步投递给履约服务"):
+            with self.subTest(request=request):
+                plan = intent.resolve(request)
+                self.assertEqual(plan["templates"], ["architecture-runtime"])
+                self.assertNotIn("variant", plan)
+        for request in ("画 Agent 时序图和订单运行架构图", "画订单运行架构图，Agent 只是外部调用方"):
+            self.assertNotIn("variant", intent.resolve(request))
+        for request, family in [("画 Agent 技术架构图", "architecture-tech"),
+                                ("参考 Agent 运行架构图配色，画订单时序图", "sequence"),
+                                ("画智能体运行时部署拓扑图", "architecture-deploy")]:
+            plan = intent.resolve(request)
+            self.assertEqual(plan["templates"], [family])
+            self.assertNotIn("variant", plan)
+
+    def test_scaffold_agent_with_optional_startup(self):
+        for request, startup in [("画 Agent 初始化与执行的运行架构图", True),
+                                 ("画智能体的推理循环，工具调用结果回填", False),
+                                 ("画 Agent 运行架构图，省略初始化", False),
+                                 ("画 Agent 运行机制图，启动不用画", False),
+                                 ("画 Agent 运行架构图，保留初始化与执行", True),
+                                 ("画 Harness 全生命周期运行架构图", True),
+                                 ("Draw an AI agent runtime architecture diagram without initialization", False)]:
+            with self.subTest(request=request), tempfile.TemporaryDirectory() as tmp:
+                draft = Path(tmp) / "agent.json"
+                self.assertEqual(route.main(["--request", request, "scaffold", "-o", str(draft)]), 0)
+                spec = json.loads(draft.read_text())
+                draw.validate(spec)
+                self.assertEqual("startup" in {g["id"] for g in spec["groups"]}, startup)
+                self.assertEqual(spec["groups"][0]["y"], 24)
+                links = {(e["from"], e["to"]) for e in spec["edges"]}
+                self.assertTrue({("model", "engine"), ("engine", "tool"), ("tool", "engine"),
+                                 ("state", "engine"), ("engine", "model")} <= links)
+                self.assertIn("architecture-runtime", mermaid_output.convert(draft, None))
+
+    def test_review_flags_isolated_nodes_and_excessive_contours(self):
+        spec = json.loads(route.template_sources()["architecture-runtime"].read_text())
+        spec["edges"] = [e for e in spec["edges"] if "retry" not in (e["from"], e["to"])]
+        for node in spec["nodes"]:
+            node.setdefault("component", "session")
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            report = draw.render_view(spec, "standard", work / "review.png", work)
+            self.assertTrue(any("[CONTOURS]" in msg for msg in report["review"]))
+            self.assertTrue(any("[RUNTIME_ISOLATED]" in msg and "定时重试" in msg for msg in report["review"]))
+
+    def test_runtime_requires_meaningful_edges(self):
+        source = route.template_sources()["architecture-runtime"]
+        spec = json.loads(source.read_text())
+        self.assertEqual({n["component"] for n in spec["nodes"] if "component" in n},
+                         {"database", "cache", "message-queue"})
+        self.assertNotIn("初始化", source.read_text())
+        self.assertTrue({("db", "retry"), ("retry", "db"), ("relay", "topic"), ("topic", "relay"),
+                         ("topic", "consumer")} <= {(e["from"], e["to"]) for e in spec["edges"]})
+        spec["edges"][0]["label"] = " "
+        with self.assertRaisesRegex(ValueError, "RUNTIME_LABEL"):
+            draw.validate(spec)
+        spec["edges"] = []
+        with self.assertRaisesRegex(ValueError, "RUNTIME_PATH"):
+            draw.validate(spec)
 
 
 if __name__ == "__main__":

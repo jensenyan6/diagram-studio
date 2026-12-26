@@ -69,7 +69,7 @@
       "w": 214,
       "h": 102,
       "tone": "sage",
-      "shape": "box",
+      "shape": "document",
       "strong": false,
       "filled": true,
       "keepPosition": true

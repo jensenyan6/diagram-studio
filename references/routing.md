@@ -2,6 +2,14 @@
 
 先提取当前动作和目标。改绘只取目标图种，参考图只继承用户点明的属性。列出数量、变体、格式和排除项。明确不画时停止。未指定时先确定这张图要回答的问题，再选模板。CLI 的空候选不代表可以忽略用户要求。补图须有独立的阅读目的。选定后按需读对应的[时序](../assets/renderers/standard/references/sequence.md)、[架构](architecture-rules.md)、[项目计划与发布](project-diagrams.md)、[需求发现](discovery-diagrams.md)、[交付与运维](dependency-incidents.md)、[研究设计](research-diagrams.md)或[技术方案](solution-views.md)规则。
 
+## 语义优先级
+
+1. 区分本次要做的动作、目标、参照、排除范围与数量。局部“不要图例”只限制图例。参考配色不继承图种。用户明确指定的图种优先于推断，技术名词不改变指定视角。
+2. 未指定时，从原文找到主体、关系和读者要作的判断。将同一事实跨句合读。优先采纳“重点看什么”，避免背景组件决定图种。相同的消息链可能在解释事务和恢复、订阅关系或调用先后，分别考虑运行架构、服务交互或时序图。
+3. 同一候选有多个模板时按真实关系选择。单向调用、简单回调用简洁交互。多对多调用、并行订阅与跨服务回传可用复杂交互。服务数量本身不能证明关系。普通系统依赖智能体时仍从系统主体起稿。只有解释智能体本身的执行才加载 Agent 专项规范。
+4. 多图分别保留主体、范围、格式、风格与组件约束。仅共享明确指向全部图的要求。相同图种多个场景逐张传入原始子请求。只对照当前图的原文，勿混入其他图的组件。
+5. CLI 候选与原文冲突时回到原句核实，按明确目标和真实关系消歧。不要靠反复试模板消除报错。证据不足且影响图意时再澄清。不得把样例中的人物、产品、数值或拓扑当成实际项目事实。
+
 | 要回答的问题 | 模板名或专用入口 |
 |---|---|
 | 谁可以完成哪些目标，哪些目标属于本期 | `use-case` |
@@ -12,15 +20,15 @@
 | 项目交付物如何分解到可验收的工作包 | `wbs` |
 | 有哪些业务能力、如何分域 | `architecture-business` |
 | 业务参与方之间交换哪些请求、结果或单据 | `business-interaction` |
-| 请求从谁进入，经哪些服务、网关、MQ、缓存或存储完成 | `service-interaction` |
+| 请求从谁进入，经哪些服务、网关、MQ、缓存或存储完成 | `service-interaction`。多服务事件网络选 `service-interaction-complex`，知识助手调用模型与知识库选 `service-interaction-knowledge` |
 | 大型系统或企业级项目的业务域、系统和共享平台怎样协作 | 按 [大型系统和企业级项目](architecture-rules.md#大型系统和企业级项目) 先确定总览范围，以 `architecture-application` 起稿，按需选业务、技术、数据或部署视图展开 |
 | 有哪些应用、彼此如何协作 | `architecture-application` |
 | 技术实现由哪些层和组件组成 | `architecture-tech` |
 | 数据从哪来、怎样加工、去了哪里 | `architecture-data` |
 | 应用与存储部署在哪些网络或可用区 | `architecture-deploy` |
-| 系统、框架、中间件、数据库或业务从初始化、运行协作、状态变化到输出恢复的完整运行机制 | `architecture-runtime`（不限语言、框架与领域；按需搭配 `theme: "semantic-runtime"` 与[语义化组件库](semantic-components.md)，Agent 场景再按需读[Agent 运行规范](agent-runtime-rules.md)） |
+| 请求、事件或调度如何驱动组件协作、状态变化与结果返回 | `architecture-runtime`，初始化按需。强调配置加载、启动或完整生命周期时使用 `architecture-runtime-lifecycle`。智能体推理、工具执行与恢复用同图种的 `architecture-runtime-agent` 变体，按需读[专项规范](agent-runtime-rules.md) |
 | 两端事实不一致时凭什么查证，怎样补偿并确认收敛 | `flow-layout`，按[一致性与补偿](solution-views.md#一致性与补偿)起稿 |
-| 两个独立约束的组合适用哪种方案 | 方案适用边界矩阵用 `architecture-tech` 的分组和节点；有先后依赖的条件用 `flow-layout` 决策树。见[方案适用边界](solution-views.md#方案适用边界) |
+| 两个独立约束的组合适用哪种方案 | 方案适用边界矩阵用 `architecture-tech-matrix`，沿用技术架构的图元；有先后依赖的条件用 `flow-layout` 决策树。见[方案适用边界](solution-views.md#方案适用边界) |
 | 实例在哪运行，发生指定故障后新流量到哪里 | `architecture-deploy`，见[运行时部署拓扑](solution-views.md#运行时部署拓扑) |
 | 变更前后字段、关系或唯一约束的归属怎样变化 | 字段映射用 `architecture-data`；重点是键与关系基数时用 `entity-relationship`。见[数据模型演进](solution-views.md#数据模型演进) |
 | 流程有判定、分支、汇合或多个回退 | `flow-layout` |

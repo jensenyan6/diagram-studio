@@ -17,6 +17,8 @@
 
 **只说要讲清什么，也能起稿。** 比如开会时说“帮我画一下哪些任务能并行、哪些必须等联调完成”，适合用任务依赖网络。写方案或做调研时，也可以只给相关段落。 例如：“给这段站内搜索预研方案配图，让评审看懂三个实验最后怎样比较。” Skill 从段落里提取实验对象、并行关系和共同评价口径，据此选择技术预研路线图。材料足够就直接画；只有缺失的信息会改变图种或关键关系时，才进一步确认。
 
+**同一段内容可以换一个关注点。** 例如服务收到请求后落库并发布事件，想看事务提交和重试时选运行架构，想看发布者和订阅者时选系统交互。多张图可分别指定主体、范围、配色与组件。验收时可将[正文片段绑定到节点和连线](references/document-delivery.md#将正文片段绑定到可见对象)。
+
 即使同属一份搜索方案，不同段落也可能需要不同的表达。
 
 | 正文要让读者弄清什么 | 适合的表达 |
@@ -144,8 +146,8 @@ npx skills add jensenyan6/diagram-studio@v1.0.0 --skill diagram-studio
 PNG 默认无装饰外框，四边各留 24 px。说“画一张有边框的系统交互图”或给 `render`、`deliver` 加 `--border` 即可开启。`--no-border` 显式关闭。系统、泳池、表格等业务边界始终保留。
 
 ```sh
-python3 scripts/route.py render assets/templates/sources/architecture-tech.json -o architecture.png
-python3 scripts/route.py render assets/templates/sources/architecture-tech.json --monochrome -o architecture-line.png
+python3 scripts/route.py render assets/templates/sources/architecture-tech-messaging.json -o architecture.png
+python3 scripts/route.py render assets/templates/sources/architecture-tech-messaging.json --monochrome -o architecture-line.png
 python3 scripts/route.py --style hand render assets/templates/sources/sequence.mmd -o sequence.png
 python3 scripts/route.py render assets/templates/sources/sequence.mmd --format mermaid --preview sequence-preview.svg -o -
 ```
@@ -209,9 +211,9 @@ python3 scripts/route.py deliver my-architecture.json --contract contract.json -
 
 <a href="assets/templates/standard/architecture-application.png"><img src="assets/templates/standard/architecture-application.png" width="760" alt="应用架构图 · 电商平台"></a>
 
-**技术架构图 · 电商平台** · [JSON](assets/templates/sources/architecture-tech.json)
+**技术架构图 · 电商平台** · [JSON](assets/templates/sources/architecture-tech-messaging.json)
 
-<a href="assets/templates/standard/architecture-tech.png"><img src="assets/templates/standard/architecture-tech.png" width="760" alt="技术架构图 · 电商平台"></a>
+<a href="assets/templates/standard/architecture-tech-messaging.png"><img src="assets/templates/standard/architecture-tech-messaging.png" width="760" alt="技术架构图 · 电商平台"></a>
 
 **部署架构图 · 双可用区** · [JSON](assets/templates/sources/architecture-deploy.json)
 
@@ -227,9 +229,9 @@ python3 scripts/route.py deliver my-architecture.json --contract contract.json -
 
 <a href="assets/templates/standard/business-interaction-settlement.png"><img src="assets/templates/standard/business-interaction-settlement.png" width="700" alt="业务交互图 · 跨企业采购结算"></a>
 
-**简洁系统交互图 · 衣物导入** · [JSON](assets/templates/sources/service-interaction.json)
+**简洁系统交互图 · 衣物导入** · [JSON](assets/templates/sources/service-interaction-import.json)
 
-<a href="assets/templates/standard/service-interaction.png"><img src="assets/templates/standard/service-interaction.png" width="760" alt="简洁系统交互图 · 衣物导入"></a>
+<a href="assets/templates/standard/service-interaction-import.png"><img src="assets/templates/standard/service-interaction-import.png" width="760" alt="简洁系统交互图 · 衣物导入"></a>
 
 **复杂系统交互图 · 电商交易** · [JSON](assets/templates/sources/service-interaction-complex.json)
 
@@ -301,7 +303,9 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 
 ## 图种与模板
 
-[可编辑图源](assets/templates/sources/) · [标准预览](assets/templates/standard/) · [手绘预览](assets/templates/hand/)
+[可编辑图源](assets/templates/sources/) · [标准预览](assets/templates/standard/) · [手绘预览](assets/templates/hand/) · [组件选形规范](references/semantic-components.md) · [常用节点图例](assets/examples/standard-symbols-gallery.png) · [特殊轮廓图例](assets/examples/semantic-components-gallery.png)
+
+仅调整外观时，先独立保存旧图源，在 `render` 或 `deliver` 后加 `--baseline old.json` 复核文字与关系。文档交付可按需约束[节点说明与关键事实](references/document-delivery.md)。
 
 **需求与规划**
 
@@ -332,10 +336,13 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 | 功能架构图 | 顾客端与运营端各提供哪些功能 | [JSON](assets/templates/sources/architecture-functional.json) | [PNG](assets/templates/standard/architecture-functional.png) |
 | 功能结构树 | 系统功能如何逐级拆分 | [JSON](assets/templates/sources/functional-tree.json) | [PNG](assets/templates/standard/functional-tree.png) |
 | 应用架构图 | 渠道、内部应用和外部系统如何协作 | [JSON](assets/templates/sources/architecture-application.json) | [PNG](assets/templates/standard/architecture-application.png) |
-| 技术架构图 | 从接入到存储，各层使用哪些组件 | [JSON](assets/templates/sources/architecture-tech.json) | [PNG](assets/templates/standard/architecture-tech.png) |
+| 技术架构图 | 从接入到存储，各层使用哪些组件 | [JSON](assets/templates/sources/architecture-tech-messaging.json) | [PNG](assets/templates/standard/architecture-tech-messaging.png) |
+| 方案适用边界矩阵 | 文件大小和网络质量如何共同影响上传方式 | [JSON](assets/templates/sources/architecture-tech-matrix.json) | [PNG](assets/templates/standard/architecture-tech-matrix.png) |
 | 数据架构图 | 数据从哪里来，如何加工和使用 | [JSON](assets/templates/sources/architecture-data.json) | [PNG](assets/templates/standard/architecture-data.png) |
 | 部署架构图 | 流量如何分发，主备数据库如何部署 | [JSON](assets/templates/sources/architecture-deploy.json) | [PNG](assets/templates/standard/architecture-deploy.png) |
-| 全局运行架构图 | 任意系统、框架、中间件、数据库或业务从初始化、运行协作到结果恢复的完整机制（支持公共语义化组件库与 `semantic-runtime` 主题，[组件库展示](assets/examples/semantic-components-gallery.png)） | [JSON](assets/templates/sources/architecture-runtime.json) | [PNG](assets/templates/standard/architecture-runtime.png) |
+| 通用运行架构 | 电商订单服务如何同步下单、可靠投递、异步履约？初始化按需展示。 | [JSON](assets/templates/sources/architecture-runtime-order.json) | [PNG](assets/templates/standard/architecture-runtime-order.png) |
+| 完整生命周期运行架构 | 从配置与装配追到请求处理、状态读写、结果释放和异常恢复 | [JSON](assets/templates/sources/architecture-runtime-lifecycle.json) | [PNG](assets/templates/standard/architecture-runtime-lifecycle.png) |
+| Agent 运行架构 | 售后助手如何装配、推理、调用工具和恢复会话？仅展示执行时可省去启动区。 | [JSON](assets/templates/sources/architecture-runtime-agent-resume.json) | [PNG](assets/templates/standard/architecture-runtime-agent-resume.png) |
 | 实体关系图 | 客户、订单和明细如何关联 | [MMD](assets/templates/sources/entity-relationship.mmd) | [PNG](assets/templates/standard/entity-relationship.png) |
 | 分层架构骨架 | 从空白分层结构起稿 | [MMD](assets/templates/sources/layered-architecture.mmd) | — |
 
@@ -348,8 +355,9 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 | 破损退货协调 | 货损发生后各方如何协商退货 | [JSON](assets/templates/sources/business-interaction-returns.json) | [PNG](assets/templates/standard/business-interaction-returns.png) |
 | 业务交互图 · 跨企业采购结算 | 采购方、供应商和银行交换哪些单据与回执 | [JSON](assets/templates/sources/business-interaction-settlement.json) | [PNG](assets/templates/standard/business-interaction-settlement.png) |
 | 跨组织履约 | 跨企业交付如何衔接 | [JSON](assets/templates/sources/business-interaction-fulfillment.json) | [PNG](assets/templates/standard/business-interaction-fulfillment.png) |
-| 简洁系统交互图 | 异步任务如何投递、更新进度和保存结果 | [JSON](assets/templates/sources/service-interaction.json) | [PNG](assets/templates/standard/service-interaction.png) |
+| 简洁系统交互图 | 异步任务如何投递、更新进度和保存结果 | [JSON](assets/templates/sources/service-interaction-import.json) | [PNG](assets/templates/standard/service-interaction-import.png) |
 | 复杂系统交互图 | 订单、支付、库存、履约和售后如何交换请求与事件 | [JSON](assets/templates/sources/service-interaction-complex.json) | [PNG](assets/templates/standard/service-interaction-complex.png) |
+| 知识助手系统交互图 | 售后助手如何调用模型、检索知识库和读取退换货规则 | [JSON](assets/templates/sources/service-interaction-knowledge.json) | [PNG](assets/templates/standard/service-interaction-knowledge.png) |
 
 **流程与状态**
 

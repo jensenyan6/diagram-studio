@@ -408,7 +408,44 @@
       "category": "participant",
       "shape": "pill",
       "tone": "blue",
-      "description": "用户、管理员、调用方或业务参与者"
+      "description": "抽象调用方、客户端或流程入口"
+    },
+    "actor": {
+      "category": "participant",
+      "shape": "actor",
+      "tone": "gray",
+      "description": "用例、上下文或业务交互中的人物角色"
+    },
+    "use-case": {
+      "category": "business",
+      "shape": "ellipse",
+      "tone": "blue",
+      "description": "系统边界内可达成的用户目标"
+    },
+    "object-storage": {
+      "category": "data",
+      "shape": "store",
+      "storageKind": "object",
+      "tone": "sage",
+      "description": "对象存储桶、独立文件对象存储"
+    },
+    "document": {
+      "category": "data",
+      "shape": "document",
+      "tone": "sage",
+      "description": "单份单据、报表或文档"
+    },
+    "data-catalog": {
+      "category": "data",
+      "shape": "folder",
+      "tone": "plum",
+      "description": "数据目录或分组资源"
+    },
+    "subprocess": {
+      "category": "business",
+      "shape": "subprocess",
+      "tone": "blue",
+      "description": "可独立展开的一组流程步骤"
     }
   }
 }
