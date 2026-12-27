@@ -17,7 +17,7 @@
 
 **只说要讲清什么，也能起稿。** 比如开会时说“帮我画一下哪些任务能并行、哪些必须等联调完成”，适合用任务依赖网络。写方案或做调研时，也可以只给相关段落。 例如：“给这段站内搜索预研方案配图，让评审看懂三个实验最后怎样比较。” Skill 从段落里提取实验对象、并行关系和共同评价口径，据此选择技术预研路线图。材料足够就直接画；只有缺失的信息会改变图种或关键关系时，才进一步确认。
 
-**同一段内容可以换一个关注点。** 例如服务收到请求后落库并发布事件，想看事务提交和重试时选运行架构，想看发布者和订阅者时选系统交互。多张图可分别指定主体、范围、配色与组件。验收时可将[正文片段绑定到节点和连线](references/document-delivery.md#将正文片段绑定到可见对象)。
+**同一段内容可以换一个关注点。** 例如服务收到请求后落库并发布事件，想看事务提交和重试时选运行架构，想看发布者和订阅者时选系统交互。全生命周期是通用运行架构的一种视图。关注单次执行时从触发点画起，需要解释启动就绪、异常恢复和资源释放时再展开全生命周期。多张图可分别指定主体、范围、配色与组件。验收时可将[正文片段绑定到节点和连线](references/document-delivery.md#将正文片段绑定到可见对象)。
 
 即使同属一份搜索方案，不同段落也可能需要不同的表达。
 
@@ -340,9 +340,9 @@ python3 scripts/route.py render README.md --only 1 --format mermaid --preview ar
 | 方案适用边界矩阵 | 文件大小和网络质量如何共同影响上传方式 | [JSON](assets/templates/sources/architecture-tech-matrix.json) | [PNG](assets/templates/standard/architecture-tech-matrix.png) |
 | 数据架构图 | 数据从哪里来，如何加工和使用 | [JSON](assets/templates/sources/architecture-data.json) | [PNG](assets/templates/standard/architecture-data.png) |
 | 部署架构图 | 流量如何分发，主备数据库如何部署 | [JSON](assets/templates/sources/architecture-deploy.json) | [PNG](assets/templates/standard/architecture-deploy.png) |
-| 通用运行架构 | 电商订单服务如何同步下单、可靠投递、异步履约？初始化按需展示。 | [JSON](assets/templates/sources/architecture-runtime-order.json) | [PNG](assets/templates/standard/architecture-runtime-order.png) |
-| 完整生命周期运行架构 | 从配置与装配追到请求处理、状态读写、结果释放和异常恢复 | [JSON](assets/templates/sources/architecture-runtime-lifecycle.json) | [PNG](assets/templates/standard/architecture-runtime-lifecycle.png) |
-| Agent 运行架构 | 售后助手如何装配、推理、调用工具和恢复会话？仅展示执行时可省去启动区。 | [JSON](assets/templates/sources/architecture-runtime-agent-resume.json) | [PNG](assets/templates/standard/architecture-runtime-agent-resume.png) |
+| 通用运行架构 | 订单服务如何同步下单、可靠投递消息并异步履约？ | [JSON](assets/templates/sources/architecture-runtime-order.json) | [PNG](assets/templates/standard/architecture-runtime-order.png) |
+| ↳ 全生命周期 | 服务就绪后如何处理请求、读写状态、输出结果？异常如何恢复，退出时如何释放资源？ | [JSON](assets/templates/sources/architecture-runtime-lifecycle.json) | [PNG](assets/templates/standard/architecture-runtime-lifecycle.png) |
+| Agent 运行架构 | 售后助手如何推理、调用工具和恢复会话？初始化按需展示。 | [JSON](assets/templates/sources/architecture-runtime-agent-resume.json) | [PNG](assets/templates/standard/architecture-runtime-agent-resume.png) |
 | 实体关系图 | 客户、订单和明细如何关联 | [MMD](assets/templates/sources/entity-relationship.mmd) | [PNG](assets/templates/standard/entity-relationship.png) |
 | 分层架构骨架 | 从空白分层结构起稿 | [MMD](assets/templates/sources/layered-architecture.mmd) | — |
 

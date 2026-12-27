@@ -220,6 +220,54 @@ def check_matrix(matrix, nodes):
                         raise ValueError(f"[MATRIX] {key} 未对齐 {row} 与 {col} 的交点")
 
 
+def check_lifecycle(nodes, links):
+    """Check declared lifecycle paths without guessing phases from IDs or coordinates."""
+    roles = {key: n["lifecycleRole"] for key, n in nodes.items() if "lifecycleRole" in n}
+    if not roles:
+        return
+    # Stop at the next declared phase. A retry through execution and success
+    # cannot stand in for cleanup after an unrecoverable failure.
+    transitions = {"start": ("ready",), "ready": ("input",), "input": ("execute",),
+                   "execute": ("result", "recover"), "result": ("release",),
+                   "recover": ("execute", "release"), "release": ()}
+    for key, role in roles.items():
+        if not isinstance(role, str) or role not in transitions:
+            raise ValueError(f"[LIFECYCLE] {key}.lifecycleRole 可用 {' | '.join(transitions)}")
+    missing = transitions.keys() - set(roles.values())
+    if missing:
+        raise ValueError(f"[LIFECYCLE] 缺少阶段 {sorted(missing)}，请核对运行范围")
+    graph = defaultdict(set)
+    for edge in links:
+        graph[edge["from"]].add(edge["to"])
+    phases = defaultdict(set)
+    for key, role in roles.items():
+        pending, seen, reached = [key], set(), set()
+        while pending:
+            current = pending.pop()
+            if current in seen:
+                continue
+            seen.add(current)
+            if current in roles and current != key:
+                reached.add(roles[current])
+                if roles[current] in transitions[role]:
+                    phases[key].add(current)
+                continue
+            pending.extend(graph[current])
+        for target in transitions[role]:
+            if target not in reached:
+                raise ValueError(f"[LIFECYCLE] {key} 缺少 {role} → {target} 路径，请核对方向和终点")
+    reachable = set()
+    pending = [key for key in roles if roles[key] == "start"]
+    while pending:
+        key = pending.pop()
+        if key not in reachable:
+            reachable.add(key)
+            pending.extend(phases[key])
+    for key in roles:
+        if key not in reachable:
+            raise ValueError(f"[LIFECYCLE] {key} 缺少上游衔接，请核对 {roles[key]} 的触发方")
+
+
 def check_graph(spec):
     nodes = {node["id"]: node for node in spec["nodes"]}
     edges = spec.get("edges", [])
@@ -248,6 +296,7 @@ def check_graph(spec):
         if view == "runtime":
             body = {k for k, n in nodes.items() if k != "header" and n.get("role") != "header" and not n.get("header")}
             links = [e for e in edges if e["from"] in body and e["to"] in body]
+            check_lifecycle({k: nodes[k] for k in body}, links)
             if not any(e["from"] != e["to"] for e in links):
                 raise ValueError("[RUNTIME_PATH] 运行架构需要主体间的有向关系，请核对触发、执行与结果")
             for e in links:

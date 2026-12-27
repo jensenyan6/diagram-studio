@@ -26,7 +26,7 @@
 | 技术实现由哪些层和组件组成 | `architecture-tech` |
 | 数据从哪来、怎样加工、去了哪里 | `architecture-data` |
 | 应用与存储部署在哪些网络或可用区 | `architecture-deploy` |
-| 请求、事件或调度如何驱动组件协作、状态变化与结果返回 | `architecture-runtime`，初始化按需。强调配置加载、启动或完整生命周期时使用 `architecture-runtime-lifecycle`。智能体推理、工具执行与恢复用同图种的 `architecture-runtime-agent` 变体，按需读[专项规范](agent-runtime-rules.md) |
+| 请求、事件或调度如何驱动组件协作、状态变化与结果返回 | `architecture-runtime`，按运行范围选视图。单次执行从触发点开始。强调配置加载、启动或全生命周期时使用同图种的 `architecture-runtime-lifecycle`。智能体推理、工具执行与恢复用同图种的 `architecture-runtime-agent` 变体，按需读[专项规范](agent-runtime-rules.md) |
 | 两端事实不一致时凭什么查证，怎样补偿并确认收敛 | `flow-layout`，按[一致性与补偿](solution-views.md#一致性与补偿)起稿 |
 | 两个独立约束的组合适用哪种方案 | 方案适用边界矩阵用 `architecture-tech-matrix`，沿用技术架构的图元；有先后依赖的条件用 `flow-layout` 决策树。见[方案适用边界](solution-views.md#方案适用边界) |
 | 实例在哪运行，发生指定故障后新流量到哪里 | `architecture-deploy`，见[运行时部署拓扑](solution-views.md#运行时部署拓扑) |

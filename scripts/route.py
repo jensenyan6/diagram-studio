@@ -36,7 +36,7 @@ DRAFT_EDITIONS = {
 }
 SOURCE_NAMES = {
     "architecture-tech-matrix": "方案适用边界矩阵",
-    "architecture-runtime-lifecycle": "完整生命周期运行架构",
+    "architecture-runtime-lifecycle": "运行架构-全生命周期",
     "architecture-runtime-order": "订单运行架构",
     "architecture-runtime-agent-resume": "Agent运行与恢复",
     "architecture-tech-messaging": "技术架构与消息总线",
@@ -109,6 +109,8 @@ def runtime_section(spec, startup_only=False):
         bottom = startup["y"] + startup["h"]
         spec["groups"] = [startup]
         spec["nodes"] = [n for n in spec["nodes"] if n["y"] < bottom]
+        for node in spec["nodes"]:
+            node.pop("lifecycleRole", None)
         ids = {n["id"] for n in spec["nodes"]}
         spec["edges"] = [e for e in spec["edges"] if e["from"] in ids and e["to"] in ids]
         spec["visual"]["minHeight"] = bottom + 24
@@ -132,11 +134,12 @@ def runtime_section(spec, startup_only=False):
 def scaffold(template, out, plan, force=False):
     name = ALIASES.get(template, template)
     sources = template_sources()
-    if name not in sources:
+    edition = DRAFT_EDITIONS.get(name, name)
+    if edition not in sources:
         raise ValueError(f"未知模板：{template}；用 scaffold --list 查看")
     if plan["style"] == "hand" and name in STANDARD_ONLY:
         raise ValueError(f"{name} 只支持标准 PNG 或 Mermaid 输出")
-    source = sources[DRAFT_EDITIONS.get(name, name)]
+    source = sources[edition]
     if out.suffix.lower() != source.suffix:
         raise ValueError(f"{name} 源码请保存为 {source.suffix} 文件")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -166,7 +169,7 @@ def scaffold(template, out, plan, force=False):
 
 def default_source(template, name):
     key = ALIASES.get(template, template)
-    source = template_sources().get(key)
+    source = template_sources().get(DRAFT_EDITIONS.get(key, key))
     if source is None:
         raise ValueError(f"未知模板：{template}；用 scaffold --list 查看")
     stem = name if name is not None else SOURCE_NAMES[key]
@@ -288,6 +291,8 @@ def main(argv=None):
                     name = select_variant(family, request, options)
                 elif family == "architecture-runtime" and plan["templates"]:
                     agent = name in {"architecture-runtime-agent", "architecture-runtime-agent-resume"}
+                    if not agent and "startup" in options and options["startup"] != (name == "architecture-runtime-lifecycle"):
+                        raise ValueError("运行范围与模板不符，请用 runtime 按请求选择启动范围")
                     if agent != (options.get("variant") == "architecture-runtime-agent"):
                         raise ValueError("运行主体与请求不符，请区分通用与 Agent 模板")
                 out = args.out if args.out is not None else default_source(name, args.name)

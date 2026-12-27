@@ -20,7 +20,7 @@ Diagram Studio is an Agent Skill for project management and the software develop
 
 ### Choosing and checking a diagram
 
-For a service that saves a request and publishes an event, choose a runtime view to explain commits and retries, or an interaction view to show publishers and subscribers. Scope each diagram separately. A document contract can [bind a source passage to a node or directed edge](references/document-delivery.md#将正文片段绑定到可见对象).
+For a service that saves a request and publishes an event, choose a runtime view to explain commits and retries, or an interaction view to show publishers and subscribers. Start at the trigger for a single execution. Use the full lifecycle view of runtime architecture when startup, recovery and cleanup matter. Scope each diagram separately. A document contract can [bind a source passage to a node or directed edge](references/document-delivery.md#将正文片段绑定到可见对象).
 
 “Use the architecture diagram’s colors for a sequence diagram” requests one sequence diagram. “Who takes over after a failed release and who checks recovery?” calls for swimlanes. Reuse names and role colors across views and load only the relevant rules.
 
@@ -322,9 +322,9 @@ For visual edits, keep a separate copy of the old source and use `--baseline old
 | Solution selection matrix | How do file size and network reliability affect upload strategy? | [JSON](assets/templates/sources/architecture-tech-matrix.json) | [PNG](assets/templates/standard/architecture-tech-matrix.png) |
 | Data architecture | Where does data originate and how is it used? | [JSON](assets/templates/sources/architecture-data.json) | [PNG](assets/templates/standard/architecture-data.png) |
 | Deployment architecture | How are traffic and database replicas distributed across zones? | [JSON](assets/templates/sources/architecture-deploy.json) | [PNG](assets/templates/standard/architecture-deploy.png) |
-| Runtime architecture | Synchronous order creation, reliable event delivery and asynchronous fulfillment. Include startup only when relevant. | [JSON](assets/templates/sources/architecture-runtime-order.json) | [PNG](assets/templates/standard/architecture-runtime-order.png) |
-| Full lifecycle architecture | Startup, request handling, state changes, resource release and recovery | [JSON](assets/templates/sources/architecture-runtime-lifecycle.json) | [PNG](assets/templates/standard/architecture-runtime-lifecycle.png) |
-| Agent runtime architecture | How a support agent initializes, reasons, calls tools and resumes a session. Execution-only views omit startup. | [JSON](assets/templates/sources/architecture-runtime-agent-resume.json) | [PNG](assets/templates/standard/architecture-runtime-agent-resume.png) |
+| Runtime architecture | How an order service accepts orders, delivers messages reliably and fulfills orders asynchronously | [JSON](assets/templates/sources/architecture-runtime-order.json) | [PNG](assets/templates/standard/architecture-runtime-order.png) |
+| ↳ Full lifecycle | How startup leads to request handling, state changes and output, with recovery and resource cleanup on exit | [JSON](assets/templates/sources/architecture-runtime-lifecycle.json) | [PNG](assets/templates/standard/architecture-runtime-lifecycle.png) |
+| Agent runtime architecture | How a support agent reasons, calls tools and resumes a session. Include initialization when relevant. | [JSON](assets/templates/sources/architecture-runtime-agent-resume.json) | [PNG](assets/templates/standard/architecture-runtime-agent-resume.png) |
 | Entity relationships | How do customers, orders and line items relate? | [MMD](assets/templates/sources/entity-relationship.mmd) | [PNG](assets/templates/standard/entity-relationship.png) |
 | Layered architecture scaffold | Start with an unfilled layer structure | [MMD](assets/templates/sources/layered-architecture.mmd) | — |
 

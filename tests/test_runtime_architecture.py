@@ -142,7 +142,7 @@ class RuntimeScenarioTests(unittest.TestCase):
                 self.assertIn("architecture-runtime", mermaid_output.convert(draft, None))
 
     def test_review_flags_isolated_nodes_and_excessive_contours(self):
-        spec = json.loads(route.template_sources()["architecture-runtime"].read_text())
+        spec = json.loads(route.template_sources()["architecture-runtime-order"].read_text())
         spec["edges"] = [e for e in spec["edges"] if "retry" not in (e["from"], e["to"])]
         for node in spec["nodes"]:
             node.setdefault("component", "session")
@@ -152,13 +152,36 @@ class RuntimeScenarioTests(unittest.TestCase):
             self.assertTrue(any("[CONTOURS]" in msg for msg in report["review"]))
             self.assertTrue(any("[RUNTIME_ISOLATED]" in msg and "定时重试" in msg for msg in report["review"]))
 
+    def test_active_runtime_templates_and_compatibility(self):
+        sources = route.template_sources()
+        self.assertEqual({k for k in sources if k.startswith("architecture-runtime")},
+                         {"architecture-runtime-order", "architecture-runtime-lifecycle",
+                          "architecture-runtime-agent-resume"})
+        for name, edition in route.DRAFT_EDITIONS.items():
+            if not name.startswith("architecture-runtime"):
+                continue
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / route.default_source(name, None).name
+                self.assertEqual(route.main(["scaffold", name, "-o", str(path)]), 0)
+                self.assertEqual(path.read_bytes(), sources[edition].read_bytes())
+        order = draw.read_json(sources["architecture-runtime-order"])
+        edges = {(e["from"], e["to"]) for e in order["edges"]}
+        self.assertTrue({("relay", "retry"), ("retry", "db"), ("db", "relay"),
+                         ("relay", "topic"), ("topic", "relay"), ("topic", "consumer"),
+                         ("orders", "cache"), ("consumer", "shipdb")} <= edges)
+        self.assertNotIn(("db", "retry"), edges)
+        agent = draw.read_json(sources["architecture-runtime-agent-resume"])
+        self.assertTrue({("listen", "request"), ("listen", "topic"), ("request", "context"),
+                         ("topic", "context"), ("resume", "state"), ("state", "engine")}
+                        <= {(e["from"], e["to"]) for e in agent["edges"]})
+
     def test_runtime_requires_meaningful_edges(self):
-        source = route.template_sources()["architecture-runtime"]
+        source = route.template_sources()["architecture-runtime-order"]
         spec = json.loads(source.read_text())
         self.assertEqual({n["component"] for n in spec["nodes"] if "component" in n},
                          {"database", "cache", "message-queue"})
         self.assertNotIn("初始化", source.read_text())
-        self.assertTrue({("db", "retry"), ("retry", "db"), ("relay", "topic"), ("topic", "relay"),
+        self.assertTrue({("relay", "retry"), ("retry", "db"), ("relay", "topic"), ("topic", "relay"),
                          ("topic", "consumer")} <= {(e["from"], e["to"]) for e in spec["edges"]})
         spec["edges"][0]["label"] = " "
         with self.assertRaisesRegex(ValueError, "RUNTIME_LABEL"):
