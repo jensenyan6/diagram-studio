@@ -92,8 +92,8 @@ class ContentTests(unittest.TestCase):
                     compare_sources(self.previous, self.write(self.current, data))
                 obj[field] = old
 
-    def test_regression_ten_templates_losing_notes(self):
-        for key in ("architecture-runtime", "service-interaction", "service-interaction-complex",
+    def test_regression_templates_losing_notes(self):
+        for key in ("architecture-runtime-order", "architecture-runtime-agent-resume", "architecture-runtime-lifecycle", "service-interaction", "service-interaction-complex",
                     "architecture-deploy", "system-context", "use-case", "business-interaction-returns",
                     "change-impact", "release-swimlane", "architecture-data"):
             old = route.template_sources()[key]
@@ -137,6 +137,45 @@ class ContentTests(unittest.TestCase):
         self.assertEqual(self.draft("画 Spring 配置加载与初始化运行架构图")["groups"][0]["id"], "g_init")
         for subject in ("Agent", "通用"):
             self.assertEqual(len(self.draft("画"+subject+"运行架构图，只画初始化阶段")["groups"]), 1)
+
+    def test_lifecycle_as_runtime_scope(self):
+        for req in ("画全生命周期架构图", "完整生命周期视图", "Full lifecycle architecture",
+                    "加载配置后处理请求，结束时释放资源", "画服务从启动、接收请求、处理请求到资源释放"):
+            with self.subTest(request=req):
+                self.assertEqual(intent.resolve(req)["templates"], ["architecture-runtime"])
+                spec = self.draft(req)
+                self.assertEqual(spec["view"], "runtime")
+                self.assertIn("release", {n.get("lifecycleRole") for n in spec["nodes"]})
+        self.assertEqual(intent.resolve("订单全生命周期状态图")["templates"], ["state-machine"])
+        for req in ("画全生命周期架构图，不含初始化", "画运行架构图，只画启动"):
+            self.assertFalse(any("lifecycleRole" in n for n in self.draft(req)["nodes"]))
+        for req, template in (("画全生命周期架构图", "architecture-runtime-order"),
+                              ("画运行架构图，只画执行阶段", "runtime-lifecycle")):
+            with redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(route.main(["--request", req, "scaffold", template,
+                                             "-o", str(self.previous)]), 1)
+                self.assertIn("运行范围", err.getvalue())
+
+    def test_lifecycle_paths_survive_both_exports(self):
+        spec = self.draft("画全生命周期架构图")
+        links = {(e["from"], e["to"]) for e in spec["edges"]}
+        required = {("ready", "ingress"), ("ready", "queue"), ("ingress", "ctx"),
+                    ("ctx", "engine"), ("output", "cleanup"), ("recover", "cleanup"),
+                    ("recover", "store"), ("store", "engine")}
+        self.assertTrue(required <= links)
+        for phrase in ("响应结束", "重试耗尽", "读取快照并继续执行", "归还连接"):
+            self.assertIn(phrase, graph(spec))
+        for pair in required:
+            for reverse in (True, False):
+                edges = [e for e in spec["edges"] if (e["from"], e["to"]) != pair]
+                if reverse:
+                    edges.append({"from": pair[1], "to": pair[0], "label": "错误方向"})
+                with self.subTest(pair=pair, reverse=reverse):
+                    with self.assertRaisesRegex(ValueError, "LIFECYCLE"):
+                        graph(dict(spec, edges=edges))
+        invalid = dict(spec, edges=[e for e in spec["edges"] if e["to"] != "cleanup"])
+        with self.assertRaisesRegex(ValueError, "LIFECYCLE"):
+            draw.validate(invalid)
 
     def test_both_views_and_followup(self):
         req = "画通用运行架构和 Agent 运行架构各一张"

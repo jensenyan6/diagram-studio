@@ -84,8 +84,11 @@
 
 - 常规下单从 `architecture-runtime-order` 起稿，核对事务、缓存读写、投递方超时、退避重投和消费去重。按交易原文确认，其他系统不套用订单拓扑。
 - 启动、装配、配置加载、容器创建、就绪监听或完整生命周期影响读者理解时，用 `architecture-runtime-lifecycle`。区分一次性启动、每次请求、异常恢复与资源清理。只要求启动时只保留装配和就绪阶段。
+- 全生命周期是通用运行架构的可选视图。业务对象从创建到终止的状态迁移仍选状态图。服务就绪是接收请求或事件的前提，连线标出实际触发条件，不暗示每次执行都初始化。
+- 逐条追踪正常输出、可恢复中断和不可恢复退出。核对谁决定重试、从哪里读回状态、何时重入执行、耗尽后如何报告失败。每个终止分支分别追到资源所有者的清理动作。区分每次请求归还连接与停机时关闭共享池，按原文决定是否绘制，禁止补造重试或停机机制。
+- 对同时具有恢复重入和失败退出的结构化图源，可沿用模板节点的 `lifecycleRole`。按有向路径检查 `start → ready → input → execute`，执行后分别检查 `result → release`、`recover → execute` 和 `recover → release`，允许经未标角色的中间节点。不得用重试成功后的释放替代失败清理。仅初始化或原文不具备这套路径时不套用整套角色，按真实分支逐项对照原文和成图。旧图源和原生 Mermaid 同样人工核对。
 - Agent 推理、调用与恢复用 `architecture-runtime-agent-resume`。按要求决定是否保留启动区。将异常中断沿检查点追到状态读回与执行重入，不能将“继续执行”画成无出口的终点。两种主体各需一张时分别起稿。
-- 保留原始通用模板供对照。直接读取以下旧图源可复现原图，日常起稿使用上面的完整示例。`assets/templates/sources/architecture-runtime.json`（`type: "architecture-view"`, `view: "runtime"`, `perspective: "runtime"`）。
+- 三种起稿模板共用 `type: "architecture-view"`、`view: "runtime"`、`perspective: "runtime"`。旧入口 `runtime`、`agent-runtime` 继续可用。
 - 推荐主题：`theme: "semantic-runtime"`（纯白画布、宽松布局、彩色虚线分区，边框弱于主链、7 套精修语义色）。
 - 普通服务、网关、重试任务及动作默认矩形。仅在读者需要区分关键资源时使用[语义轮廓](semantic-components.md)，边标签写清实际动作、事件或条件。
 - 标题栏（可选）：通过 `role: "header"` 添加深蓝底白字标题栏，可选 `brands` 展示语言/框架标识；无图标或无标题栏均正常支持。

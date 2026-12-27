@@ -51,7 +51,7 @@
     "scripts/mermaid_output.py": "37be172d2d9fb1255c6972ddc19b2d2656cf6a245dd87a858c96b307750e7a58",
     "scripts/project_views.py": "8749bc2dc38e375c9816c0526573c54edd1282d9898397298f50fc1fd9375db3",
     "scripts/release_info.py": "b3179c1158961afbe39eaf72de48863523d7544d4e433d0db81b89ea883f0e60",
-    "scripts/semantics.py": "1024c929232bbf94f336107b481544a98f5e571639bc37053dfe0743340565e5"
+    "scripts/semantics.py": "7cd5b45ce4997329780f668e90402d09d65a9a3dd8ad2718cab649239d729361"
   },
   "images": {
     "standard/architecture-application.png": {
@@ -111,34 +111,23 @@
     },
     "standard/architecture-runtime-agent-resume.png": {
       "source": "sources/architecture-runtime-agent-resume.json",
-      "source_sha256": "50d8bc8600ffecd7e412811dfcc90b42783a40fef36de7dbe782cb61d7f62ca0",
-      "png_sha256": "c2d95f1bf12e352bcf5b9e00c2a3dc4c3c1f25c4d453e593ad6911f626090a7f"
+      "source_sha256": "4a61b786fbed69aa22149b8e40d5c3d028f8fdbd8df906bd399cd31f5304cae2",
+      "png_sha256": "34f0490ebda7c87229706e15cd19407fb718f625648797099e0e345f02078a8f"
     },
     "hand/architecture-runtime-agent-resume.png": {
       "source": "sources/architecture-runtime-agent-resume.json",
-      "source_sha256": "50d8bc8600ffecd7e412811dfcc90b42783a40fef36de7dbe782cb61d7f62ca0",
-      "png_sha256": "83f41162ba6777c28c91e5adb9f8bc8f7ed4bbb69e26373c028fa2d4921f73c9"
-    },
-    "standard/architecture-runtime-agent.png": {
-      "source": "sources/architecture-runtime-agent.json",
-      "source_sha256": "46d4877ffb41b328138fb3f7ae5141002813e29f7b583e2f9a07867b84ceba9b",
-      "png_sha256": "bfb294a96192e09ce43db34e3a253eec5fcbf59121854e147260a7e8f2b3b738",
-      "approved": true
-    },
-    "hand/architecture-runtime-agent.png": {
-      "source": "sources/architecture-runtime-agent.json",
-      "source_sha256": "46d4877ffb41b328138fb3f7ae5141002813e29f7b583e2f9a07867b84ceba9b",
-      "png_sha256": "3dbf928f1098d9f5d8c966b1f73a6ea9f6df143b13f4d32ced5376b6ebb48fa6"
+      "source_sha256": "4a61b786fbed69aa22149b8e40d5c3d028f8fdbd8df906bd399cd31f5304cae2",
+      "png_sha256": "02b7eda36a6984a5e26e7297b7fb696fb2593ebbd7458f6ad0e1da1bfdc6ed17"
     },
     "standard/architecture-runtime-lifecycle.png": {
       "source": "sources/architecture-runtime-lifecycle.json",
-      "source_sha256": "d852b621e0fa220c0915d6d153bf79085df52a18dd61c26a4ee86f218f0eee43",
-      "png_sha256": "59f225d5dc0ea378a876c083fb3a90334524c96fb44dd2a053c559d530919b05"
+      "source_sha256": "52e8697c917e997818492f6c1970d58c98ec81ef66c08f8d66150a86eadad77d",
+      "png_sha256": "18b819ee74378c53ed496d2f22512f4cd470e20095836f576e092254de8f3118"
     },
     "hand/architecture-runtime-lifecycle.png": {
       "source": "sources/architecture-runtime-lifecycle.json",
-      "source_sha256": "d852b621e0fa220c0915d6d153bf79085df52a18dd61c26a4ee86f218f0eee43",
-      "png_sha256": "0b1887e7b54c137e761979f050553b9312c4cdb2ad6971e8b442258291efc1a7"
+      "source_sha256": "52e8697c917e997818492f6c1970d58c98ec81ef66c08f8d66150a86eadad77d",
+      "png_sha256": "737ff72e8d6e4e26c595465c560e65891852100edc52c843031ae38d72e5bfad"
     },
     "standard/architecture-runtime-order.png": {
       "source": "sources/architecture-runtime-order.json",
@@ -149,17 +138,6 @@
       "source": "sources/architecture-runtime-order.json",
       "source_sha256": "16034007d4186f2c9c48f6117905a37fa0265c6f8a0768ee463ad0f757395b7e",
       "png_sha256": "f22b03ae0540e3f22252777f893a72f5f4d07c0b10148d60ebe41d0712335565"
-    },
-    "standard/architecture-runtime.png": {
-      "source": "sources/architecture-runtime.json",
-      "source_sha256": "6229807504a6cc2326faed1604da204b223585df5323b8f6a6fd309b4ff0f851",
-      "png_sha256": "7103db8dd5259b3f4c4357d72bbb9f2d4e46b3517f687af25cfd1696475744d9",
-      "approved": true
-    },
-    "hand/architecture-runtime.png": {
-      "source": "sources/architecture-runtime.json",
-      "source_sha256": "6229807504a6cc2326faed1604da204b223585df5323b8f6a6fd309b4ff0f851",
-      "png_sha256": "922ed313f33ea186abb46b9accea9b78457cc1693406a7ed0a0f53a5d754af75"
     },
     "standard/architecture-tech-matrix.png": {
       "source": "sources/architecture-tech-matrix.json",

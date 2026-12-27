@@ -5,7 +5,7 @@
   "theme": "semantic-runtime",
   "visual": {
     "minWidth": 1468,
-    "minHeight": 860,
+    "minHeight": 1064,
     "titleSize": 18,
     "noteSize": 14,
     "edgeSize": 14,
@@ -27,9 +27,9 @@
     },
     {
       "id": "g_ingress",
-      "label": "02  接入、校验与上下文准备",
+      "label": "02  接入与校验",
       "x": 24,
-      "y": 204,
+      "y": 264,
       "w": 1420,
       "h": 164,
       "tone": "plum",
@@ -39,7 +39,7 @@
       "id": "g_core",
       "label": "03  核心执行、协作与状态变化",
       "x": 24,
-      "y": 392,
+      "y": 452,
       "w": 1420,
       "h": 244,
       "tone": "sage",
@@ -47,11 +47,11 @@
     },
     {
       "id": "g_out",
-      "label": "04  结果输出、异常恢复与治理",
+      "label": "04  结果输出、异常恢复与资源释放",
       "x": 24,
-      "y": 660,
+      "y": 720,
       "w": 1420,
-      "h": 176,
+      "h": 320,
       "tone": "sand",
       "style": "panel"
     }
@@ -68,7 +68,8 @@
       "w": 276,
       "h": 76,
       "tone": "plum",
-      "keepPosition": true
+      "keepPosition": true,
+      "lifecycleRole": "start"
     },
     {
       "id": "bootstrap",
@@ -87,14 +88,15 @@
       "id": "ready",
       "shape": "box",
       "filled": true,
-      "label": "就绪监听入口",
-      "note": "开始接收请求、事件或周期任务",
+      "label": "服务就绪并开始监听",
+      "note": "监听请求、事件或周期任务",
       "x": 968,
       "y": 82,
       "w": 276,
       "h": 76,
       "tone": "blue",
-      "keepPosition": true
+      "keepPosition": true,
+      "lifecycleRole": "ready"
     },
     {
       "id": "ingress",
@@ -103,19 +105,20 @@
       "label": "接入鉴权与路由",
       "note": "解析输入载荷、权限校验与限流",
       "x": 64,
-      "y": 266,
+      "y": 326,
       "w": 276,
       "h": 78,
       "tone": "blue",
-      "keepPosition": true
+      "keepPosition": true,
+      "lifecycleRole": "input"
     },
     {
       "id": "ctx",
       "component": "session",
-      "label": "运行时上下文",
+      "label": "运行时上下文准备",
       "note": "组装会话状态、追踪标识与预算",
       "x": 494,
-      "y": 266,
+      "y": 326,
       "w": 284,
       "h": 78,
       "tone": "sand",
@@ -127,11 +130,12 @@
       "label": "任务与事件通道",
       "note": "缓冲异步任务或削峰排队",
       "x": 968,
-      "y": 266,
+      "y": 326,
       "w": 276,
       "h": 78,
       "tone": "plum",
-      "keepPosition": true
+      "keepPosition": true,
+      "lifecycleRole": "input"
     },
     {
       "id": "ext",
@@ -139,7 +143,7 @@
       "label": "外部能力与扩展",
       "note": "调用下游服务、插件或外部资源",
       "x": 64,
-      "y": 462,
+      "y": 522,
       "w": 276,
       "h": 88,
       "tone": "gray",
@@ -151,11 +155,12 @@
       "label": "核心执行引擎",
       "note": "编排步骤、调度计算与状态流转",
       "x": 476,
-      "y": 456,
+      "y": 516,
       "w": 320,
       "h": 98,
       "tone": "indigo",
-      "keepPosition": true
+      "keepPosition": true,
+      "lifecycleRole": "execute"
     },
     {
       "id": "store",
@@ -163,7 +168,7 @@
       "label": "持久化状态存储",
       "note": "读写业务数据、快照或检查点",
       "x": 968,
-      "y": 462,
+      "y": 522,
       "w": 276,
       "h": 88,
       "tone": "blue",
@@ -175,7 +180,7 @@
       "label": "执行结果判定",
       "note": "",
       "x": 546,
-      "y": 716,
+      "y": 776,
       "w": 180,
       "h": 84,
       "tone": "sand",
@@ -185,27 +190,43 @@
       "id": "output",
       "shape": "box",
       "filled": true,
-      "label": "结果输出与释放",
-      "note": "返回响应、增量推送并回收资源",
+      "label": "结果输出",
+      "note": "返回响应或完成增量推送",
       "x": 64,
-      "y": 718,
+      "y": 778,
       "w": 276,
       "h": 80,
       "tone": "sage",
-      "keepPosition": true
+      "keepPosition": true,
+      "lifecycleRole": "result"
     },
     {
       "id": "recover",
       "shape": "box",
       "filled": true,
       "label": "异常处理与恢复",
-      "note": "重试、降级补偿或断点接管",
+      "note": "按策略重试、降级补偿或断点接管",
       "x": 968,
-      "y": 718,
+      "y": 778,
       "w": 276,
       "h": 80,
       "tone": "rust",
-      "keepPosition": true
+      "keepPosition": true,
+      "lifecycleRole": "recover"
+    },
+    {
+      "id": "cleanup",
+      "x": 476,
+      "y": 930,
+      "w": 320,
+      "h": 86,
+      "label": "释放本次执行的资源",
+      "note": "归还连接、清理上下文并回收资源",
+      "tone": "blue",
+      "shape": "box",
+      "filled": true,
+      "keepPosition": true,
+      "lifecycleRole": "release"
     }
   ],
   "edges": [
@@ -250,6 +271,56 @@
       ]
     },
     {
+      "from": "ready",
+      "to": "ingress",
+      "label": "收到请求",
+      "style": "normal",
+      "points": [
+        [
+          1040,
+          158
+        ],
+        [
+          1040,
+          230
+        ],
+        [
+          202,
+          230
+        ],
+        [
+          202,
+          326
+        ]
+      ],
+      "labelAt": [
+        636,
+        214
+      ],
+      "keepBends": true
+    },
+    {
+      "from": "ready",
+      "to": "queue",
+      "label": "事件到达",
+      "style": "normal",
+      "points": [
+        [
+          1106,
+          158
+        ],
+        [
+          1106,
+          326
+        ]
+      ],
+      "labelAt": [
+        1152,
+        227
+      ],
+      "keepBends": true
+    },
+    {
       "from": "ingress",
       "to": "ctx",
       "style": "normal",
@@ -257,16 +328,16 @@
       "points": [
         [
           340,
-          305
+          365
         ],
         [
           494,
-          305
+          365
         ]
       ],
       "labelAt": [
         417,
-        293
+        353
       ]
     },
     {
@@ -277,16 +348,16 @@
       "points": [
         [
           968,
-          305
+          365
         ],
         [
           778,
-          305
+          365
         ]
       ],
       "labelAt": [
         873,
-        293
+        353
       ]
     },
     {
@@ -297,16 +368,16 @@
       "points": [
         [
           636,
-          344
+          404
         ],
         [
           636,
-          456
+          516
         ]
       ],
       "labelAt": [
         686,
-        404
+        464
       ]
     },
     {
@@ -317,16 +388,16 @@
       "points": [
         [
           476,
-          490
+          550
         ],
         [
           340,
-          490
+          550
         ]
       ],
       "labelAt": [
         408,
-        478
+        538
       ],
       "keepBends": true
     },
@@ -338,16 +409,16 @@
       "points": [
         [
           340,
-          526
+          586
         ],
         [
           476,
-          526
+          586
         ]
       ],
       "labelAt": [
         408,
-        548
+        608
       ],
       "keepBends": true
     },
@@ -359,16 +430,16 @@
       "points": [
         [
           796,
-          490
+          550
         ],
         [
           968,
-          490
+          550
         ]
       ],
       "labelAt": [
         882,
-        478
+        538
       ],
       "keepBends": true
     },
@@ -376,20 +447,20 @@
       "from": "store",
       "to": "engine",
       "style": "async",
-      "label": "读取快照",
+      "label": "读取快照并继续执行",
       "points": [
         [
           968,
-          526
+          586
         ],
         [
           796,
-          526
+          586
         ]
       ],
       "labelAt": [
         882,
-        548
+        608
       ],
       "keepBends": true
     },
@@ -401,16 +472,16 @@
       "points": [
         [
           636,
-          554
+          614
         ],
         [
           636,
-          716
+          776
         ]
       ],
       "labelAt": [
         686,
-        636
+        663
       ]
     },
     {
@@ -421,16 +492,16 @@
       "points": [
         [
           546,
-          758
+          818
         ],
         [
           340,
-          758
+          818
         ]
       ],
       "labelAt": [
         443,
-        744
+        804
       ]
     },
     {
@@ -441,16 +512,16 @@
       "points": [
         [
           726,
-          758
+          818
         ],
         [
           968,
-          758
+          818
         ]
       ],
       "labelAt": [
         847,
-        744
+        804
       ]
     },
     {
@@ -460,27 +531,77 @@
       "points": [
         [
           1244,
-          758
+          818
         ],
         [
           1376,
-          758
+          818
         ],
         [
           1376,
-          506
+          566
         ],
         [
           1244,
-          506
+          566
         ]
       ],
       "labelAt": [
         1310,
-        740
+        800
       ],
       "style": "return",
       "tone": "rust",
+      "keepBends": true
+    },
+    {
+      "from": "output",
+      "to": "cleanup",
+      "label": "响应结束",
+      "style": "normal",
+      "points": [
+        [
+          202,
+          858
+        ],
+        [
+          202,
+          973
+        ],
+        [
+          476,
+          973
+        ]
+      ],
+      "labelAt": [
+        337,
+        956
+      ],
+      "keepBends": true
+    },
+    {
+      "from": "recover",
+      "to": "cleanup",
+      "label": "重试耗尽或不可恢复，返回失败",
+      "style": "normal",
+      "points": [
+        [
+          1106,
+          858
+        ],
+        [
+          1106,
+          973
+        ],
+        [
+          796,
+          973
+        ]
+      ],
+      "labelAt": [
+        952,
+        956
+      ],
       "keepBends": true
     }
   ]

@@ -32,7 +32,7 @@ ENGLISH = {
     "system-context": "system context diagram", "architecture-deploy": "deployment diagram",
     "architecture-business": "business architecture", "architecture-functional": "functional architecture",
     "architecture-application": "application architecture", "architecture-tech": "technical architecture",
-    "architecture-data": "data architecture", "architecture-runtime": "global runtime architecture(?: diagram)?|runtime architecture(?: overview| diagram)?",
+    "architecture-data": "data architecture", "architecture-runtime": "(?:full|complete)[ -]life[ -]?cycle architecture|global runtime architecture(?: diagram)?|runtime architecture(?: overview| diagram)?",
     "use-case": "use case diagram",
     "service-interaction": "(?:system|service) interaction diagram", "business-interaction": "business interaction diagram",
     "functional-tree": "functional tree", "change-impact": "change impact diagram",
@@ -60,7 +60,7 @@ TYPES = (
     ("entity-relationship", r"数据库(?:表)?关系(?:图)?|数据表关系图|表关系图|实体关系图|(?:er|e-r)\s*(?:图|d\b|diagram\b)"),
     ("architecture-data", r"(?:数据模型|权限模型)演进图|数据架构(?:图)?"),
     ("architecture-deploy", r"(?:运行时)?部署(?:架构|拓扑|图)(?:图)?|运行时拓扑图"),
-    ("architecture-runtime", r"(?:全局|整体|完整|系统全局|全生命周期)运行(?:流程)?(?:架构|机制)(?:全景)?(?:图)?|运行时架构全景(?:图)?|框架运行全景(?:图)?|运行机制图|全局组件运行交互(?:图)?|(?<!部署)(?<!拓扑)运行(?:时)?架构(?:全景)?(?:图)?"),
+    ("architecture-runtime", r"(?:全|完整的?)生命周期(?:视图|架构图?)|(?:全局|整体|完整|系统全局|全生命周期)运行(?:流程)?(?:架构|机制)(?:全景)?(?:图)?|运行时架构全景(?:图)?|框架运行全景(?:图)?|运行机制图|全局组件运行交互(?:图)?|(?<!部署)(?<!拓扑)运行(?:时)?架构(?:全景)?(?:图)?"),
     ("swimlane", r"泳道(?:图)?|跨角色(?:流程|交接)"),
     ("sequence", r"时序(?:图)?|顺序图|调用时序"),
     ("state-machine", r"状态机(?:图)?|状态(?:转换|迁移)图|状态图"),
@@ -192,6 +192,7 @@ SCENE_CUES = (
     ("architecture-deploy", r"可用区|机房|故障域", r"接管流量|流量切到|摘除实例|部署在哪"),
     ("architecture-runtime", r"智能体|(?<![a-z])agent(?![a-z])|模型决策|模型推理", r"工具调用.*(?:回填|再推理|继续推理)|调用工具.*(?:回填|继续推理)|推理循环|执行循环"),
     ("architecture-runtime", r"接收请求|收到请求|请求进入|接收订单", r"(?:事务提交|提交事务|写入订单|落库).*(?:异步投递|发布事件|异步通知)"),
+    ("architecture-runtime", r"启动|配置加载|加载配置|初始化|装配|就绪|运行时", r"(?:处理请求|请求处理|接收请求|执行任务|消费事件).*(?:释放|回收|清理)"),
     ("architecture-runtime", r"运行机制|生命周期|调度器|执行引擎|内核|运行时", r"初始化.*执行|接收.*处理.*释放|全生命周期|运行全景|组件协作"),
     ("research-framework", r"假设|研究问题", r"(?:方法|证据|实验).*逐项对应|分别用什么方法|如何取证"),
     ("story-map", r"用户旅程|用户活动|从注册到|从邀请到", r"首版|版本切片|分几版"),
@@ -360,7 +361,7 @@ def agent_runtime(text):
 
 STARTUP = (r"启动|初始化|装配|注册(?:工具|插件|组件)|(?:工具|插件|组件)注册|配置加载|加载配置|读取配置|创建容器|依赖注入|"
            r"编译执行图|执行图编译|完整(?:的)?生命周期|全生命周期|start-?up|initiali[sz]|"
-           r"(?:full|complete) life[ -]?cycle|load(?:ing)? config")
+           r"(?:full|complete)[ -]life[ -]?cycle|load(?:ing)? config")
 
 
 def startup_requested(text):
